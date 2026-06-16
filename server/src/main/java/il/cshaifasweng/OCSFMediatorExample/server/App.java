@@ -19,7 +19,7 @@ public class App
             String[] options1 = {"90 degrees", "180 degrees", "270 degrees", "360 degrees"};
             Question q1 = new Question("MATH101", "Triangles", "Easy",
                     "What is the sum of the internal angles in a triangle?", options1, 1,"1");
-            q1.setId("Q001");
+
             session.save(q1);
 
             session.getTransaction().commit();
