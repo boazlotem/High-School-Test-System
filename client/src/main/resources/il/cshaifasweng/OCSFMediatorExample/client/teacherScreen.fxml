@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="600.0" prefWidth="850.0" style="-fx-font-family: 'Arial';" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.TeacherGUI">
+
+    <top>
+        <HBox alignment="CENTER_RIGHT" spacing="20" style="-fx-background-color: #2c3e50; -fx-padding: 15;">
+            <children>
+                <Label fx:id="welcomeLabel" style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;" text="Exam System - Teacher Workspace" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="logoutBtn" onAction="#logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Logout" />
+            </children>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox spacing="15" style="-fx-padding: 20;">
+            <children>
+                <Label style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Available Question Bank" />
+
+                <TableView fx:id="questionsTable" style="-fx-background-radius: 5; -fx-border-radius: 5;" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="idColumn" prefWidth="100.0" style="-fx-alignment: CENTER;" text="Question ID" />
+                        <TableColumn fx:id="courseColumn" prefWidth="120.0" style="-fx-alignment: CENTER;" text="Course" />
+                        <TableColumn fx:id="topicColumn" prefWidth="150.0" style="-fx-alignment: CENTER_LEFT;" text="Topic" />
+                        <TableColumn fx:id="textColumn" prefWidth="350.0" style="-fx-alignment: CENTER_LEFT;" text="Question Text" />
+                        <TableColumn fx:id="difficultyColumn" prefWidth="100.0" style="-fx-alignment: CENTER;" text="Difficulty" />
+                    </columns>
+                </TableView>
+            </children>
+        </VBox>
+    </center>
+
+    <bottom>
+        <HBox alignment="CENTER_LEFT" spacing="15" style="-fx-padding: 0 20 20 20;">
+            <children>
+                <Button fx:id="viewBtn" onAction="#viewQuestion" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="View Selected Question" />
+                <Button fx:id="editBtn" onAction="#editQuestion" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="Edit Selected Question" />
+            </children>
+        </HBox>
+    </bottom>
+
+</BorderPane>

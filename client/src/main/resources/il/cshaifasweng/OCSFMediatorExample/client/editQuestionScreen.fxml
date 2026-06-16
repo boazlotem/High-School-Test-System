@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox spacing="15" prefHeight="650.0" prefWidth="600.0" style="-fx-font-family: 'Arial'; -fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.EditQuestionGUI">
+
+    <children>
+        <HBox alignment="CENTER_LEFT">
+            <children>
+                <Label text="Edit Existing Question" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="questionIdDisplayLabel" text="Editing ID: Q-0000" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #e67e22;" />
+            </children>
+        </HBox>
+        <Separator />
+
+        <HBox spacing="20">
+            <children>
+                <VBox spacing="5" HBox.hgrow="ALWAYS">
+                    <children>
+                        <Label text="Course (Locked):" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
+                        <TextField fx:id="lockedCourseField" editable="false" style="-fx-background-color: #e9ecef; -fx-text-fill: #495057;" />
+                    </children>
+                </VBox>
+                <VBox spacing="5" HBox.hgrow="ALWAYS">
+                    <children>
+                        <Label text="Difficulty Level:" style="-fx-font-weight: bold;" />
+                        <ComboBox fx:id="editDifficultyComboBox" maxWidth="Infinity" />
+                    </children>
+                </VBox>
+            </children>
+        </HBox>
+
+        <VBox spacing="5">
+            <children>
+                <Label text="Topic:" style="-fx-font-weight: bold;" />
+                <TextField fx:id="editTopicField" />
+            </children>
+        </VBox>
+
+        <VBox spacing="5">
+            <children>
+                <Label text="Question Text:" style="-fx-font-weight: bold;" />
+                <TextArea fx:id="editQuestionTextArea" prefHeight="100.0" wrapText="true" />
+            </children>
+        </VBox>
+
+        <VBox spacing="10">
+            <children>
+                <Label text="Modify Answer Options:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <children>
+                        <Label text="1." style="-fx-font-weight: bold;" />
+                        <TextField fx:id="editAnswer1Field" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <children>
+                        <Label text="2." style="-fx-font-weight: bold;" />
+                        <TextField fx:id="editAnswer2Field" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <children>
+                        <Label text="3." style="-fx-font-weight: bold;" />
+                        <TextField fx:id="editAnswer3Field" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <children>
+                        <Label text="4." style="-fx-font-weight: bold;" />
+                        <TextField fx:id="editAnswer4Field" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+
+        <VBox spacing="5">
+            <children>
+                <Label text="Correct Answer Option:" style="-fx-font-weight: bold; -fx-text-fill: #e67e22;" />
+                <ComboBox fx:id="editCorrectAnswerComboBox" maxWidth="200.0" />
+            </children>
+        </VBox>
+
+        <Region VBox.vgrow="ALWAYS" />
+        <Separator />
+
+        <HBox spacing="15" alignment="CENTER_RIGHT">
+            <children>
+                <Button fx:id="cancelEditBtn" text="Cancel Changes" onAction="#cancelEdit" style="-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-cursor: hand; -fx-padding: 8 20;" />
+                <Button fx:id="saveChangesBtn" text="Save Changes" onAction="#saveEditedQuestion" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20;" />
+            </children>
+        </HBox>
+    </children>
+</VBox>

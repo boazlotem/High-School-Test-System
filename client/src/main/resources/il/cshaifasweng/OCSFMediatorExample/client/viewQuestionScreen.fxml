@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox spacing="15" prefHeight="600.0" prefWidth="600.0" style="-fx-font-family: 'Arial'; -fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ViewQuestionGUI">
+
+    <children>
+        <HBox alignment="CENTER_LEFT">
+            <children>
+                <Label text="Question Details" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="idLabel" text="ID: Q-0000" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
+            </children>
+        </HBox>
+        <Separator />
+
+        <GridPane hgap="20" vgap="10" style="-fx-background-color: #ffffff; -fx-padding: 10; -fx-background-radius: 5; -fx-border-color: #e2e8f0; -fx-border-radius: 5;">
+            <columnConstraints>
+                <ColumnConstraints prefWidth="100.0" />
+                <ColumnConstraints hgrow="ALWAYS" /> </columnConstraints>
+            <rowConstraints>
+                <RowConstraints />
+                <RowConstraints />
+                <RowConstraints />
+            </rowConstraints>
+            <children>
+                <Label text="Course:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+                <Label fx:id="courseLabel" text="[Course Name]" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+
+                <Label text="Topic:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                <Label fx:id="topicLabel" text="[Question Topic]" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+
+                <Label text="Difficulty:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+                <Label fx:id="difficultyLabel" text="[Easy/Medium/Hard]" GridPane.rowIndex="2" GridPane.columnIndex="1" />
+            </children>
+        </GridPane>
+
+        <VBox spacing="5" style="-fx-background-color: #ffffff; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #e2e8f0; -fx-border-radius: 5;">
+            <children>
+                <Label text="Question text:" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
+                <Label fx:id="questionTextLabel" text="[The full text of the question will be loaded here...]" wrapText="true" style="-fx-font-size: 15px;" />
+            </children>
+        </VBox>
+
+        <VBox spacing="10">
+            <children>
+                <Label text="Options:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" />
+
+                <Label fx:id="ans1Label" text="Option 1 content" style="-fx-padding: 8; -fx-background-color: white; -fx-background-radius: 3; -fx-border-color: #cbd5e1; -fx-border-radius: 3;" maxWidth="Infinity" />
+                <Label fx:id="ans2Label" text="Option 2 content" style="-fx-padding: 8; -fx-background-color: white; -fx-background-radius: 3; -fx-border-color: #cbd5e1; -fx-border-radius: 3;" maxWidth="Infinity" />
+                <Label fx:id="ans3Label" text="Option 3 content" style="-fx-padding: 8; -fx-background-color: white; -fx-background-radius: 3; -fx-border-color: #cbd5e1; -fx-border-radius: 3;" maxWidth="Infinity" />
+                <Label fx:id="ans4Label" text="Option 4 content" style="-fx-padding: 8; -fx-background-color: white; -fx-background-radius: 3; -fx-border-color: #cbd5e1; -fx-border-radius: 3;" maxWidth="Infinity" />
+            </children>
+        </VBox>
+
+        <HBox spacing="10" alignment="CENTER_LEFT" style="-fx-background-color: #e8f8f5; -fx-padding: 10; -fx-background-radius: 5;">
+            <children>
+                <Label text="Correct Answer:" style="-fx-font-weight: bold; -fx-text-fill: #27ae60;" />
+                <Label fx:id="correctAnswerLabel" text="Option X" style="-fx-font-weight: bold; -fx-text-fill: #27ae60;" />
+            </children>
+        </HBox>
+
+        <Region VBox.vgrow="ALWAYS" />
+        <Separator />
+
+        <HBox alignment="CENTER_RIGHT">
+            <children>
+                <Button fx:id="backBtn" text="Back to Dashboard" onAction="#backToMain" style="-fx-background-color: #34495e; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20;" />
+            </children>
+        </HBox>
+    </children>
+</VBox>
