@@ -65,7 +65,6 @@ public class TeacherGUI
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
         } else {
-            System.out.println("Client is connected to server to port: "+SimpleClient.getClient().getPort());
             TeacherControl.getInstance().requestQuestionBank();
         }
     }

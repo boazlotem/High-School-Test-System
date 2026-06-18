@@ -44,7 +44,6 @@ public class UserGUI {
         }
 
         errorLabel.setText("");
-        System.out.println("Sending login request for: " + username);
         try
         {
             String[] credentials = {username, password};

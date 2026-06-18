@@ -18,12 +18,9 @@ public class SimpleServer extends AbstractServer
 	@Override
 	protected void handleMessageFromClient(Object msg, ConnectionToClient client)
 	{
-		System.out.println("Received message: ");
 		if (msg instanceof Message) {
 			Message message = (Message) msg;
 			String command = message.getCommand();
-
-			System.out.println("Server received command: " + command);
 
 			try {
 				switch (command) {
@@ -35,7 +32,6 @@ public class SimpleServer extends AbstractServer
 						{
 							// update the user's login status in the database to true (logged in)
 							DataManager.updateUserLoginStatus(user.getUserID(), true);
-							System.out.println("Server received command: " + command);
 							client.sendToClient(new Message("LOGIN_SUCCESS", user));
 						}
 						else {
@@ -64,7 +60,6 @@ public class SimpleServer extends AbstractServer
 
 						if (success)
 						{
-							System.out.println("Question updated successfully");
 							List<Question> questions = DataManager.getAllQuestions();
 
 							if (questions != null)
@@ -91,20 +86,15 @@ public class SimpleServer extends AbstractServer
 					case "CLIENT_DISCONNECTING":
 					{
 						int userId = (int) message.getData();
-						System.out.println("Client ID " + userId + " is disconnecting via X button.");
 						DataManager.updateUserLoginStatus(userId, false);
-						System.out.println("User ID " + userId + " status updated to Offline in DB.");
 						break;
 					}
 					// on logout button clicked
 					case "LOGOUT_REQUEST":
 					{
 						int userId = (int) message.getData();
-						System.out.println("Received logout request for User ID: " + userId);
-
 						// update the user's login status in the database to false (logged out)
 						DataManager.updateUserLoginStatus(userId, false);
-						System.out.println("User ID " + userId + " logged out successfully.");
 						break;
 					}
 				}
@@ -121,11 +111,6 @@ public class SimpleServer extends AbstractServer
 			{
 				String warningMessage = msgString.substring("#warning".length()).trim();
 				Warning warning = new Warning(warningMessage);
-				System.out.println("Received warning from client: " + warning.getMessage());
-			}
-			else
-			{
-				System.out.println("Received an unknown object from client: " + msg.getClass().getName());
 			}
 		}
 	}

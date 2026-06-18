@@ -56,6 +56,11 @@ public class App
             
             session.save(q6);
 
+            String[] options7 = {"Stack", "Queue", "Linked List", "Tree"};
+            Question q7 = new Question("CS101", "Data Structures", "Medium",
+                    "Which data structure follows the LIFO (Last In, First Out) principle?", options7, 1, "10");
+            session.save(q7);
+
             session.getTransaction().commit();
             System.out.println("Test data generated successfully!");
         }

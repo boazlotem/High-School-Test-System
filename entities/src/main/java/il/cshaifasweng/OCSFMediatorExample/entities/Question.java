@@ -23,8 +23,7 @@ public class Question implements Serializable {
     private int correctAnswer;
     private String questionNumber;
 
-    public Question() {
-    }
+    public Question() {}
 
     public Question(String courseID, String topic, String difficultyLevel,
                     String questionText, String [] options, int correctAnswer, String questionNumber)

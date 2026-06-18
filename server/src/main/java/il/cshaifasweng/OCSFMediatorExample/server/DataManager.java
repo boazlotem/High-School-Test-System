@@ -33,10 +33,7 @@ public class DataManager {
 
                 session.update(user);
                 session.getTransaction().commit();
-                System.out.println("DEBUG DB: User ID " + userId + " login status updated to: " + isLoggedIn);
-            } else {
-                System.err.println("DEBUG DB: User ID " + userId + " not found to update status.");
-            }
+            } 
         } catch (Exception e) {
             if (session != null && session.getTransaction().isActive()) {
                 session.getTransaction().rollback();
