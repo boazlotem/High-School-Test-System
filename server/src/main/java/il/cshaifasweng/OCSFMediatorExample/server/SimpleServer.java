@@ -18,102 +18,93 @@ public class SimpleServer extends AbstractServer
 	@Override
 	protected void handleMessageFromClient(Object msg, ConnectionToClient client)
 	{
-		if (msg instanceof Message) {
+
+		try {
 			Message message = (Message) msg;
 			String command = message.getCommand();
 
-			try {
-				switch (command) {
-					case "LOGIN_REQUEST":
+			switch (command) {
+				case "LOGIN_REQUEST":
+				{
+					String[] details = (String[]) message.getData();
+					User user = DataManager.verifyLogin(details[0], details[1]);
+					if (user != null)
 					{
-						String[] details = (String[]) message.getData();
-						User user = DataManager.verifyLogin(details[0], details[1]);
-						if (user != null)
-						{
-							// update the user's login status in the database to true (logged in)
-							DataManager.updateUserLoginStatus(user.getUserID(), true);
-							client.sendToClient(new Message("LOGIN_SUCCESS", user));
-						}
-						else {
-							client.sendToClient(new Message("LOGIN_FAILED"));
-						}
-						break;
+						// update the user's login status in the database to true (logged in)
+						DataManager.updateUserLoginStatus(user.getUserID(), true);
+						client.sendToClient(new Message("LOGIN_SUCCESS", user));
 					}
-					case "GET_QUESTIONS":
+					else {
+						client.sendToClient(new Message("LOGIN_FAILED"));
+					}
+					break;
+				}
+				case "GET_QUESTIONS":
+				{
+					List<Question> questions = DataManager.getAllQuestions();
+					if (questions == null) {
+						client.sendToClient(new Message("SERVER_ERROR", null));
+					}
+					else
+					{
+						ArrayList<Question> cleanQuestions = getCleanQuestionsList(questions);
+						client.sendToClient(new Message("QUESTIONS_LIST", cleanQuestions));
+					}
+					break;
+				}
+				case "UPDATE_QUESTION":
+				{
+					Question questionToUpdate = (Question) message.getData();
+					// update the question in the database
+					boolean success = DataManager.updateQuestion(questionToUpdate);
+
+					if (success)
 					{
 						List<Question> questions = DataManager.getAllQuestions();
-						if (questions == null) {
-							client.sendToClient(new Message("SERVER_ERROR", null));
-						}
-						else
+
+						if (questions != null)
 						{
+							// new list of questions to send back to the client
 							ArrayList<Question> cleanQuestions = getCleanQuestionsList(questions);
-							client.sendToClient(new Message("QUESTIONS_LIST", cleanQuestions));
-						}
-						break;
-					}
-					case "UPDATE_QUESTION":
-					{
-						Question questionToUpdate = (Question) message.getData();
-						// update the question in the database
-						boolean success = DataManager.updateQuestion(questionToUpdate);
-
-						if (success)
-						{
-							List<Question> questions = DataManager.getAllQuestions();
-
-							if (questions != null)
-							{
-								// new list of questions to send back to the client
-								ArrayList<Question> cleanQuestions = getCleanQuestionsList(questions);
-								client.sendToClient(new Message("UPDATE_SUCCESS_WITH_LIST", cleanQuestions));
-							}
-							else
-							{
-								// saving was successful but we got no questions back
-								// from the database, so we just send a success message without the list
-								client.sendToClient(new Message("UPDATE_SUCCESS"));
-							}
+							client.sendToClient(new Message("UPDATE_SUCCESS_WITH_LIST", cleanQuestions));
 						}
 						else
 						{
-							// saving failed, send a failure message back to the client
-							client.sendToClient(new Message("UPDATE_FAILED"));
+							// saving was successful but we got no questions back
+							// from the database, so we just send a success message without the list
+							client.sendToClient(new Message("UPDATE_SUCCESS"));
 						}
-						break;
 					}
-					// on x clicked
-					case "CLIENT_DISCONNECTING":
+					else
 					{
-						int userId = (int) message.getData();
-						DataManager.updateUserLoginStatus(userId, false);
-						break;
+						// saving failed, send a failure message back to the client
+						client.sendToClient(new Message("UPDATE_FAILED"));
 					}
-					// on logout button clicked
-					case "LOGOUT_REQUEST":
-					{
-						int userId = (int) message.getData();
-						// update the user's login status in the database to false (logged out)
-						DataManager.updateUserLoginStatus(userId, false);
-						break;
-					}
+					break;
+				}
+				// on x clicked
+				case "CLIENT_DISCONNECTING":
+				{
+					int userId = (int) message.getData();
+					DataManager.updateUserLoginStatus(userId, false);
+					break;
+				}
+				// on logout button clicked
+				case "LOGOUT_REQUEST":
+				{
+					int userId = (int) message.getData();
+					// update the user's login status in the database to false (logged out)
+					DataManager.updateUserLoginStatus(userId, false);
+					break;
 				}
 			}
-			catch (IOException e)
-			{
-				e.printStackTrace();
-			}
 		}
-		else
+		catch (IOException e)
 		{
-			String msgString = msg.toString();
-			if (msgString.startsWith("#warning"))
-			{
-				String warningMessage = msgString.substring("#warning".length()).trim();
-				Warning warning = new Warning(warningMessage);
-			}
+			e.printStackTrace();
 		}
 	}
+
 
 
 	public SimpleServer(int port) {

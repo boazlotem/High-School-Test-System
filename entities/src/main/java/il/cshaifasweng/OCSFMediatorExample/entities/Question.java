@@ -28,14 +28,15 @@ public class Question implements Serializable {
     public Question(String courseID, String topic, String difficultyLevel,
                     String questionText, String [] options, int correctAnswer, String questionNumber)
     {
-        this.questionNumber = questionNumber;
         this.courseID = courseID;
         this.topic = topic;
         this.difficultyLevel = difficultyLevel;
         this.questionText = questionText;
         this.options=Arrays.asList(options);
         this.correctAnswer = correctAnswer;
-        this.id=courseID+questionNumber;
+        int num =questionNumber==null ? 0 : Integer.parseInt(questionNumber);
+        this.questionNumber = String.format("%03d", num);
+        this.id=courseID+this.questionNumber;
     }
 
     public String getId() {
