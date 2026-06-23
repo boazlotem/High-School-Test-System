@@ -1,4 +1,68 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 
-public class PrincipalGUI {
+import il.cshaifasweng.OCSFMediatorExample.entities.User;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import org.greenrobot.eventbus.EventBus;
+
+import java.io.IOException;
+
+public class PrincipalGUI
+{
+    @FXML
+    private Button btnReadData;
+
+    @FXML
+    private Button btnStatistics;
+
+    @FXML
+    private Button btnLogout;
+
+    @FXML
+    public void initialize()
+    {
+        if (!EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().register(this);
+        }
+    }
+
+    @FXML
+    void handleReadData(ActionEvent event)
+    {
+        // TODO: navigate to the "Read Data" screen once it exists.
+        showNotImplemented("Read Data");
+    }
+
+    @FXML
+    void handleStatistics(ActionEvent event)
+    {
+        // TODO: navigate to the "Statistics Info" screen once it exists.
+        showNotImplemented("Statistics Info");
+    }
+
+    @FXML
+    void logout(ActionEvent event) throws IOException
+    {
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        if (currentUser != null) {
+            // update the database (mark the user as logged out)
+            UserControl.getInstance().logout(currentUser.getUserID());
+        }
+
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("login");
+    }
+
+    private void showNotImplemented(String feature)
+    {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(feature);
+        alert.setHeaderText(feature);
+        alert.setContentText("This feature is not available yet.");
+        alert.showAndWait();
+    }
 }

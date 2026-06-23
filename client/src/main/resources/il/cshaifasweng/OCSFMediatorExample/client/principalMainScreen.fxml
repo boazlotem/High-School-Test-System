@@ -29,13 +29,13 @@
                 <Insets top="20.0" />
             </padding>
 
-            <Button fx:id="btnReadData" prefWidth="250.0" prefHeight="50.0" text="Read Data"
+            <Button fx:id="btnReadData" onAction="#handleReadData" prefWidth="250.0" prefHeight="50.0" text="Read Data"
                     style="-fx-background-color: #2c3e50; -fx-text-fill: white; -fx-font-size: 14px; -fx-cursor: hand; -fx-background-radius: 10;"/>
 
-            <Button fx:id="btnStatistics" prefWidth="250.0" prefHeight="50.0" text="Statistics Info"
+            <Button fx:id="btnStatistics" onAction="#handleStatistics" prefWidth="250.0" prefHeight="50.0" text="Statistics Info"
                     style="-fx-background-color: #2980b9; -fx-text-fill: white; -fx-font-size: 14px; -fx-cursor: hand; -fx-background-radius: 10;"/>
 
-            <Button fx:id="btnLogout" prefWidth="250.0" prefHeight="50.0" text="Logout"
+            <Button fx:id="btnLogout" onAction="#logout" prefWidth="250.0" prefHeight="50.0" text="Logout"
                     style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-size: 14px; -fx-cursor: hand; -fx-background-radius: 10;"/>
         </VBox>
     </center>
