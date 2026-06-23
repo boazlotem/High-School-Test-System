@@ -1,23 +1,51 @@
 package il.cshaifasweng.OCSFMediatorExample.entities;
 
+import javax.persistence.*;
+import java.io.Serializable;
 import java.util.List;
-
-public class Exam
+@Entity
+@Table(name = "Exams")
+public class Exam implements Serializable
 {
+
     private String examID;
     private String courseID;
     private String subjectID;
+    @Id
     private String examNum;
     private int examTime;
     private String teacherNotes;
     private String studentNotes;
     private String teacherName;
+    @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private List<Question> questions;
+    @ElementCollection
     private List<Integer> points;
     private Boolean examStatus;
+
+    public Exam()
+    {
+
+    }
+
     public Exam(String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
                 <Integer> points)
     {
+        this.courseID=courseID;
+        this.subjectID=subjectID;
+        this.examTime=examTime;
+        this.teacherName=teacherName;
+        this.teacherNotes=teacherNotes;
+        this.studentNotes=studentNotes;
+        this.questions=questions;
+        this.points=points;
+        this.examStatus=false;
+    }
+    public Exam(String examID, String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
+            <Integer> points)
+    {
+        this.examNum = subjectID + courseID + examID;
+        this.examID=examID;
         this.courseID=courseID;
         this.subjectID=subjectID;
         this.examTime=examTime;
