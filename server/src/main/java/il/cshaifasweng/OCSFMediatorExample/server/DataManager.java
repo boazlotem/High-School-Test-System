@@ -27,7 +27,7 @@ public class DataManager {
             if (user != null) {
                 // update the user's login status
                 user.setIsLoggedIn(isLoggedIn);
-
+                System.err.println("success " + user.getUserID());
                 session.update(user);
                 session.getTransaction().commit();
             }
@@ -51,6 +51,8 @@ public class DataManager {
             configuration.addAnnotatedClass(Teacher.class);
             configuration.addAnnotatedClass(Course.class);
             configuration.addAnnotatedClass(Principal.class);
+            configuration.addAnnotatedClass(CourseHead.class);
+            configuration.addAnnotatedClass(Student.class);
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())

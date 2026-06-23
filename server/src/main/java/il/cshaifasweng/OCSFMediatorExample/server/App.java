@@ -1,8 +1,10 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
 import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Principal;
+import il.cshaifasweng.OCSFMediatorExample.entities.CourseHead;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
+import il.cshaifasweng.OCSFMediatorExample.entities.Student;
 import org.hibernate.Session;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -24,10 +26,16 @@ public class App
 
             testTeacher.addCourse(c1);
             testTeacher.addCourse(c2);
+
+            CourseHead h1 = new CourseHead(111,"Amit","1111","amiti");
+            session.save(h1);
+
             session.save(c1);
             session.save(c2);
             session.save(testTeacher);
             session.save(principal);
+            Student testStudent = new Student(987654321, "student", "1234", "Student Test");
+            session.save(testStudent);
 
             String[] options1 = {"90 degrees", "180 degrees", "270 degrees", "360 degrees"};
             Question q1 = new Question("10", "Triangles", "Easy",

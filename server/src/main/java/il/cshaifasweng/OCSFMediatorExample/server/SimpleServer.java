@@ -42,6 +42,13 @@ public class SimpleServer extends AbstractServer
 								else if (user instanceof Principal) {
 									Principal safePrincipal = getCleanPrincipal((Principal) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safePrincipal));
+								else if (user instanceof CourseHead) {
+									CourseHead safeCourseHead = getCleanCourseHead((CourseHead) user);
+									client.sendToClient(new Message("LOGIN_SUCCESS", safeCourseHead));
+								}
+								else if (user instanceof Student) {
+									Student safeStudent = (Student) user;
+									client.sendToClient(new Message("LOGIN_SUCCESS", safeStudent));
 								}
 							}
 
@@ -121,7 +128,6 @@ public class SimpleServer extends AbstractServer
 
 	}
 
-
 	public SimpleServer(int port) {
 		super(port);
 		
@@ -136,6 +142,15 @@ public class SimpleServer extends AbstractServer
 				dbPrincipal.getPersonalName()
 		);
 		return safePrincipal;
+	private CourseHead getCleanCourseHead(CourseHead dbCourseHead)
+	{
+		CourseHead CleanCourseHead = new CourseHead(
+				dbCourseHead.getUserID(),
+				dbCourseHead.getUserName(),
+				dbCourseHead.getPassword(),
+				dbCourseHead.getPersonalName()
+		);
+		return CleanCourseHead;
 	}
 
 	private Teacher getCleanTeacher(Teacher dbTeacher)
@@ -146,7 +161,7 @@ public class SimpleServer extends AbstractServer
 				dbTeacher.getPassword(),
 				dbTeacher.getPersonalName()
 		);
-		safeTeacher.setIsLoggedIn(true);
+		//safeTeacher.setIsLoggedIn(true);
 		if (dbTeacher.getCourseList() != null)
 		{
 			for (Course c : dbTeacher.getCourseList())
@@ -157,6 +172,19 @@ public class SimpleServer extends AbstractServer
 		}
 		return safeTeacher;
 	}
+
+	private Student getCleanStudent(Student dbStudent)
+	{
+		Student safeStudent = new Student(
+				dbStudent.getUserID(),
+				dbStudent.getUserName(),
+				dbStudent.getPassword(),
+				dbStudent.getPersonalName()
+		);
+		safeStudent.setIsLoggedIn(true);
+		return safeStudent;
+	}
+
 	private ArrayList<Question> getCleanQuestionsList(List<Question> questions) {
 		ArrayList<Question> cleanQuestions = new ArrayList<>();
 		for (Question q : questions) {
