@@ -42,6 +42,7 @@ public class SimpleServer extends AbstractServer
 								else if (user instanceof CourseHead) {
 									CourseHead safeCourseHead = getCleanCourseHead((CourseHead) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeCourseHead));
+								}
 								else if (user instanceof Student) {
 									Student safeStudent = (Student) user;
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeStudent));
