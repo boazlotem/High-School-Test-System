@@ -70,8 +70,7 @@ public class UserGUI {
                         UserControl.getInstance().setLoggedInUser(loggedInUser);
                         TeacherControl.getInstance().setLoggedInTeacher((Teacher) loggedInUser);
                         // also called to initialize functions in TeacherGUI
-                        System.out.println("Check");
-                        App.setRoot("examDashBoard");
+                        App.setRoot("createManualExam");
                         EventBus.getDefault().unregister(this);
                     }
                 } catch (IOException e) {
