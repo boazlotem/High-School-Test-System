@@ -1,0 +1,47 @@
+package il.cshaifasweng.OCSFMediatorExample.entities;
+
+import javax.persistence.*;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "courses")
+public class Course implements Serializable
+{
+    @Id
+    private String id;
+    private String courseName;
+    @ManyToMany
+    @JoinTable(
+            name = "course_teacher",
+            joinColumns = @JoinColumn(name = "id"),
+            inverseJoinColumns = @JoinColumn(name = "userID")
+    )
+    private List<Teacher> teachers=new ArrayList<>();
+
+    public Course()
+    {}
+
+    public Course(String id, String courseName)
+    {
+        this.id=id;
+        this.courseName=courseName;
+    }
+    public String getCourseName()
+    {
+        return this.courseName;
+    }
+    public void addTeacher(Teacher teacher) {
+        if (!this.teachers.contains(teacher)) {
+            this.teachers.add(teacher);
+        }
+    }
+    public String getId() {
+        return this.id;
+    }
+
+    public void setTeachers(List<Teacher> teachers) {
+        this.teachers = teachers;
+    }
+}

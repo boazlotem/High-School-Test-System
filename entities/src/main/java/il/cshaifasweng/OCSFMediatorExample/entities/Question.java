@@ -11,7 +11,7 @@ public class Question implements Serializable {
 
     private static final long serialVersionUID = 1L;
     @Id
-    private String id;
+    private String questionId;
     private String courseID;
     private String topic;
     private String difficultyLevel;
@@ -23,10 +23,11 @@ public class Question implements Serializable {
     private int correctAnswer;
     private String questionNumber;
 
-    public Question() {}
+    public Question() {
+    }
 
     public Question(String courseID, String topic, String difficultyLevel,
-                    String questionText, String [] options, int correctAnswer, String questionNumber)
+                    String questionText, String [] options, int correctAnswer)
     {
         this.courseID = courseID;
         this.topic = topic;
@@ -34,17 +35,30 @@ public class Question implements Serializable {
         this.questionText = questionText;
         this.options=Arrays.asList(options);
         this.correctAnswer = correctAnswer;
-        int num =questionNumber==null ? 0 : Integer.parseInt(questionNumber);
-        this.questionNumber = String.format("%03d", num);
-        this.id=courseID+this.questionNumber;
+    }
+    public Question(String courseID, String topic, String difficultyLevel,
+                    String questionText, String [] options, int correctAnswer, String questionNumber)
+    {
+        this.questionNumber=questionNumber;
+        this.courseID = courseID;
+        this.topic = topic;
+        this.difficultyLevel = difficultyLevel;
+        this.questionText = questionText;
+        this.options=Arrays.asList(options);
+        this.correctAnswer = correctAnswer;
+        this.questionId=courseID+questionNumber;
     }
 
     public String getId() {
-        return id;
+        return questionId;
     }
 
     public void setId(String id) {
-        this.id = id;
+        this.questionId = id;
+    }
+
+    public void setQuestionNumber(String questionNumber) {
+        this.questionNumber = questionNumber;
     }
 
     public String getCourseID() {
@@ -113,7 +127,7 @@ public class Question implements Serializable {
     public String toString()
     {
         return "Question{" +
-                "id='" + id + '\'' +
+                "id='" + questionId + '\'' +
                 ", course='" + courseID + '\'' +
                 ", topic='" + topic + '\'' +
                 ", difficulty='" + difficultyLevel + '\'' +

@@ -99,13 +99,14 @@ public class EditQuestionGUI {
         currentQuestion.setAnswer(3, editAnswer4Field.getText());
         currentQuestion.setCorrectAnswer(editCorrectAnswerComboBox.getValue());
         SimpleClient.getClient().sendToServer(new Message("UPDATE_QUESTION", currentQuestion));
+        TeacherControl.getInstance().requestQuestionBank(null);
 
     }
     @Subscribe
     public void onQuestionBankReceived(Message message) {
         String command = message.getCommand();
 
-        if (message.getCommand().equals("UPDATE_SUCCESS") || command.equals("UPDATE_SUCCESS_WITH_LIST")) {
+        if (message.getCommand().equals("UPDATE_SUCCESS")) {
             javafx.application.Platform.runLater(this::returnToDashboard);
         }
         else if (command.equals("UPDATE_FAILED"))

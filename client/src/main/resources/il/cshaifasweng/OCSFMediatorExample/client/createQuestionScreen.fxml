@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="15" prefHeight="650.0" prefWidth="600.0" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CreateNewQuestionGUI">
+    <children>
+        <Label text="Create New Question" style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+        <Separator />
+
+        <Label text="Course:" />
+        <ComboBox fx:id="newCourseComboBox" maxWidth="Infinity" />
+
+        <Label text="Topic:" />
+        <TextField fx:id="newTopicField" />
+
+        <Label text="Difficulty Level:" />
+        <ComboBox fx:id="difficultyComboBox" maxWidth="Infinity" />
+
+        <Label text="Question Text:" />
+        <TextArea fx:id="newQuestionTextArea" prefHeight="100.0" />
+
+        <Label text="Answers:" />
+        <TextField fx:id="newAns1" promptText="Option 1" />
+        <TextField fx:id="newAns2" promptText="Option 2" />
+        <TextField fx:id="newAns3" promptText="Option 3" />
+        <TextField fx:id="newAns4" promptText="Option 4" />
+
+        <Label text="Correct Answer (1-4):" />
+        <ComboBox fx:id="correctAnswerComboBox" maxWidth="100" />
+
+        <HBox spacing="10" alignment="CENTER_RIGHT">
+            <Button text="Cancel" onAction="#cancelCreate" />
+            <Button text="Create Question" onAction="#saveNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white;" />
+        </HBox>
+    </children>
+</VBox>

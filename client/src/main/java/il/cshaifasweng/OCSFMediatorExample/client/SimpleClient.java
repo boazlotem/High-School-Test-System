@@ -16,14 +16,10 @@ public class SimpleClient extends AbstractClient
 
 	@Override
 	protected void handleMessageFromServer(Object msg) {
-		System.out.println("DEBUG: Client received from server: ");
-		if (msg instanceof Message) {
+		if (msg instanceof Message)
+		{
 			Message message = (Message) msg;
 			EventBus.getDefault().post(message);
-		}
-		else
-		{
-			System.out.println("Received an unknown object from server: " + msg.getClass().getName());
 		}
 	}
 	public static SimpleClient getClient()

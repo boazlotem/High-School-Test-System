@@ -1,16 +1,16 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
+import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
 import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Root;
 import org.hibernate.HibernateException;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.service.ServiceRegistry;
+
+import java.util.ArrayList;
 import java.util.List;
 
 public class DataManager {
@@ -33,7 +33,7 @@ public class DataManager {
 
                 session.update(user);
                 session.getTransaction().commit();
-            } 
+            }
         } catch (Exception e) {
             if (session != null && session.getTransaction().isActive()) {
                 session.getTransaction().rollback();
@@ -52,6 +52,8 @@ public class DataManager {
             configuration.addAnnotatedClass(User.class);
             configuration.addAnnotatedClass(Question.class);
             configuration.addAnnotatedClass(Teacher.class);
+            configuration.addAnnotatedClass(Course.class);
+
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())
                     .build();
@@ -70,12 +72,38 @@ public class DataManager {
                     .setParameter("userName", username)
                     .setParameter("password", password)
                     .uniqueResult();
+
         } catch (Exception e) {
             System.err.println("Error verifying login: " + e.getMessage());
         }
         return foundUser;
     }
 
+    public static boolean saveNewQuestion(Question question) {
+        boolean isSaved = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            String questionNumber=(String) session.createQuery("SELECT MAX(q.questionNumber) FROM Question q WHERE q.courseID=:courseID").setParameter("courseID", question.getCourseID()).uniqueResult();
+            int num=questionNumber==null ? -1 : Integer.parseInt(questionNumber);
+            num++;
+            question.setQuestionNumber(String.format("%03d", num));
+            question.setId(question.getCourseID()+question.getQuestionNumber());
+            session.save(question);
+            session.getTransaction().commit();
+            isSaved = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+
+            return isSaved;
+        }
+    }
 
     public static boolean updateQuestion(Question question) {
         boolean isUpdated = false;
@@ -91,7 +119,6 @@ public class DataManager {
             if (session != null && session.getTransaction() != null) {
                 session.getTransaction().rollback();
             }
-            System.err.println("Error updating question: " + e.getMessage());
         } finally {
             if (session != null) session.close();
 
@@ -99,12 +126,17 @@ public class DataManager {
         }
     }
 
-    public static List<Question> getAllQuestions() {
+    public static List<Question> getAllQuestions(List<Course> courseList) {
         List<Question> data = null;
 
-        try (Session session = getSessionFactory().openSession()) {
+        try (Session session = getSessionFactory().openSession())
+        {List<String> courseIds = new java.util.ArrayList<>();
+            for (Course c : courseList) {
+                if(c!=null && c.getId()!=null)
+                    courseIds.add(c.getId());
+            }
             data = session.createQuery(
-                    "FROM Question ", Question.class).getResultList();
+                    "FROM Question q WHERE q.courseID IN (:courses)", Question.class).setParameter("courses", courseIds).getResultList();
         } catch (Exception e) {
             System.err.println("Error fetching all questions: " + e.getMessage());
         }

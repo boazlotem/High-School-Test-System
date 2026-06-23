@@ -20,9 +20,6 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws IOException
     {
-        if (!EventBus.getDefault().isRegistered(this)) {
-            EventBus.getDefault().register(this);
-        }
     	client = SimpleClient.getClient();
         // creates a connection to the server and opens the login screen
     	client.openConnection();
@@ -38,13 +35,6 @@ public class App extends Application {
     private static Parent loadFXML(String fxml) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource(fxml + ".fxml"));
         return fxmlLoader.load();
-    }
-
-    public static FXMLLoader setRootWithLoader(String fxml) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource(fxml + ".fxml"));
-        Parent CHANGE_ME = fxmlLoader.load();
-        scene.setRoot(CHANGE_ME); // changes the scene's CHANGE_ME to the new FXML's CHANGE_ME
-        return fxmlLoader;   // returns the loader so we can access its controller
     }
 
     @Override
@@ -71,17 +61,7 @@ public class App extends Application {
 		super.stop();
 	}
     
-    @Subscribe
-    public void onWarningEvent(WarningEvent event) {
-    	Platform.runLater(() -> {
-    		Alert alert = new Alert(AlertType.WARNING,
-        			String.format("Message: %s\nTimestamp: %s\n",
-        					event.getWarning().getMessage(),
-        					event.getWarning().getTime().toString())
-        	);
-        	alert.show();
-    	});
-    }
+
 	public static void main(String[] args) {
         launch();
     }

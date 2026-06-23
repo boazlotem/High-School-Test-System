@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
@@ -8,6 +7,8 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.ComboBox?>
+
 
 <BorderPane prefHeight="600.0" prefWidth="850.0" style="-fx-font-family: 'Arial';" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.TeacherGUI">
 
@@ -25,6 +26,14 @@
         <VBox spacing="15" style="-fx-padding: 20;">
             <children>
                 <Label style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Available Question Bank" />
+
+                <HBox alignment="CENTER_LEFT" spacing="10" style="-fx-background-color: #f8f9fa; -fx-padding: 10; -fx-background-radius: 5; -fx-border-color: #bdc3c7; -fx-border-radius: 5;">
+                    <children>
+                        <Label style="-fx-font-size: 14px; -fx-text-fill: #2c3e50; -fx-font-weight: bold;" text="Filter by Course:" />
+                        <ComboBox fx:id="courseFilterComboBox" onAction="#handleCourseFilter" prefWidth="200.0" promptText="Select Course..." style="-fx-cursor: hand;" />
+                        <Button fx:id="clearFilterBtn" onAction="#clearFilter" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Clear Filter" />
+                    </children>
+                </HBox>
 
                 <TableView fx:id="questionsTable" style="-fx-background-radius: 5; -fx-border-radius: 5;" VBox.vgrow="ALWAYS">
                     <columns>
@@ -44,6 +53,7 @@
             <children>
                 <Button fx:id="viewBtn" onAction="#viewQuestion" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="View Selected Question" />
                 <Button fx:id="editBtn" onAction="#editQuestion" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="Edit Selected Question" />
+                <Button fx:id="createBtn" onAction="#createNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20;" text="Create New Question" />
             </children>
         </HBox>
     </bottom>

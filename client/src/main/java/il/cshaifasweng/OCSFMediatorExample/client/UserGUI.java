@@ -53,7 +53,6 @@ public class UserGUI {
         catch (IOException e)
         {
             errorLabel.setText("Network error. Cannot connect to server.");
-            System.err.println("Login send error: " + e.getMessage());
         }
     }
 
@@ -63,7 +62,6 @@ public class UserGUI {
             String command = message.getCommand();
             if (command.equals("LOGIN_SUCCESS")) {
                 User loggedInUser = (User) message.getData();
-                EventBus.getDefault().unregister(this);
 
                 try {
                     if (loggedInUser instanceof Teacher)
@@ -72,10 +70,11 @@ public class UserGUI {
                         TeacherControl.getInstance().setLoggedInTeacher((Teacher) loggedInUser);
                         // also called to initialize functions in TeacherGUI
                         App.setRoot("teacherScreen");
+                        EventBus.getDefault().unregister(this);
+
                     }
                 } catch (IOException e) {
                     errorLabel.setText("Error loading the dashboard screen.");
-                    System.err.println("Failed to load screen: " + e.getMessage());
                 }
 
             } else if (command.equals("LOGIN_FAILED")) {

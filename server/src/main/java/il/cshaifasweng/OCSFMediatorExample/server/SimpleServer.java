@@ -1,8 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
-import il.cshaifasweng.OCSFMediatorExample.entities.Message;
-import il.cshaifasweng.OCSFMediatorExample.entities.Question;
-import il.cshaifasweng.OCSFMediatorExample.entities.User;
-import il.cshaifasweng.OCSFMediatorExample.entities.Warning;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.AbstractServer;
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.ConnectionToClient;
 
@@ -18,93 +15,107 @@ public class SimpleServer extends AbstractServer
 	@Override
 	protected void handleMessageFromClient(Object msg, ConnectionToClient client)
 	{
-
-		try {
+		if (msg instanceof Message) {
 			Message message = (Message) msg;
 			String command = message.getCommand();
 
-			switch (command) {
-				case "LOGIN_REQUEST":
-				{
-					String[] details = (String[]) message.getData();
-					User user = DataManager.verifyLogin(details[0], details[1]);
-					if (user != null)
+			try {
+				switch (command) {
+					case "LOGIN_REQUEST":
 					{
-						// update the user's login status in the database to true (logged in)
-						DataManager.updateUserLoginStatus(user.getUserID(), true);
-						client.sendToClient(new Message("LOGIN_SUCCESS", user));
-					}
-					else {
-						client.sendToClient(new Message("LOGIN_FAILED"));
-					}
-					break;
-				}
-				case "GET_QUESTIONS":
-				{
-					List<Question> questions = DataManager.getAllQuestions();
-					if (questions == null) {
-						client.sendToClient(new Message("SERVER_ERROR", null));
-					}
-					else
-					{
-						ArrayList<Question> cleanQuestions = getCleanQuestionsList(questions);
-						client.sendToClient(new Message("QUESTIONS_LIST", cleanQuestions));
-					}
-					break;
-				}
-				case "UPDATE_QUESTION":
-				{
-					Question questionToUpdate = (Question) message.getData();
-					// update the question in the database
-					boolean success = DataManager.updateQuestion(questionToUpdate);
-
-					if (success)
-					{
-						List<Question> questions = DataManager.getAllQuestions();
-
-						if (questions != null)
+						String[] details = (String[]) message.getData();
+						User user = DataManager.verifyLogin(details[0], details[1]);
+						if (user != null)
 						{
-							// new list of questions to send back to the client
-							ArrayList<Question> cleanQuestions = getCleanQuestionsList(questions);
-							client.sendToClient(new Message("UPDATE_SUCCESS_WITH_LIST", cleanQuestions));
+							if(user.getIsLoggedIn()==true)
+							{
+								client.sendToClient(new Message("ALREADY_LOGGED_IN"));
+							}
+							else
+							{
+								// update the user's login status in the database to true (logged in)
+								DataManager.updateUserLoginStatus(user.getUserID(), true);
+								if (user instanceof Teacher) {
+									Teacher safeTeacher = getCleanTeacher((Teacher) user);
+									client.sendToClient(new Message("LOGIN_SUCCESS", safeTeacher));
+								}
+							}
+
+						}
+						else {
+							client.sendToClient(new Message("LOGIN_FAILED"));
+						}
+						break;
+					}
+					case "GET_QUESTIONS":
+					{
+						List<Course> courseList=(List<Course>)message.getData();
+						List<Question> questions = DataManager.getAllQuestions(courseList);
+						if (questions == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
 						}
 						else
 						{
-							// saving was successful but we got no questions back
-							// from the database, so we just send a success message without the list
+							ArrayList<Question> cleanQuestions = getCleanQuestionsList(questions);
+							client.sendToClient(new Message("QUESTIONS_LIST", cleanQuestions));
+						}
+						break;
+					}
+					case "UPDATE_QUESTION":
+					{
+						Question questionToUpdate = (Question) message.getData();
+						// update the question in the database
+						boolean success = DataManager.updateQuestion(questionToUpdate);
+
+						if (success)
+						{
 							client.sendToClient(new Message("UPDATE_SUCCESS"));
 						}
+						else
+						{
+							// saving failed, send a failure message back to the client
+							client.sendToClient(new Message("UPDATE_FAILED"));
+						}
+						break;
 					}
-					else
+					// on x clicked
+					case "CLIENT_DISCONNECTING":
 					{
-						// saving failed, send a failure message back to the client
-						client.sendToClient(new Message("UPDATE_FAILED"));
+						int userId = (int) message.getData();
+						DataManager.updateUserLoginStatus(userId, false);
+						break;
 					}
-					break;
-				}
-				// on x clicked
-				case "CLIENT_DISCONNECTING":
-				{
-					int userId = (int) message.getData();
-					DataManager.updateUserLoginStatus(userId, false);
-					break;
-				}
-				// on logout button clicked
-				case "LOGOUT_REQUEST":
-				{
-					int userId = (int) message.getData();
-					// update the user's login status in the database to false (logged out)
-					DataManager.updateUserLoginStatus(userId, false);
-					break;
+					// on logout button clicked
+					case "LOGOUT_REQUEST":
+					{
+						int userId = (int) message.getData();
+						// update the user's login status in the database to false (logged out)
+						DataManager.updateUserLoginStatus(userId, false);
+						break;
+					}
+					case "SAVE_NEW_QUESTION":
+					{
+						Question newQuestion= (Question) message.getData();
+						boolean success = DataManager.saveNewQuestion(newQuestion);
+						if(success)
+						{
+							client.sendToClient(new Message("SAVE_SUCCESS"));
+						}
+						else
+						{
+							client.sendToClient(new Message("SAVE_FAILED"));
+						}
+						break;
+					}
 				}
 			}
+			catch (IOException e)
+			{
+				e.printStackTrace();
+			}
 		}
-		catch (IOException e)
-		{
-			e.printStackTrace();
-		}
-	}
 
+	}
 
 
 	public SimpleServer(int port) {
@@ -112,6 +123,25 @@ public class SimpleServer extends AbstractServer
 		
 	}
 
+	private Teacher getCleanTeacher(Teacher dbTeacher)
+	{
+		Teacher safeTeacher = new Teacher(
+				dbTeacher.getUserID(),
+				dbTeacher.getUserName(),
+				dbTeacher.getPassword(),
+				dbTeacher.getPersonalName()
+		);
+		safeTeacher.setIsLoggedIn(true);
+		if (dbTeacher.getCourseList() != null)
+		{
+			for (Course c : dbTeacher.getCourseList())
+			{
+				Course safeCourse = new Course(c.getId(), c.getCourseName());
+				safeTeacher.getCourseList().add(safeCourse);
+			}
+		}
+		return safeTeacher;
+	}
 	private ArrayList<Question> getCleanQuestionsList(List<Question> questions) {
 		ArrayList<Question> cleanQuestions = new ArrayList<>();
 		for (Question q : questions) {

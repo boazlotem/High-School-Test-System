@@ -1,23 +1,24 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
+import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.stage.Stage;
+import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import javafx.scene.control.ComboBox;
 
 public class TeacherGUI
 {
@@ -40,6 +41,9 @@ public class TeacherGUI
     private Button logoutBtn;
 
     @FXML
+    private Button createBtn;
+
+    @FXML
     private TableColumn<Question, String> courseColumn;
 
     @FXML
@@ -52,28 +56,93 @@ public class TeacherGUI
     private TableColumn<Question, String> difficultyColumn;
 
     @FXML
+    private ComboBox<Course> courseFilterComboBox;
+
+    @FXML
+    private Button clearFilterBtn;
+
+    private static TeacherGUI instance;
+
+    @FXML
     public void initialize()
     {
+        instance=this;
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
         idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
-        courseColumn.setCellValueFactory(new PropertyValueFactory<>("courseID"));
+        courseColumn.setCellValueFactory(cellData -> {
+            String qCourseId = cellData.getValue().getCourseID();
+            Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+            if (teacher != null && teacher.getCourseList() != null) {
+                for (Course c : teacher.getCourseList()) {
+                    if (c.getId().equals(qCourseId)) {
+                        return new SimpleStringProperty(c.getCourseName());
+                    }
+                }
+            }
+            return new SimpleStringProperty(qCourseId);
+        });
         topicColumn.setCellValueFactory(new PropertyValueFactory<>("topic"));
         textColumn.setCellValueFactory(new PropertyValueFactory<>("questionText"));
         difficultyColumn.setCellValueFactory(new PropertyValueFactory<>("difficultyLevel"));
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
         } else {
-            TeacherControl.getInstance().requestQuestionBank();
+            TeacherControl.getInstance().requestQuestionBank(null);
         }
+        Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
+        if (loggedInTeacher != null)
+            setCourseFilterComboBox(loggedInTeacher);
+
     }
+
+    public static TeacherGUI getInstance() {
+        return instance;
+    }
+
+    public void setCourseFilterComboBox(Teacher teacher)
+    {
+        List<Course> courseList=teacher.getCourseList();
+        courseFilterComboBox.setConverter(new StringConverter<Course>() {
+            @Override
+            public String toString(Course course) {
+                if(course==null)
+                    return "Select Course...";
+                return course.getCourseName();
+            }
+
+            @Override
+            public Course fromString(String s) {
+                return null;
+            }
+        });
+        courseFilterComboBox.getItems().clear();
+        courseFilterComboBox.getItems().addAll(courseList);
+    }
+
+    @FXML
+    void handleCourseFilter(ActionEvent event) {
+        if (courseFilterComboBox.getValue() == null) {
+            return;
+        }
+        List<Course> selectedCourse = new ArrayList<>();
+        selectedCourse.add(courseFilterComboBox.getValue());
+        if (selectedCourse!=null && !selectedCourse.isEmpty())
+            TeacherControl.getInstance().requestQuestionBank(selectedCourse);
+        }
+    @FXML
+    void clearFilter(ActionEvent event) {
+        courseFilterComboBox.setValue(null);
+        TeacherControl.getInstance().requestQuestionBank(null);
+    }
+
 
     @Subscribe
     public void onQuestionBankReceived(Message message) {
         String command = message.getCommand();
 
-        if (message.getCommand().equals("QUESTIONS_LIST") || command.equals("UPDATE_SUCCESS_WITH_LIST")) {
+        if (message.getCommand().equals("QUESTIONS_LIST")) {
             List<Question> questions = (List<Question>) message.getData();
             Platform.runLater(() -> {
                 questionsTable.getItems().clear();
@@ -108,15 +177,14 @@ public class TeacherGUI
     }
 
     @FXML
-    private void viewQuestion()
+    private void viewQuestion(ActionEvent event)
     {
         Question selectedQuestion = questionsTable.getSelectionModel().getSelectedItem();
         if (selectedQuestion == null) return;
 
         try {
-            FXMLLoader loader = App.setRootWithLoader("viewQuestionScreen");
-            ViewQuestionGUI controller = loader.getController();
-            controller.loadQuestion(selectedQuestion);
+            App.setRoot("viewQuestionScreen");
+            ViewQuestionGUI.getInstance().loadQuestion(selectedQuestion);
 
         }
         catch (IOException e)
@@ -126,17 +194,26 @@ public class TeacherGUI
     }
 
     @FXML
-    void editQuestion() throws IOException
+    void editQuestion(ActionEvent event) throws IOException
     {
         Question selectedQuestion = questionsTable.getSelectionModel().getSelectedItem();
         if (selectedQuestion == null) return;
 
         try {
-            FXMLLoader loader = App.setRootWithLoader("editQuestionScreen");;
-            EditQuestionGUI controller = loader.getController();
-            controller.loadQuestion(selectedQuestion);
+            App.setRoot("editQuestionScreen");
+            EditQuestionGUI.getInstance().loadQuestion(selectedQuestion);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    void createNewQuestion(ActionEvent event) throws IOException {
+        try {
+            App.setRoot("createQuestionScreen");
         } catch (IOException e) {
             e.printStackTrace();
         }
     }
 }
+
