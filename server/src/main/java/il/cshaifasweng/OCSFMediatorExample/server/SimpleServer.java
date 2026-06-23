@@ -42,6 +42,7 @@ public class SimpleServer extends AbstractServer
 								else if (user instanceof Principal) {
 									Principal safePrincipal = getCleanPrincipal((Principal) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safePrincipal));
+								}
 								else if (user instanceof CourseHead) {
 									CourseHead safeCourseHead = getCleanCourseHead((CourseHead) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeCourseHead));
@@ -142,6 +143,8 @@ public class SimpleServer extends AbstractServer
 				dbPrincipal.getPersonalName()
 		);
 		return safePrincipal;
+	}
+
 	private CourseHead getCleanCourseHead(CourseHead dbCourseHead)
 	{
 		CourseHead CleanCourseHead = new CourseHead(
