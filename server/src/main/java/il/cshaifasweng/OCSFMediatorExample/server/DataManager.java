@@ -1,8 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
-import il.cshaifasweng.OCSFMediatorExample.entities.Course;
-import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
-import il.cshaifasweng.OCSFMediatorExample.entities.User;
-import il.cshaifasweng.OCSFMediatorExample.entities.Question;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import org.hibernate.HibernateException;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
@@ -53,6 +50,8 @@ public class DataManager {
             configuration.addAnnotatedClass(Question.class);
             configuration.addAnnotatedClass(Teacher.class);
             configuration.addAnnotatedClass(Course.class);
+            configuration.addAnnotatedClass(Exam.class);
+            configuration.addAnnotatedClass(ActiveExam.class);
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())
@@ -105,6 +104,42 @@ public class DataManager {
         }
     }
 
+    public static boolean saveNewExam(Exam newExam) {
+        boolean isSaved = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            List<Question> attachedQuestions = new ArrayList<>();
+            if (newExam.getQuestions() != null) {
+                for (Question clientQuestion : newExam.getQuestions()) {
+                    Question dbQuestion = session.get(Question.class, clientQuestion.getId());
+                    if (dbQuestion != null) {
+                        attachedQuestions.add(dbQuestion);
+                    }
+                }
+            }
+            newExam.setQuestions(attachedQuestions);
+            String examID=(String) session.createQuery("SELECT MAX(ex.examID) FROM Exam ex WHERE ex.courseID=:courseID").setParameter("courseID", newExam.getCourseID()).uniqueResult();
+            int num=examID==null ? -1 : Integer.parseInt(examID);
+            num++;
+            newExam.setExamID(String.format("%02d", num));
+            newExam.setExamNum(newExam.getSubjectID()+newExam.getCourseID()+newExam.getExamID());
+            session.save(newExam);
+            session.getTransaction().commit();
+            isSaved = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                e.printStackTrace();
+            }
+        } finally {
+            if (session != null) session.close();
+
+            return isSaved;
+        }
+    }
+
     public static boolean updateQuestion(Question question) {
         boolean isUpdated = false;
         Session session = null;
@@ -141,5 +176,60 @@ public class DataManager {
             System.err.println("Error fetching all questions: " + e.getMessage());
         }
         return data;
+    }
+    public static List<Exam> getExams(List<Course> courseList, String status) {
+        List<Exam> data = null;
+
+        try (Session session = getSessionFactory().openSession())
+        {
+            List<String> courseIds = new ArrayList<>();
+            for (Course c : courseList) {
+                if(c!=null && c.getId()!=null)
+                    courseIds.add(c.getId());
+            }
+
+            if(status!=null && status.equals("Approved Exams"))
+            {
+                data = session.createQuery(
+                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=true", Exam.class).setParameter("courses", courseIds).getResultList();
+            }
+            else
+            {
+                data = session.createQuery(
+                        "FROM Exam ex WHERE ex.courseID IN (:courses)", Exam.class).setParameter("courses", courseIds).getResultList();
+            }
+            if (data != null) {
+                for (Exam ex : data) {
+                    if (ex.getQuestions() != null) ex.getQuestions().size();
+                    if (ex.getPoints() != null) ex.getPoints().size();
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            System.err.println("Error fetching all questions: " + e.getMessage());
+        }
+        return data;
+    }
+    public static List<ActiveExam> getActiveExams(List<Course> courseList)
+    {
+        List<ActiveExam> data = null;
+
+        try (Session session = getSessionFactory().openSession())
+        {
+            List<String> courseIds = new ArrayList<>();
+            for (Course c : courseList) {
+                if(c!=null && c.getId()!=null)
+                    courseIds.add(c.getId());
+            }
+            data = session.createQuery(
+                    "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses)", ActiveExam.class).setParameter("courses", courseIds).getResultList();
+        }
+        catch (Exception e)
+        {
+            System.err.println("Error fetching all questions: " + e.getMessage());
+        }
+        return data;
+
     }
 }

@@ -107,6 +107,56 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "SAVE_NEW_EXAM":
+					{
+						Exam newExam=(Exam)message.getData();
+						boolean success = DataManager.saveNewExam(newExam);
+						if(success)
+						{
+							client.sendToClient(new Message("EXAM_SAVE_SUCCESS"));
+						}
+						else
+						{
+							client.sendToClient(new Message("EXAM_SAVE_FAILED"));
+						}
+						break;
+					}
+					case "GET_EXAMS":
+					{
+						Object [] arr=(Object[]) message.getData();
+						List<Course> courseListExam=(List<Course>) arr[0];
+						String status=(String) arr[1];
+						if(status==null)
+						{
+							System.out.println("status is null");
+						}
+						List<Exam> exams = DataManager.getExams(courseListExam, status);
+						if (exams == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							System.out.println("checkcheck");
+							ArrayList<Exam> cleanExams = getCleanExamsList(exams);
+							client.sendToClient(new Message("EXAM_LIST", cleanExams));
+						}
+						break;
+					}
+					case "GET_ACTIVE_EXAMS":
+					{
+						List<Course> coursesList= (List<Course>) message.getData();
+						List<ActiveExam> activeExams=DataManager.getActiveExams(coursesList);
+						if(activeExams==null)
+						{
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							ArrayList<ActiveExam> cleanActiveExams=getCleanActiveExamsList(activeExams);
+							client.sendToClient(new Message("ACTIVE_EXAM_LIST", cleanActiveExams));
+						}
+						break;
+					}
 				}
 			}
 			catch (IOException e)
@@ -136,11 +186,41 @@ public class SimpleServer extends AbstractServer
 		{
 			for (Course c : dbTeacher.getCourseList())
 			{
-				Course safeCourse = new Course(c.getId(), c.getCourseName());
+				Course safeCourse = new Course(c.getId(), c.getCourseName(), c.getSubject());
 				safeTeacher.getCourseList().add(safeCourse);
 			}
 		}
 		return safeTeacher;
+	}
+	private ArrayList<ActiveExam> getCleanActiveExamsList(List<ActiveExam> activeExams)
+	{
+		ArrayList<ActiveExam> cleanActiveExams=new ArrayList<>();
+		for(ActiveExam activeExam : activeExams)
+		{
+			ActiveExam cleanActiveExam=new ActiveExam(activeExam.getExamNumber(), activeExam.getExam(), activeExam.getRealTime());
+			cleanActiveExams.add(cleanActiveExam);
+		}
+		return cleanActiveExams;
+	}
+
+	private ArrayList<Exam> getCleanExamsList(List<Exam> exams) {
+		ArrayList<Exam> cleanExams=new ArrayList<>();
+		for(Exam exam: exams)
+		{
+			ArrayList<Question> cleanQuestions = new ArrayList<>();
+			if (exam.getQuestions() != null) {
+				cleanQuestions = getCleanQuestionsList(exam.getQuestions());
+			}
+
+			ArrayList<Integer> cleanPoints = new ArrayList<>();
+			if (exam.getPoints() != null) {
+				cleanPoints.addAll(exam.getPoints());
+			}
+			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints);
+			cleanExam.setExamStatus(exam.getExamStatus());
+			cleanExams.add(cleanExam);
+		}
+		return cleanExams;
 	}
 	private ArrayList<Question> getCleanQuestionsList(List<Question> questions) {
 		ArrayList<Question> cleanQuestions = new ArrayList<>();

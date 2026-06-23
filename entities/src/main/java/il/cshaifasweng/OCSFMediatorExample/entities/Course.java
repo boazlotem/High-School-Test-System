@@ -19,14 +19,16 @@ public class Course implements Serializable
             inverseJoinColumns = @JoinColumn(name = "userID")
     )
     private List<Teacher> teachers=new ArrayList<>();
+    private String subject;
 
     public Course()
     {}
 
-    public Course(String id, String courseName)
+    public Course(String id, String courseName, String subject)
     {
         this.id=id;
         this.courseName=courseName;
+        this.subject=subject;
     }
     public String getCourseName()
     {
@@ -40,8 +42,17 @@ public class Course implements Serializable
     public String getId() {
         return this.id;
     }
+    public String getSubject()
+    {
+        return subject;
+    }
+
+    public void setSubject(String subject) {
+        this.subject = subject;
+    }
 
     public void setTeachers(List<Teacher> teachers) {
         this.teachers = teachers;
     }
+
 }

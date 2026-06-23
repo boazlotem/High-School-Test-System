@@ -54,7 +54,7 @@ public class TeacherControl
         }
     }
 
-    public void requestExamBank(List<Course> courseList)
+    public void requestExamBank(List<Course> courseList, String status)
     {
         if (SimpleClient.getClient() == null) {
             System.err.println("ERROR: SimpleClient.getClient() is NULL!");
@@ -67,32 +67,23 @@ public class TeacherControl
             {
                 courseList=loggedInTeacher.getCourseList();
             }
-            Message message = new Message("GET_EXAMS", courseList);
-            SimpleClient.getClient().sendToServer(message);
+            Object [] arr={courseList, status};
+            if(status!=null && status.equals("Active Exams"))
+            {
+                Message message = new Message("GET_ACTIVE_EXAMS", courseList);
+                SimpleClient.getClient().sendToServer(message);
+
+            }
+            else
+            {
+                Message message = new Message("GET_EXAMS", arr);
+                SimpleClient.getClient().sendToServer(message);
+            }
         } catch (IOException e) {
             System.err.println("Error sending exam bank request: " + e.getMessage());
         }
     }
 
-    public void requestApprovedExamBank(List<Course> courseList)
-    {
-        if (SimpleClient.getClient() == null) {
-            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
-            return;
-        }
-
-        try {
-            // Create a request to the server to fetch all relevant questions
-            if(courseList==null)
-            {
-                courseList=loggedInTeacher.getCourseList();
-            }
-            Message message = new Message("GET_APPROVED_EXAMS", courseList);
-            SimpleClient.getClient().sendToServer(message);
-        } catch (IOException e) {
-            System.err.println("Error sending approved exam bank request: " + e.getMessage());
-        }
-    }
 
     public void requestCheckedExamBank(List<Course> courseList)
     {
@@ -114,24 +105,6 @@ public class TeacherControl
         }
     }
 
-    public void requestActiveExamBank(List<Course> courseList)
-    {
-        if (SimpleClient.getClient() == null) {
-            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
-            return;
-        }
 
-        try {
-            // Create a request to the server to fetch all relevant questions
-            if(courseList==null)
-            {
-                courseList=loggedInTeacher.getCourseList();
-            }
-            Message message = new Message("GET_ACTIVE_EXAMS", courseList);
-            SimpleClient.getClient().sendToServer(message);
-        } catch (IOException e) {
-            System.err.println("Error sending active exam bank request: " + e.getMessage());
-        }
-    }
 
 }

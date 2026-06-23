@@ -1,5 +1,6 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
 import il.cshaifasweng.OCSFMediatorExample.entities.Course;
+import il.cshaifasweng.OCSFMediatorExample.entities.Exam;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
 import org.hibernate.Session;
@@ -10,36 +11,101 @@ import java.util.List;
 public class App 
 {
 	private static SimpleServer server;
-    public static void generateTestData()
-    {
+
+    public static void generateTestData() {
         Session session = DataManager.getSessionFactory().openSession();
         session.beginTransaction();
 
         try {
-            Course c1=new Course("10", "Math");
-            Course c2=new Course("11", "Computer Science");
+            // ==========================================
+            // 1. יצירת קורסים ומורה
+            // ==========================================
+            Course math = new Course("10", "Math", "12");
+            Course cs = new Course("11", "Computer Science", "13");
+            Course physics = new Course("14", "Physics", "15");
+
             Teacher testTeacher = new Teacher(123456789, "admin", "1234", "Test");
-            testTeacher.addCourse(c1);
-            testTeacher.addCourse(c2);
-            session.save(c1);
-            session.save(c2);
+            testTeacher.addCourse(math);
+            testTeacher.addCourse(cs);
+            testTeacher.addCourse(physics);
+
+            session.save(math);
+            session.save(cs);
+            session.save(physics);
             session.save(testTeacher);
 
-            String[] options1 = {"90 degrees", "180 degrees", "270 degrees", "360 degrees"};
-            Question q1 = new Question("10", "Triangles", "Easy",
-                    "What is the sum of the internal angles in a triangle?", options1, 1,"000");
-            session.save(q1);
+            // ==========================================
+            // 2. שאלות - קורס מתמטיקה ("10")
+            // ==========================================
+            String[] mOpt1 = {"90 degrees", "180 degrees", "270 degrees", "360 degrees"};
+            Question mQ1 = new Question("10", "Geometry", "Easy", "What is the sum of the internal angles in a triangle?", mOpt1, 1, "000");
+
+            String[] mOpt2 = {"11", "25", "30", "35"};
+            Question mQ2 = new Question("10", "Algebra", "Easy", "What is 5 * 6?", mOpt2, 2, "001");
+
+            String[] mOpt3 = {"x", "2x", "x^2", "2"};
+            Question mQ3 = new Question("10", "Calculus", "Medium", "What is the derivative of x^2?", mOpt3, 1, "002");
+
+            String[] mOpt4 = {"a^2+b^2=c^2", "a+b=c", "E=mc^2", "2a+2b=c"};
+            Question mQ4 = new Question("10", "Geometry", "Hard", "What is the Pythagorean theorem?", mOpt4, 0, "003");
+
+            session.save(mQ1); session.save(mQ2); session.save(mQ3); session.save(mQ4);
+
+            // ==========================================
+            // 3. שאלות - קורס מדעי המחשב ("11")
+            // ==========================================
+            String[] cOpt1 = {"Object Oriented Programming", "Only Object Programming", "Overload Object Parameter", "None of the above"};
+            Question cQ1 = new Question("11", "Basics", "Easy", "What does OOP stand for?", cOpt1, 0, "000");
+
+            String[] cOpt2 = {"int", "boolean", "String", "double"};
+            Question cQ2 = new Question("11", "Java Basics", "Medium", "Which of the following is NOT a primitive type in Java?", cOpt2, 2, "001");
+
+            String[] cOpt3 = {"O(1)", "O(n)", "O(n log n)", "O(log n)"};
+            Question cQ3 = new Question("11", "Algorithms", "Hard", "What is the worst-case time complexity of Binary Search?", cOpt3, 3, "002");
+
+            String[] cOpt4 = {"Server Query Language", "Structured Query Language", "System Query Logic", "Simple Question Language"};
+            Question cQ4 = new Question("11", "Databases", "Medium", "What does SQL stand for?", cOpt4, 1, "003");
+
+            session.save(cQ1); session.save(cQ2); session.save(cQ3); session.save(cQ4);
+
+            // ==========================================
+            // 4. מבחנים - קורס מתמטיקה
+            // ==========================================
+            List<Question> mathExam1Questions = new ArrayList<>(java.util.Arrays.asList(mQ1, mQ2));
+            List<Integer> mathExam1Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
+            // מבחן 1: מאושר (status = true)
+            Exam mathExam1 = new Exam("00", "10", "12", "No calculators allowed", "Good luck!", "testTeacher", 90, mathExam1Questions, mathExam1Points);
+            mathExam1.setExamStatus(true);
+            session.save(mathExam1);
+
+            List<Question> mathExam2Questions = new ArrayList<>(java.util.Arrays.asList(mQ3, mQ4));
+            List<Integer> mathExam2Points = new ArrayList<>(java.util.Arrays.asList(40, 60));
+            // מבחן 2: ממתין לאישור
+            Exam mathExam2 = new Exam("01", "10", "12", "Check formulas carefully", "", "testTeacher", 120, mathExam2Questions, mathExam2Points);
+            session.save(mathExam2);
+
+            // ==========================================
+            // 5. מבחנים - קורס מדעי המחשב
+            // ==========================================
+            List<Question> csExam1Questions = new ArrayList<>(java.util.Arrays.asList(cQ1, cQ2, cQ4));
+            List<Integer> csExam1Points = new ArrayList<>(java.util.Arrays.asList(30, 30, 40));
+            // מבחן 1: מאושר (status = true)
+            Exam csExam1 = new Exam("00", "11", "13", "Open material", "Write clean code", "testTeacher", 60, csExam1Questions, csExam1Points);
+            csExam1.setExamStatus(true);
+            session.save(csExam1);
+
+            List<Question> csExam2Questions = new ArrayList<>(java.util.Arrays.asList(cQ3, cQ4));
+            List<Integer> csExam2Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
+            // מבחן 2: ממתין לאישור
+            Exam csExam2 = new Exam("01", "11", "13", "Focus on complexity", "Pay attention to time", "testTeacher", 180, csExam2Questions, csExam2Points);
+            session.save(csExam2);
 
             session.getTransaction().commit();
 
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             session.getTransaction().rollback();
             e.printStackTrace();
-        }
-        finally
-        {
+        } finally {
             session.close();
         }
     }

@@ -61,6 +61,7 @@ public class UserGUI {
         Platform.runLater(() -> {
             String command = message.getCommand();
             if (command.equals("LOGIN_SUCCESS")) {
+                System.out.println("Check");
                 User loggedInUser = (User) message.getData();
 
                 try {
@@ -69,9 +70,9 @@ public class UserGUI {
                         UserControl.getInstance().setLoggedInUser(loggedInUser);
                         TeacherControl.getInstance().setLoggedInTeacher((Teacher) loggedInUser);
                         // also called to initialize functions in TeacherGUI
-                        App.setRoot("teacherScreen");
+                        System.out.println("Check");
+                        App.setRoot("examDashBoard");
                         EventBus.getDefault().unregister(this);
-
                     }
                 } catch (IOException e) {
                     errorLabel.setText("Error loading the dashboard screen.");

@@ -68,3 +68,5 @@ pom.xml.tag
 
 
 !hsts_skeleton_database.sql
+
+server/src/main/resources/hibernate.properties

@@ -1,10 +1,19 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
-import il.cshaifasweng.OCSFMediatorExample.entities.Course;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
+import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
+import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class ExamDashboardGUI {
 
@@ -18,14 +27,7 @@ public class ExamDashboardGUI {
     private Button clearFilterBtn;
 
     @FXML
-    private TextField gradeChangeField;
-
-    @FXML
-    private Button changeGradeBtn;
-
-    @FXML
     private Button publishBtn;
-
 
     @FXML
     private ComboBox<Course> courseFilterCombo;
@@ -34,30 +36,38 @@ public class ExamDashboardGUI {
     private ComboBox<String> statusFilterCombo;
 
     @FXML
-    private ComboBox<String> viewModeCombo;
-    @FXML
-    private HBox solvedExamsActions;
+    private TableView<Exam> examsTable;
 
     @FXML
-    private TableView<Object> examsTable;
+    private TableColumn<Exam, String> examIdCol;
 
     @FXML
-    private TableColumn<Object, String> examIdCol;
+    private TableColumn<Exam, String> courseCol;
 
     @FXML
-    private TableColumn<Object, String> courseCol;
+    private TableColumn<Exam, Integer> durationCol;
 
     @FXML
-    private TableColumn<Object, String> titleCol;
+    private TableColumn<Exam, String> statusCol;
 
     @FXML
-    private TableColumn<Object, String> durationCol;
+    private HBox approvedExamActions;
 
     @FXML
-    private TableColumn<Object, String> statusCol;
+    private TextField startTimeField;
 
     @FXML
-    private TableColumn<Object, String> gradeCol;
+    private TextField endTimeField;
+
+    @FXML
+    private TextField examCodeField;
+
+    @FXML
+    private Button publishExamExecutionBtn;
+
+    @FXML
+    private MenuButton newExamButton;
+
     private static ExamDashboardGUI instance;
 
     @FXML
@@ -67,6 +77,37 @@ public class ExamDashboardGUI {
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+        examIdCol.setCellValueFactory(new PropertyValueFactory<>("examID"));
+        courseCol.setCellValueFactory(cellData -> {
+            String examCourseID = cellData.getValue().getCourseID();
+            Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+            if (teacher != null && teacher.getCourseList() != null) {
+                for (Course c : teacher.getCourseList()) {
+                    if (c.getId().equals(examCourseID)) {
+                        return new SimpleStringProperty(c.getCourseName());
+                    }
+                }
+            }
+            return new SimpleStringProperty(examCourseID);
+        });
+        durationCol.setCellValueFactory(new PropertyValueFactory<>("examTime"));
+        statusCol.setCellValueFactory(cellData-> {
+            Boolean status=cellData.getValue().getExamStatus();
+            if(status==true)
+                return new SimpleStringProperty("Approved");
+            else
+                return new SimpleStringProperty("Waiting for approval");
+        });
+        if (SimpleClient.getClient() == null) {
+            System.err.println("Client is NOT connected to server!");
+        } else
+        {
+            TeacherControl.getInstance().requestExamBank(null, null);
+        }
+        statusFilterCombo.getItems().addAll("Approved Exams", "Active Exams");
+        Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
+        if (loggedInTeacher != null)
+            setCourseFilterComboBox(loggedInTeacher);
 
     }
 
@@ -75,14 +116,95 @@ public class ExamDashboardGUI {
         return instance;
     }
 
-    @FXML
-    void logout(ActionEvent event) {
+    public void setCourseFilterComboBox(Teacher teacher)
+    {
+        List<Course> courseList=teacher.getCourseList();
+        courseFilterCombo.setConverter(new StringConverter<Course>() {
+            @Override
+            public String toString(Course course) {
+                if(course==null)
+                    return "Select Course...";
+                return course.getCourseName();
+            }
 
+            @Override
+            public Course fromString(String s) {
+                return null;
+            }
+        });
+        courseFilterCombo.getItems().clear();
+        courseFilterCombo.getItems().addAll(courseList);
+    }
+
+    @FXML
+    void handleFilterChange(ActionEvent event) {
+        if (courseFilterCombo.getValue() == null && statusFilterCombo.getValue()==null)
+        {
+            return;
+        }
+        List<Course> selectedCourses = new ArrayList<>();
+        if(courseFilterCombo.getValue()!=null)
+        {
+            selectedCourses.add(courseFilterCombo.getValue());
+        }
+        String status=statusFilterCombo.getValue();
+        TeacherControl.getInstance().requestExamBank(selectedCourses, status);
+    }
+
+
+    @FXML
+    void clearFilters(ActionEvent event) {
+        courseFilterCombo.setValue(null);
+        statusFilterCombo.setValue(null);
+        TeacherControl.getInstance().requestExamBank(null, null);
+    }
+
+    @Subscribe
+    public void onExamBankReceived(Message message) {
+        String command = message.getCommand();
+
+        if (message.getCommand().equals("EXAM_LIST")) {
+            List<Exam> exams = (List<Exam>) message.getData();
+            Platform.runLater(() -> {
+                examsTable.getItems().clear();
+                examsTable.getItems().addAll(exams);
+            });
+        }
+
+        else if (command.equals("SERVER_ERROR")) {
+            Platform.runLater(() -> {
+                javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+                alert.setTitle("Server Error");
+                alert.setHeaderText("Server Error");
+                alert.setContentText("An error occurred while communicating with the server.");
+                alert.showAndWait();
+            });
+        }
+    }
+
+
+    @FXML
+    void logout(ActionEvent event) throws IOException {
+        Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
+        if (currentTeacher != null) {
+            // call the logout method in UserControl to update the database
+            UserControl.getInstance().logout(currentTeacher.getUserID());
+            TeacherControl.getInstance().setLoggedInTeacher(null);
+        }
+
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("login");
     }
 
     @FXML
     void handleManualCreate(ActionEvent event) {
-
+        try {
+            App.setRoot("createManualExam");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     @FXML
@@ -95,28 +217,10 @@ public class ExamDashboardGUI {
 
     }
 
-    @FXML
-    void handleFilterChange(ActionEvent event) {
-
-    }
 
     @FXML
-    void handleViewModeChange(ActionEvent event) {
-
-    }
-
-    @FXML
-    void clearFilters(ActionEvent event) {
-
-    }
-
-    @FXML
-    void handleUpdateAndPublish(ActionEvent event) {
-
-    }
-
-    @FXML
-    void handlePublish(ActionEvent event) {
+    void handlePublishExamExecution(ActionEvent event)
+    {
 
     }
 }
