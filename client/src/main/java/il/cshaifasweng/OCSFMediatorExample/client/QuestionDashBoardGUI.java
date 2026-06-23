@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javafx.scene.control.ComboBox;
 
-public class TeacherGUI
+public class QuestionDashBoardGUI
 {
     @FXML
     private Label welcomeLabel;
@@ -58,7 +58,7 @@ public class TeacherGUI
     @FXML
     private Button clearFilterBtn;
 
-    private static TeacherGUI instance;
+    private static QuestionDashBoardGUI instance;
 
     @FXML
     public void initialize()
@@ -94,7 +94,7 @@ public class TeacherGUI
 
     }
 
-    public static TeacherGUI getInstance() {
+    public static QuestionDashBoardGUI getInstance() {
         return instance;
     }
 

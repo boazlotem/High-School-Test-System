@@ -74,7 +74,7 @@ public class UserGUI {
                         UserControl.getInstance().setLoggedInUser(loggedInUser);
                         TeacherControl.getInstance().setLoggedInTeacher((Teacher) loggedInUser);
                         // also called to initialize functions in TeacherGUI
-                        App.setRoot("createManualExam");
+                        App.setRoot("examDashBoard");
                         EventBus.getDefault().unregister(this);
                     }
                     else if (loggedInUser instanceof Student)

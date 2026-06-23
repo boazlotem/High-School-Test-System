@@ -129,7 +129,7 @@ public class EditQuestionGUI {
     private void returnToDashboard() {
         try {
             EventBus.getDefault().unregister(this);
-            App.setRoot("teacherScreen");
+            App.setRoot("questionDashBoard");
         } catch (IOException e) {
             System.err.println("Failed to load teacher dashboard: " + e.getMessage());
         }

@@ -78,7 +78,7 @@ public class ViewQuestionGUI {
     @FXML
     void backToMain(ActionEvent event) throws IOException {
         try {
-            App.setRoot("teacherScreen");
+            App.setRoot("questionDashBoard");
         }
         catch (IOException e) {
             e.printStackTrace();

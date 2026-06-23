@@ -117,7 +117,7 @@ public class CreateNewQuestionGUI
     {
         try {
             EventBus.getDefault().unregister(this);
-            App.setRoot("teacherScreen");
+            App.setRoot("questionDashBoard");
         }
         catch (IOException e)
         {
