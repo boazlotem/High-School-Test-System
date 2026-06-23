@@ -1,4 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
+import il.cshaifasweng.OCSFMediatorExample.entities.CourseHead;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
@@ -71,8 +72,15 @@ public class UserGUI {
                         // also called to initialize functions in TeacherGUI
                         App.setRoot("teacherScreen");
                         EventBus.getDefault().unregister(this);
-
                     }
+                    if (loggedInUser instanceof CourseHead)
+                    {
+                        UserControl.getInstance().setLoggedInUser(loggedInUser);
+                        // also called to initialize functions in TeacherGUI
+                        App.setRoot("CourseHeadDashboard");
+                        EventBus.getDefault().unregister(this);
+                    }
+
                 } catch (IOException e) {
                     errorLabel.setText("Error loading the dashboard screen.");
                 }
