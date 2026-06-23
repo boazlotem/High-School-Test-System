@@ -39,6 +39,10 @@ public class SimpleServer extends AbstractServer
 									Teacher safeTeacher = getCleanTeacher((Teacher) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeTeacher));
 								}
+								else if (user instanceof Student) {
+									Student safeStudent = (Student) user;
+									client.sendToClient(new Message("LOGIN_SUCCESS", safeStudent));
+								}
 							}
 
 						}
@@ -142,6 +146,19 @@ public class SimpleServer extends AbstractServer
 		}
 		return safeTeacher;
 	}
+
+	private Student getCleanStudent(Student dbStudent)
+	{
+		Student safeStudent = new Student(
+				dbStudent.getUserID(),
+				dbStudent.getUserName(),
+				dbStudent.getPassword(),
+				dbStudent.getPersonalName()
+		);
+		safeStudent.setIsLoggedIn(true);
+		return safeStudent;
+	}
+
 	private ArrayList<Question> getCleanQuestionsList(List<Question> questions) {
 		ArrayList<Question> cleanQuestions = new ArrayList<>();
 		for (Question q : questions) {
