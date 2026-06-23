@@ -8,6 +8,8 @@ import java.io.Serializable;
 @DiscriminatorValue("Principal")
 public class Principal extends User implements Serializable {
 
+    private static final long serialVersionUID = 1L;
+
     public Principal() {}
 
     public Principal(int userID, String userName, String password, String personalName)
