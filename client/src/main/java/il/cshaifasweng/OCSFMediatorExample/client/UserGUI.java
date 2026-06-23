@@ -3,6 +3,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.CourseHead;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
+import il.cshaifasweng.OCSFMediatorExample.entities.Student;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -73,10 +74,17 @@ public class UserGUI {
                         App.setRoot("teacherScreen");
                         EventBus.getDefault().unregister(this);
                     }
-                    if (loggedInUser instanceof CourseHead)
+                    else if (loggedInUser instanceof Student)
                     {
                         UserControl.getInstance().setLoggedInUser(loggedInUser);
-                        // also called to initialize functions in TeacherGUI
+                        StudentControl.getInstance().setLoggedInStudent((Student) loggedInUser);
+
+                        App.setRoot("studentScreen");
+                        EventBus.getDefault().unregister(this);
+                    }
+                    else if (loggedInUser instanceof CourseHead)
+                    {
+                        UserControl.getInstance().setLoggedInUser(loggedInUser);
                         App.setRoot("CourseHeadDashboard");
                         EventBus.getDefault().unregister(this);
                     }

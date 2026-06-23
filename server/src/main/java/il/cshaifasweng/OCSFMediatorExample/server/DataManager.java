@@ -51,6 +51,7 @@ public class DataManager {
             configuration.addAnnotatedClass(Teacher.class);
             configuration.addAnnotatedClass(Course.class);
             configuration.addAnnotatedClass(CourseHead.class);
+            configuration.addAnnotatedClass(Student.class);
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())
