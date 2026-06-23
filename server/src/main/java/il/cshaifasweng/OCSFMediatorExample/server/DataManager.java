@@ -50,6 +50,7 @@ public class DataManager {
             configuration.addAnnotatedClass(Question.class);
             configuration.addAnnotatedClass(Teacher.class);
             configuration.addAnnotatedClass(Course.class);
+            configuration.addAnnotatedClass(Principal.class);
             configuration.addAnnotatedClass(CourseHead.class);
             configuration.addAnnotatedClass(Student.class);
 
