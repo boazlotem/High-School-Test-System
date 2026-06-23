@@ -1,5 +1,6 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
 import il.cshaifasweng.OCSFMediatorExample.entities.Course;
+import il.cshaifasweng.OCSFMediatorExample.entities.CourseHead;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
 import il.cshaifasweng.OCSFMediatorExample.entities.Student;
@@ -22,6 +23,10 @@ public class App
             Teacher testTeacher = new Teacher(123456789, "admin", "1234", "Test");
             testTeacher.addCourse(c1);
             testTeacher.addCourse(c2);
+
+            CourseHead h1 = new CourseHead(111,"Amit","1111","amiti");
+            session.save(h1);
+
             session.save(c1);
             session.save(c2);
             session.save(testTeacher);

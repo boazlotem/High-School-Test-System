@@ -1,8 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
-import il.cshaifasweng.OCSFMediatorExample.entities.Course;
-import il.cshaifasweng.OCSFMediatorExample.entities.Message;
-import il.cshaifasweng.OCSFMediatorExample.entities.Question;
-import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
@@ -163,11 +160,12 @@ public class TeacherGUI
 
     @FXML
     void logout(ActionEvent event) throws IOException {
-        Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
-        if (currentTeacher != null) {
+        // Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        if (currentUser != null) {
             // call the logout method in UserControl to update the database
-            UserControl.getInstance().logout(currentTeacher.getUserID());
-            TeacherControl.getInstance().setLoggedInTeacher(null);
+            UserControl.getInstance().logout(currentUser.getUserID());
+            //TeacherControl.getInstance().setLoggedInTeacher(null);
         }
 
         if (EventBus.getDefault().isRegistered(this)) {
