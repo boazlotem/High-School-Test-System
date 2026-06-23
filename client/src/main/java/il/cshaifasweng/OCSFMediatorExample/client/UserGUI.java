@@ -1,5 +1,6 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
+import il.cshaifasweng.OCSFMediatorExample.entities.Principal;
 import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
 import javafx.application.Platform;
@@ -11,6 +12,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.image.PixelReader;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
@@ -72,6 +74,12 @@ public class UserGUI {
                         App.setRoot("teacherScreen");
                         EventBus.getDefault().unregister(this);
 
+                    }
+                    else if (loggedInUser instanceof Principal)
+                    {
+                        UserControl.getInstance().setLoggedInUser(loggedInUser);
+                        App.setRoot("principalMainScreen");
+                        EventBus.getDefault().unregister(this);
                     }
                 } catch (IOException e) {
                     errorLabel.setText("Error loading the dashboard screen.");

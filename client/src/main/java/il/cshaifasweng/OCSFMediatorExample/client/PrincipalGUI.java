@@ -1,11 +1,13 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 
+import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 
 import java.io.IOException;
 
@@ -64,5 +66,11 @@ public class PrincipalGUI
         alert.setHeaderText(feature);
         alert.setContentText("This feature is not available yet.");
         alert.showAndWait();
+    }
+
+    @Subscribe
+    public void onServerMessage(Message message)
+    {
+        //just to subscribe
     }
 }

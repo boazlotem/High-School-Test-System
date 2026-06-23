@@ -39,6 +39,10 @@ public class SimpleServer extends AbstractServer
 									Teacher safeTeacher = getCleanTeacher((Teacher) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeTeacher));
 								}
+								else if (user instanceof Principal) {
+									Principal safePrincipal = getCleanPrincipal((Principal) user);
+									client.sendToClient(new Message("LOGIN_SUCCESS", safePrincipal));
+								}
 							}
 
 						}
@@ -121,6 +125,17 @@ public class SimpleServer extends AbstractServer
 	public SimpleServer(int port) {
 		super(port);
 		
+	}
+
+	private Principal getCleanPrincipal(Principal dbPrincipal)
+	{
+		Principal safePrincipal = new Principal(
+				dbPrincipal.getUserID(),
+				dbPrincipal.getUserName(),
+				dbPrincipal.getPassword(),
+				dbPrincipal.getPersonalName()
+		);
+		return safePrincipal;
 	}
 
 	private Teacher getCleanTeacher(Teacher dbTeacher)
