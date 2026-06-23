@@ -6,8 +6,6 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -140,7 +138,7 @@ public class CreateManualExamGUI {
                 try {
                     sum += Integer.parseInt(ptsStr);
                 } catch (NumberFormatException e) {
-                    // התעלמות משגיאות הקלדה
+                    // wrong format
                 }
             }
         }
@@ -183,7 +181,7 @@ public class CreateManualExamGUI {
                         totalSum += pts;
                     }
                 } catch (NumberFormatException e) {
-                    // התעלמות מערכים לא תקינים
+                    // wrpng format
                 }
             }
         }
