@@ -1,11 +1,9 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
-
 import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import org.greenrobot.eventbus.EventBus;
-
 import java.io.IOException;
 
 public class CourseHeadDashboardGUI
@@ -36,8 +34,9 @@ public class CourseHeadDashboardGUI
     private void viewExamsToApprove(ActionEvent event)
     {
         try {
-            App.setRoot("examDashBoard");
-        } catch (IOException e) {
+            App.setRoot("examsToApprove");
+        } catch (IOException e)
+        {
             e.printStackTrace();
         }
     }
