@@ -163,6 +163,31 @@ public class DataManager {
             return isUpdated;
         }
     }
+    public static List<String> getTopics(String courseID)
+    {
+        List<String> data=new ArrayList<>();
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery(
+                    "SELECT DISTINCT q.topic FROM Question q WHERE q.courseID= (:courses)", String.class).setParameter("courses", courseID).getResultList();
+
+        } catch (Exception e)
+        {
+            System.err.println("Error fetching questions for auto exam: " + e.getMessage());
+        }
+        return data;
+    }
+
+    public static List<Question> getQuestionsForAutoExam(String courseID, List<String> topics, List<String> difficultyLevel) {
+        List<Question> data = new ArrayList<>();
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery(
+                    "FROM Question q WHERE q.courseID= (:courses) AND q.topic IN (:topics) AND q.difficultyLevel IN (:levels) ", Question.class).setParameter("courses", courseID).setParameter("topics", topics).setParameter("levels", difficultyLevel).getResultList();
+
+        } catch (Exception e) {
+            System.err.println("Error fetching questions for auto exam: " + e.getMessage());
+        }
+        return data;
+    }
 
     public static List<Question> getAllQuestions(List<Course> courseList) {
         List<Question> data = null;
@@ -180,7 +205,7 @@ public class DataManager {
         }
         return data;
     }
-    public static List<Exam> getExams(List<Course> courseList, String status) {
+    public static List<Exam> getExams(List<Course> courseList, Exam.ExamStatus status) {
         List<Exam> data = null;
 
         try (Session session = getSessionFactory().openSession())
@@ -191,10 +216,20 @@ public class DataManager {
                     courseIds.add(c.getId());
             }
 
-            if(status!=null && status.equals("Approved Exams"))
+            if(status!=null && status== Exam.ExamStatus.APPROVED)
             {
                 data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=true", Exam.class).setParameter("courses", courseIds).getResultList();
+                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.APPROVED", Exam.class).setParameter("courses", courseIds).getResultList();
+            }
+            else if(status== Exam.ExamStatus.PENDING)
+            {
+                data = session.createQuery(
+                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.PENDING", Exam.class).setParameter("courses", courseIds).getResultList();
+            }
+            else if(status== Exam.ExamStatus.REJECTED)
+            {
+                data = session.createQuery(
+                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.REJECTED", Exam.class).setParameter("courses", courseIds).getResultList();
             }
             else
             {

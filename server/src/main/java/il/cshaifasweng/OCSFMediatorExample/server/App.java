@@ -91,7 +91,7 @@ public class App
             List<Integer> mathExam1Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
             // מבחן 1: מאושר (status = true)
             Exam mathExam1 = new Exam("00", "10", "12", "No calculators allowed", "Good luck!", "testTeacher", 90, mathExam1Questions, mathExam1Points);
-            mathExam1.setExamStatus(true);
+            mathExam1.setExamStatus(Exam.ExamStatus.APPROVED);
             session.save(mathExam1);
 
             List<Question> mathExam2Questions = new ArrayList<>(java.util.Arrays.asList(mQ3, mQ4));
@@ -107,7 +107,7 @@ public class App
             List<Integer> csExam1Points = new ArrayList<>(java.util.Arrays.asList(30, 30, 40));
             // מבחן 1: מאושר (status = true)
             Exam csExam1 = new Exam("00", "11", "13", "Open material", "Write clean code", "testTeacher", 60, csExam1Questions, csExam1Points);
-            csExam1.setExamStatus(true);
+            csExam1.setExamStatus(Exam.ExamStatus.APPROVED);
             session.save(csExam1);
 
             List<Question> csExam2Questions = new ArrayList<>(java.util.Arrays.asList(cQ3, cQ4));

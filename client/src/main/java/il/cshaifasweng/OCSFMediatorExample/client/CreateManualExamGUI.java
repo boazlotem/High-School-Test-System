@@ -14,7 +14,6 @@ import javafx.scene.control.cell.TextFieldTableCell;
 import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -166,46 +165,9 @@ public class CreateManualExamGUI {
             return;
         }
 
-        List<Question> selectedQuestions = new ArrayList<>();
-        List<Integer> assignedPoints = new ArrayList<>();
-        int totalSum = 0;
-
-        for (Question q : questionsTable.getItems()) {
-            String ptsStr = questionPointsMap.get(q.getId());
-            if (ptsStr != null && !ptsStr.trim().isEmpty()) {
-                try {
-                    int pts = Integer.parseInt(ptsStr);
-                    if (pts > 0) {
-                        selectedQuestions.add(q);
-                        assignedPoints.add(pts);
-                        totalSum += pts;
-                    }
-                } catch (NumberFormatException e) {
-                    // wrpng format
-                }
-            }
-        }
-
-        if (totalSum != 100) {
-            showAlert("Total points must equal exactly 100. Current total: " + totalSum);
-            return;
-        }
-
         int duration = Integer.parseInt(durationField.getText());
-        String teacherName = TeacherControl.getInstance().getLoggedInTeacher().getPersonalName();
+        TeacherControl.getInstance().createManualExam(courseSelectCombo.getValue(), duration, questionsTable.getItems(), questionPointsMap, teacherNotesArea.getText(), studentNotesArea.getText());
 
-        Exam newExam = new Exam(
-                courseSelectCombo.getValue().getId(),
-                courseSelectCombo.getValue().getSubject(),
-                teacherNotesArea.getText(),
-                studentNotesArea.getText(),
-                teacherName,
-                duration,
-                selectedQuestions,
-                assignedPoints
-        );
-        SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
-        TeacherControl.getInstance().requestExamBank(null, null);
     }
 
     @Subscribe
