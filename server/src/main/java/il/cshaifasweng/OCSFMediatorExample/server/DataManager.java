@@ -205,7 +205,7 @@ public class DataManager {
         }
         return data;
     }
-    public static List<Exam> getExams(List<Course> courseList, String status) {
+    public static List<Exam> getExams(List<Course> courseList, Exam.ExamStatus status) {
         List<Exam> data = null;
 
         try (Session session = getSessionFactory().openSession())
@@ -216,10 +216,20 @@ public class DataManager {
                     courseIds.add(c.getId());
             }
 
-            if(status!=null && status.equals("Approved Exams"))
+            if(status!=null && status== Exam.ExamStatus.APPROVED)
             {
                 data = session.createQuery(
                         "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.APPROVED", Exam.class).setParameter("courses", courseIds).getResultList();
+            }
+            else if(status== Exam.ExamStatus.PENDING)
+            {
+                data = session.createQuery(
+                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.PENDING", Exam.class).setParameter("courses", courseIds).getResultList();
+            }
+            else if(status== Exam.ExamStatus.REJECTED)
+            {
+                data = session.createQuery(
+                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.REJECTED", Exam.class).setParameter("courses", courseIds).getResultList();
             }
             else
             {

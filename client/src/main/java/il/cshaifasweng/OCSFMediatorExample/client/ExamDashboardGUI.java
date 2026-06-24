@@ -34,7 +34,7 @@ public class ExamDashboardGUI {
     private ComboBox<Course> courseFilterCombo;
 
     @FXML
-    private ComboBox<String> statusFilterCombo;
+    private ComboBox<Exam.ExamStatus> statusFilterCombo;
 
     @FXML
     private TableView<Exam> examsTable;
@@ -96,8 +96,10 @@ public class ExamDashboardGUI {
             Exam.ExamStatus status=cellData.getValue().getExamStatus();
             if(status== Exam.ExamStatus.APPROVED)
                 return new SimpleStringProperty("Approved");
-            else
+            else if(status== Exam.ExamStatus.PENDING)
                 return new SimpleStringProperty("Waiting for approval");
+            else
+                return new SimpleStringProperty("Rejected");
         });
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
@@ -105,7 +107,7 @@ public class ExamDashboardGUI {
         {
             TeacherControl.getInstance().requestExamBank(null, null);
         }
-        statusFilterCombo.getItems().addAll("Approved Exams", "Active Exams");
+        statusFilterCombo.getItems().addAll(Exam.ExamStatus.PENDING, Exam.ExamStatus.APPROVED, Exam.ExamStatus.REJECTED);
         Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
         if (loggedInTeacher != null)
             setCourseFilterComboBox(loggedInTeacher);
@@ -148,7 +150,7 @@ public class ExamDashboardGUI {
         {
             selectedCourses.add(courseFilterCombo.getValue());
         }
-        String status=statusFilterCombo.getValue();
+        Exam.ExamStatus status=statusFilterCombo.getValue();
         TeacherControl.getInstance().requestExamBank(selectedCourses, status);
     }
     @FXML

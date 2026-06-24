@@ -57,7 +57,7 @@ public class TeacherControl
         }
     }
 
-    public void requestExamBank(List<Course> courseList, String status)
+    public void requestExamBank(List<Course> courseList, Exam.ExamStatus status)
     {
         if (SimpleClient.getClient() == null) {
             System.err.println("ERROR: SimpleClient.getClient() is NULL!");
@@ -71,17 +71,10 @@ public class TeacherControl
                 courseList=loggedInTeacher.getCourseList();
             }
             Object [] arr={courseList, status};
-            if(status!=null && status.equals("Active Exams"))
-            {
-                Message message = new Message("GET_ACTIVE_EXAMS", courseList);
-                SimpleClient.getClient().sendToServer(message);
 
-            }
-            else
-            {
-                Message message = new Message("GET_EXAMS", arr);
-                SimpleClient.getClient().sendToServer(message);
-            }
+            Message message = new Message("GET_EXAMS", arr);
+            SimpleClient.getClient().sendToServer(message);
+
         } catch (IOException e) {
             System.err.println("Error sending exam bank request: " + e.getMessage());
         }

@@ -140,7 +140,7 @@ public class SimpleServer extends AbstractServer
 					{
 						Object [] arr=(Object[]) message.getData();
 						List<Course> courseListExam=(List<Course>) arr[0];
-						String status=(String) arr[1];
+						Exam.ExamStatus status= (Exam.ExamStatus) arr[1];
 						List<Exam> exams = DataManager.getExams(courseListExam, status);
 						if (exams == null) {
 							client.sendToClient(new Message("SERVER_ERROR", null));
