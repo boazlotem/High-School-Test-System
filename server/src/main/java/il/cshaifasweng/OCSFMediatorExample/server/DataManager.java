@@ -163,6 +163,30 @@ public class DataManager {
             return isUpdated;
         }
     }
+    public static List<String> getTopics(String courseID)
+    {
+        List<String> data=new ArrayList<>();
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery(
+                    "SELECT DISTINCT q.topic FROM Question q WHERE q.courseID= (:courses)", String.class).setParameter("courses", courseID).getResultList();
+
+        } catch (Exception e) {
+            System.err.println("Error fetching questions for auto exam: " + e.getMessage());
+        }
+        return data;
+    }
+
+    public static List<Question> getQuestionsForAutoExam(String courseID, List<String> topics, List<String> difficultyLevel) {
+        List<Question> data = new ArrayList<>();
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery(
+                    "FROM Question q WHERE q.courseID= (:courses) AND q.topic IN (:topics) AND q.difficultyLevel IN (:levels) ", Question.class).setParameter("courses", courseID).setParameter("topics", topics).setParameter("levels", difficultyLevel).getResultList();
+
+        } catch (Exception e) {
+            System.err.println("Error fetching questions for auto exam: " + e.getMessage());
+        }
+        return data;
+    }
 
     public static List<Question> getAllQuestions(List<Course> courseList) {
         List<Question> data = null;

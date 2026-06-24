@@ -1,0 +1,105 @@
+package il.cshaifasweng.OCSFMediatorExample.client;
+import il.cshaifasweng.OCSFMediatorExample.entities.Course;
+import il.cshaifasweng.OCSFMediatorExample.entities.Exam;
+import il.cshaifasweng.OCSFMediatorExample.entities.Question;
+import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.layout.VBox;
+import java.io.IOException;
+import java.util.List;
+public class ViewExamGUI {
+
+    @FXML
+    private Label examIdLabel;
+    @FXML
+    private Label courseLabel;
+    @FXML
+    private Label durationLabel;
+
+    @FXML
+    private VBox questionsContainer;
+
+    private static Exam selectedExam;
+
+    @FXML
+    public void initialize() {
+        if (selectedExam == null) return;
+
+        String courseName="";
+        String examCourseID=selectedExam.getCourseID();
+        Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+        if (teacher != null && teacher.getCourseList() != null) {
+            for (Course c : teacher.getCourseList()) {
+                if (c.getId().equals(examCourseID)) {
+                    courseName = c.getCourseName();
+                }
+            }
+        }
+        examIdLabel.setText(selectedExam.getExamNum());
+        courseLabel.setText(courseName);
+        durationLabel.setText(selectedExam.getExamTime() + " mins");
+
+
+        List<Question> questions = selectedExam.getQuestions();
+        List<Integer> points = selectedExam.getPoints();
+        for (int i = 0; i < questions.size(); i++)
+        {
+            Question q = questions.get(i);
+            int pts = points.get(i);
+
+            VBox singleQuestionBox = new VBox(12);
+            singleQuestionBox.setStyle("-fx-background-color: #ffffff; -fx-padding: 20; -fx-border-color: #dcdde1; -fx-border-radius: 8; -fx-border-width: 1;");
+            singleQuestionBox.setPadding(new Insets(15));
+
+            Label questionTitle = new Label("Question " + (i + 1) + "  •  " + pts + " Points");
+            questionTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #2c3e50;");
+
+            Label questionText = new Label(q.getQuestionText());
+            questionText.setWrapText(true);
+            questionText.setStyle("-fx-font-size: 14px; -fx-text-fill: #34495e;");
+
+            singleQuestionBox.getChildren().addAll(questionTitle, questionText);
+
+            List<String> options = q.getOptions();
+            if (options != null && !options.isEmpty())
+            {
+                for (int j = 0; j < options.size(); j++) {
+                    RadioButton optionRb = new RadioButton(options.get(j));
+                    optionRb.setWrapText(true);
+                    optionRb.setPadding(new Insets(0, 0, 0, 10)); // הזחה קלה שמאלה לאסתטיקה
+
+                    optionRb.setMouseTransparent(true);
+                    optionRb.setFocusTraversable(false);
+
+                    if ((j + 1) == q.getCorrectAnswer()) {
+                        optionRb.setSelected(true);
+                        optionRb.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold; -fx-font-size: 14px;");
+                    } else {
+                        optionRb.setStyle("-fx-text-fill: #7f8fa6; -fx-font-size: 13px;");
+                    }
+                    singleQuestionBox.getChildren().add(optionRb);
+                }
+            }
+            questionsContainer.getChildren().add(singleQuestionBox);
+        }
+    }
+    public static void setSelectedExam(Exam exam)
+    {
+        selectedExam=exam;
+    }
+
+    @FXML
+    void handleBack(ActionEvent event) {
+        try {
+            selectedExam = null;
+            App.setRoot("examDashBoard");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}

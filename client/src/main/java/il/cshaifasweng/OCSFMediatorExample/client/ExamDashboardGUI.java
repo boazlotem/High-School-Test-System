@@ -209,12 +209,28 @@ public class ExamDashboardGUI {
 
     @FXML
     void handleAutoCreate(ActionEvent event) {
+        try {
+            App.setRoot("createAutoExam");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
     }
 
     @FXML
-    void handleViewExam(ActionEvent event) {
-
+    void handleViewExam(ActionEvent event)
+    {
+        Exam exam=examsTable.getSelectionModel().getSelectedItem();
+        if(exam==null)
+            return;
+        try {
+            ViewExamGUI.setSelectedExam(exam);
+            App.setRoot("viewExam");
+        }
+        catch (IOException e)
+        {
+            e.printStackTrace();
+        }
     }
 
 

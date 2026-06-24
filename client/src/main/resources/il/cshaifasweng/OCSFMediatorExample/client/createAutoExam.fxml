@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox spacing="20" prefHeight="700.0" prefWidth="800.0" style="-fx-background-color: #f4f6f8; -fx-padding: 30;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CreateAutoExamGUI">
+
+    <children>
+        <Label text="Generate Automatic Exam" style="-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+        <Label text="Select parameters to randomly generate an exam from the question bank." style="-fx-font-size: 14px; -fx-text-fill: #7f8fa6;" />
+
+        <HBox spacing="25" style="-fx-padding: 10 0 0 0;">
+            <children>
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label text="1. Select Course:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+                    <ComboBox fx:id="courseSelectCombo" maxWidth="Infinity" promptText="Choose a course..." style="-fx-font-size: 14px; -fx-padding: 5; -fx-background-radius: 5;" onAction="#handleCourseSelection" />
+                </VBox>
+
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label text="2. Duration (Minutes):" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+                    <TextField fx:id="durationField" promptText="e.g., 90" style="-fx-font-size: 14px; -fx-padding: 7; -fx-background-radius: 5;" />
+                </VBox>
+
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label text="3. Number of Questions:" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+                    <TextField fx:id="numQuestionsField" promptText="e.g., 5" style="-fx-font-size: 14px; -fx-padding: 7; -fx-background-radius: 5;" />
+                </VBox>
+            </children>
+        </HBox>
+
+        <HBox spacing="25">
+            <children>
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label text="Select Topics (Multi-Select):" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+                    <MenuButton fx:id="topicMenuBtn" text="All Topics (Default)" maxWidth="Infinity" style="-fx-font-size: 14px; -fx-padding: 5; -fx-background-radius: 5;" />
+                </VBox>
+
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label text="Select Difficulties (Multi-Select):" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+                    <MenuButton fx:id="difficultyMenuBtn" text="All Difficulties (Default)" maxWidth="Infinity" style="-fx-font-size: 14px; -fx-padding: 5; -fx-background-radius: 5;" />
+                </VBox>
+            </children>
+        </HBox>
+
+        <Separator style="-fx-padding: 10 0 10 0;" />
+
+        <HBox spacing="25" VBox.vgrow="ALWAYS">
+            <children>
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label text="Teacher Notes (Hidden from students):" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+                    <TextArea fx:id="teacherNotesArea" promptText="Enter private notes, grading rubrics, or instructions for other teachers..." wrapText="true" VBox.vgrow="ALWAYS" style="-fx-font-size: 14px; -fx-background-radius: 5;" />
+                </VBox>
+
+                <VBox spacing="8" HBox.hgrow="ALWAYS">
+                    <Label text="Student Notes (Visible on exam):" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+                    <TextArea fx:id="studentNotesArea" promptText="Enter instructions for students (e.g., 'No calculators allowed')..." wrapText="true" VBox.vgrow="ALWAYS" style="-fx-font-size: 14px; -fx-background-radius: 5;" />
+                </VBox>
+            </children>
+        </HBox>
+
+        <HBox alignment="CENTER_RIGHT" spacing="15" style="-fx-padding: 15 0 0 0;">
+            <children>
+                <Button text="Cancel" onAction="#handleCancel" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; -fx-padding: 10 25; -fx-background-radius: 5; -fx-cursor: hand;" />
+                <Button text="Generate Exam" onAction="#handleGenerateAutoExam" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; -fx-padding: 10 25; -fx-background-radius: 5; -fx-cursor: hand;" />
+            </children>
+        </HBox>
+
+    </children>
+</VBox>

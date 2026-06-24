@@ -1,9 +1,12 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
-import il.cshaifasweng.OCSFMediatorExample.entities.Course;
-import il.cshaifasweng.OCSFMediatorExample.entities.Message;
-import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
+import javafx.scene.control.Alert;
+
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class TeacherControl
 {
@@ -104,7 +107,71 @@ public class TeacherControl
             System.err.println("Error sending checked exam bank request: " + e.getMessage());
         }
     }
+    public void getAutoExamQuestions(String courseID, int numOfQuestions, List<String> topics, List<String> difficultLevel) throws IOException {
+        Object [] arr={courseID, numOfQuestions, topics, difficultLevel};
+        Message message= new Message("GET_AUTO_EXAM_QUESTIONS", arr);
+        SimpleClient.getClient().sendToServer(message);
+    }
 
+    public void createAutoExam(Course course, String teacherNotes, String studentNotes, int duration, List<Question> selectedQuestions, List<Integer> assignedPoints) throws IOException {
+        Exam newExam = new Exam(
+                course.getId(),
+                course.getSubject(),
+                teacherNotes,
+                studentNotes,
+                loggedInTeacher.getPersonalName(),
+                duration,
+                selectedQuestions,
+                assignedPoints
+        );
+        SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
+        requestExamBank(null, null);
+    }
 
+    public void getAllTopics(String courseID) throws IOException {
+        Message message= new Message("GET_TOPICS", courseID);
+        SimpleClient.getClient().sendToServer(message);
+    }
+    public void createManualExam(Course course, int duration, List<Question> questionList, Map<String, String> map, String teacherNotes, String studentNotes) throws IOException {
+        List<Question> selectedQuestions = new ArrayList<>();
+        List<Integer> assignedPoints = new ArrayList<>();
+        int totalSum = 0;
 
+        for (Question q : questionList) {
+            String ptsStr = map.get(q.getId());
+            if (ptsStr != null && !ptsStr.trim().isEmpty()) {
+                try {
+                    int pts = Integer.parseInt(ptsStr);
+                    if (pts > 0) {
+                        selectedQuestions.add(q);
+                        assignedPoints.add(pts);
+                        totalSum += pts;
+                    }
+                } catch (NumberFormatException e) {
+                    // wrpng format
+                }
+            }
+        }
+
+        if (totalSum != 100) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Validation Error");
+            alert.setHeaderText(null);
+            alert.setContentText("Total points must equal exactly 100. Current total: " + totalSum);
+            alert.showAndWait();
+            return;
+        }
+        Exam newExam = new Exam(
+                course.getId(),
+                course.getSubject(),
+                teacherNotes,
+                studentNotes,
+                loggedInTeacher.getPersonalName(),
+                duration,
+                selectedQuestions,
+                assignedPoints
+        );
+        SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
+        requestExamBank(null, null);
+    }
 }
