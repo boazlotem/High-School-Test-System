@@ -44,11 +44,11 @@ public class CreateAutoExamGUI {
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
-        List<String> difficulyLevel=new ArrayList<>();
-        difficulyLevel.add("Easy");
-        difficulyLevel.add("Medium");
-        difficulyLevel.add("Hard");
-        setupMultiSelectMenu(difficultyMenuBtn, difficulyLevel);
+        List<String> difficultyLevel=new ArrayList<>();
+        difficultyLevel.add("Easy");
+        difficultyLevel.add("Medium");
+        difficultyLevel.add("Hard");
+        setupMultiSelectMenu(difficultyMenuBtn, difficultyLevel);
         List<Course> courses=TeacherControl.getInstance().getLoggedInTeacher().getCourseList();
         setupCourseComboBox(courses);
     }

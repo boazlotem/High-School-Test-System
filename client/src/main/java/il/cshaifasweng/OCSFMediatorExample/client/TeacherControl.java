@@ -66,7 +66,7 @@ public class TeacherControl
 
         try {
             // Create a request to the server to fetch all relevant exams
-            if(courseList==null)
+            if(courseList==null || courseList.isEmpty())
             {
                 courseList=loggedInTeacher.getCourseList();
             }

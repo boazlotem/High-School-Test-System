@@ -170,7 +170,8 @@ public class DataManager {
             data = session.createQuery(
                     "SELECT DISTINCT q.topic FROM Question q WHERE q.courseID= (:courses)", String.class).setParameter("courses", courseID).getResultList();
 
-        } catch (Exception e) {
+        } catch (Exception e)
+        {
             System.err.println("Error fetching questions for auto exam: " + e.getMessage());
         }
         return data;
@@ -218,7 +219,7 @@ public class DataManager {
             if(status!=null && status.equals("Approved Exams"))
             {
                 data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=true", Exam.class).setParameter("courses", courseIds).getResultList();
+                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.APPROVED", Exam.class).setParameter("courses", courseIds).getResultList();
             }
             else
             {

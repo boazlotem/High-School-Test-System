@@ -141,10 +141,6 @@ public class SimpleServer extends AbstractServer
 						Object [] arr=(Object[]) message.getData();
 						List<Course> courseListExam=(List<Course>) arr[0];
 						String status=(String) arr[1];
-						if(status==null)
-						{
-							System.out.println("status is null");
-						}
 						List<Exam> exams = DataManager.getExams(courseListExam, status);
 						if (exams == null) {
 							client.sendToClient(new Message("SERVER_ERROR", null));

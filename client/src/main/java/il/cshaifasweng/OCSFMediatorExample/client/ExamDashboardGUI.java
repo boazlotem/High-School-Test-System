@@ -3,6 +3,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -92,8 +93,8 @@ public class ExamDashboardGUI {
         });
         durationCol.setCellValueFactory(new PropertyValueFactory<>("examTime"));
         statusCol.setCellValueFactory(cellData-> {
-            Boolean status=cellData.getValue().getExamStatus();
-            if(status==true)
+            Exam.ExamStatus status=cellData.getValue().getExamStatus();
+            if(status== Exam.ExamStatus.APPROVED)
                 return new SimpleStringProperty("Approved");
             else
                 return new SimpleStringProperty("Waiting for approval");
@@ -149,6 +150,15 @@ public class ExamDashboardGUI {
         }
         String status=statusFilterCombo.getValue();
         TeacherControl.getInstance().requestExamBank(selectedCourses, status);
+    }
+    @FXML
+    public void setOnMouseClicked(EventHandler onMouseClicked)
+    {
+        Exam selectedExam=examsTable.getSelectionModel().getSelectedItem();
+        if(selectedExam.getExamStatus()== Exam.ExamStatus.APPROVED)
+        {
+            approvedExamActions.setVisible(true);
+        }
     }
 
 
