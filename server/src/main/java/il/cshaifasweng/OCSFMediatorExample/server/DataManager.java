@@ -55,6 +55,7 @@ public class DataManager {
             configuration.addAnnotatedClass(Principal.class);
             configuration.addAnnotatedClass(CourseHead.class);
             configuration.addAnnotatedClass(Student.class);
+            configuration.addAnnotatedClass(Bot.class);
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())
@@ -140,6 +141,55 @@ public class DataManager {
             if (session != null) session.close();
         }
         return isSaved;
+    }
+
+    public static boolean botExistsForCourse(String courseID) {
+        boolean exists = false;
+        try (Session session = getSessionFactory().openSession()) {
+            Long count = (Long) session.createQuery(
+                            "SELECT COUNT(b) FROM Bot b WHERE b.botCourse = :courseID")
+                    .setParameter("courseID", courseID)
+                    .uniqueResult();
+            exists = count != null && count > 0;
+        } catch (Exception e) {
+            System.err.println("Error checking bot existence: " + e.getMessage());
+        }
+        return exists;
+    }
+
+    public static Bot saveNewBot(Bot bot) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.save(bot);
+            session.getTransaction().commit();
+            return bot;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return null;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
+    public static List<Bot> getBots(List<Course> courseList) {
+        List<Bot> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            List<String> courseIds = new ArrayList<>();
+            for (Course c : courseList) {
+                if (c != null && c.getId() != null)
+                    courseIds.add(c.getId());
+            }
+            data = session.createQuery(
+                            "FROM Bot b WHERE b.botCourse IN (:courses)", Bot.class)
+                    .setParameter("courses", courseIds).getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching bots: " + e.getMessage());
+        }
+        return data;
     }
 
     public static boolean updateQuestion(Question question) {

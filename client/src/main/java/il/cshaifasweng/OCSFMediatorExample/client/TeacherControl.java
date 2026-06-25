@@ -100,6 +100,39 @@ public class TeacherControl
             System.err.println("Error sending checked exam bank request: " + e.getMessage());
         }
     }
+    public void requestBots(List<Course> courseList)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            if (courseList == null) {
+                courseList = loggedInTeacher.getCourseList();
+            }
+            Message message = new Message("GET_BOTS", courseList);
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending bots request: " + e.getMessage());
+        }
+    }
+
+    public void createBot(Bot bot)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            Message message = new Message("CREATE_BOT", bot);
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending create bot request: " + e.getMessage());
+        }
+    }
+
     public void getAutoExamQuestions(String courseID, int numOfQuestions, List<String> topics, List<String> difficultLevel) throws IOException {
         Object [] arr={courseID, numOfQuestions, topics, difficultLevel};
         Message message= new Message("GET_AUTO_EXAM_QUESTIONS", arr);
