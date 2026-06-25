@@ -8,6 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.SubscribedClient;
+
+import static java.util.Collections.shuffle;
+
 public class SimpleServer extends AbstractServer
 {
 	private static ArrayList<SubscribedClient> SubscribersList = new ArrayList<>();
@@ -138,11 +141,7 @@ public class SimpleServer extends AbstractServer
 					{
 						Object [] arr=(Object[]) message.getData();
 						List<Course> courseListExam=(List<Course>) arr[0];
-						String status=(String) arr[1];
-						if(status==null)
-						{
-							System.out.println("status is null");
-						}
+						Exam.ExamStatus status= (Exam.ExamStatus) arr[1];
 						List<Exam> exams = DataManager.getExams(courseListExam, status);
 						if (exams == null) {
 							client.sendToClient(new Message("SERVER_ERROR", null));
@@ -228,6 +227,37 @@ public class SimpleServer extends AbstractServer
 							client.sendToClient(new Message("ACTIVE_EXAM_LIST", cleanActiveExams));
 						}
 						break;
+					}
+					case "GET_AUTO_EXAM_QUESTIONS":
+					{
+						Object [] messageData= (Object[]) message.getData();
+						String courseID= (String) messageData[0];
+						int numOfQuestions=(int)messageData[1];
+						List<String> topics= (List<String>) messageData[2];
+						List<String> difficultyLevel= (List<String>) messageData[3];
+						List<Question> matchingQuestions = DataManager.getQuestionsForAutoExam(courseID, topics, difficultyLevel);
+						if (matchingQuestions == null || matchingQuestions.size() < numOfQuestions)
+						{
+							client.sendToClient(new Message("AUTO_EXAM_FAILED"));
+						}
+						else
+						{
+							shuffle(matchingQuestions);
+							List<Question> selectedQuestions = matchingQuestions.subList(0, numOfQuestions);
+							ArrayList<Question> cleanQuestions = getCleanQuestionsList(selectedQuestions);
+							client.sendToClient(new Message("AUTO_EXAM_SUCCESS", cleanQuestions));
+						}
+						break;
+					}
+					case "GET_TOPICS":
+					{
+						List<String> topicList=DataManager.getTopics((String) message.getData());
+						if(topicList== null)
+						{
+							client.sendToClient(new Message("TOPIC_ERROR"));
+						}
+						else
+							client.sendToClient(new Message("TOPIC_LIST", topicList));
 					}
 				}
 			}
