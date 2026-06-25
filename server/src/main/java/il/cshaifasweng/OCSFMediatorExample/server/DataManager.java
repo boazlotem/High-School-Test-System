@@ -248,6 +248,80 @@ public class DataManager {
         return data;
     }
 
+    public static boolean approveExam(String examNum, String requesterSubject) {
+        boolean isApproved = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            Exam exam = session.get(Exam.class, examNum);
+            if (exam != null && exam.getSubjectID() != null && exam.getSubjectID().equals(requesterSubject)) {
+                exam.setExamStatus(Exam.ExamStatus.APPROVED);
+                session.update(exam);
+                session.getTransaction().commit();
+                isApproved = true;
+            }
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+
+            return isApproved;
+        }
+    }
+
+    public static boolean disapproveExam(String examNum, String reason, String requesterSubject) {
+        boolean isDisapproved = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            Exam exam = session.get(Exam.class, examNum);
+            if (exam != null && exam.getSubjectID() != null && exam.getSubjectID().equals(requesterSubject)) {
+                exam.setExamStatus(Exam.ExamStatus.REJECTED);
+                exam.setRejectionReason(reason);
+                session.update(exam);
+                session.getTransaction().commit();
+                isDisapproved = true;
+            }
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+
+            return isDisapproved;
+        }
+    }
+
+    public static List<Exam> getExamsToApprove(String subject) {
+        List<Exam> data = null;
+
+        try (Session session = getSessionFactory().openSession())
+        {
+            data = session.createQuery(
+                    "FROM Exam ex WHERE ex.subjectID = :subject AND ex.examStatus = :status", Exam.class)
+                    .setParameter("subject", subject)
+                    .setParameter("status", Exam.ExamStatus.PENDING)
+                    .getResultList();
+
+            if (data != null) {
+                for (Exam ex : data) {
+                    if (ex.getQuestions() != null) ex.getQuestions().size();
+                    if (ex.getPoints() != null) ex.getPoints().size();
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            System.err.println("Error fetching exams to approve: " + e.getMessage());
+        }
+        return data;
+    }
+
     public static List<ActiveExam> getActiveExams(List<Course> courseList)
     {
         List<ActiveExam> data = null;
