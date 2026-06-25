@@ -51,8 +51,8 @@ public class teacherMainScreenGUI
     }
 
     @FXML
-    void handleCreateBot(ActionEvent event) {
-
+    void handleCreateBot(ActionEvent event) throws IOException {
+        App.setRoot("botCreationScreen");
     }
 
     @FXML
