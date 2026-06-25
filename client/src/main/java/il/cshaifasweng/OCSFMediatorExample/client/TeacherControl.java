@@ -3,6 +3,9 @@ import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.scene.control.Alert;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -80,6 +83,27 @@ public class TeacherControl
         }
     }
 
+    public void requestActiveExamBank(List<Course> courseList)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            // Create a request to the server to fetch all relevant exams
+            if(courseList==null || courseList.isEmpty())
+            {
+                courseList=loggedInTeacher.getCourseList();
+            }
+
+            Message message = new Message("GET_ACTIVE_EXAMS", courseList);
+            SimpleClient.getClient().sendToServer(message);
+
+        } catch (IOException e) {
+            System.err.println("Error sending active exam bank request: " + e.getMessage());
+        }
+    }
 
     public void requestCheckedExamBank(List<Course> courseList)
     {
@@ -166,5 +190,41 @@ public class TeacherControl
         );
         SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
         requestExamBank(null, null);
+    }
+
+    public void publishActiveExam(Exam exam, Map<String, String> startDatesMap,Map<String, String> endDatesMap, Map<String, String> startTimesMap, Map<String, String> endTimesMap, Map<String, String> examCodesMap) {
+        String startDate = startDatesMap.get(exam.getExamNum());
+        String endDate = endDatesMap.get(exam.getExamNum());
+        String startTime = startTimesMap.get(exam.getExamNum());
+        String endTime = endTimesMap.get(exam.getExamNum());
+        String code = examCodesMap.get(exam.getExamNum());
+
+        if (startDate == null || endDate == null || startTime == null || endTime == null || code == null || code.isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING, "Please fill all scheduling fields (Dates, Times, and Code) before publishing.");
+            alert.show();
+            return;
+        }
+
+        try {
+            String[] startParts = startTime.split(":");
+            String[] endParts = endTime.split(":");
+
+            LocalDateTime fullStartDateTime = LocalDateTime.of(
+                    LocalDate.parse(startDate),
+                    LocalTime.of(Integer.parseInt(startParts[0]), Integer.parseInt(startParts[1]))
+            );
+
+            LocalDateTime fullEndDateTime = LocalDateTime.of(
+                    LocalDate.parse(endDate),
+                    LocalTime.of(Integer.parseInt(endParts[0]), Integer.parseInt(endParts[1]))
+            );
+            ActiveExam newActiveExam = new ActiveExam((String) exam.getExamNum(), exam, (int)exam.getExamTime(), fullStartDateTime, fullEndDateTime, code);
+            SimpleClient.getClient().sendToServer(new Message("PUBLISH_ACTIVE_EXAM", newActiveExam));
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while trying to publish the exam. Please check your time inputs.");
+            alert.show();
+        }
     }
 }

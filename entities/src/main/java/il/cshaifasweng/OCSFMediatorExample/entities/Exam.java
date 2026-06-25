@@ -7,7 +7,7 @@ import java.util.List;
 @Table(name = "Exams")
 public class Exam implements Serializable
 {
-    public enum ExamStatus {PENDING, APPROVED,REJECTED};
+    public enum ExamStatus {PENDING, APPROVED,REJECTED, PUBLISHED};
     private String examID;
     private String courseID;
     private String subjectID;

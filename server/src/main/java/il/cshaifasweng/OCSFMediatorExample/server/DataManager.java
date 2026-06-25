@@ -7,6 +7,7 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.service.ServiceRegistry;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -81,6 +82,26 @@ public class DataManager {
         return foundUser;
     }
 
+    public static boolean saveActiveExam(ActiveExam activeExam) {
+        boolean isSaved = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.save(activeExam);
+            session.getTransaction().commit();
+            isSaved = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+        }
+        return isSaved;
+    }
+
     public static boolean saveNewQuestion(Question question) {
         boolean isSaved = false;
         Session session = null;
@@ -104,7 +125,6 @@ public class DataManager {
             if (session != null) session.close();
         }
         return isSaved;
-
     }
 
     public static boolean saveNewExam(Exam newExam) {
@@ -140,6 +160,27 @@ public class DataManager {
             if (session != null) session.close();
         }
         return isSaved;
+    }
+    public static boolean updateExam(Exam exam)
+    {
+        boolean isUpdated = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.update(exam);
+            session.getTransaction().commit();
+            isUpdated = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+        }
+        return isUpdated;
+
     }
 
     public static boolean updateQuestion(Question question) {
@@ -215,21 +256,23 @@ public class DataManager {
                     courseIds.add(c.getId());
             }
 
-
+            LocalDateTime now = java.time.LocalDateTime.now();
             if(status != null)
             {
                 data = session.createQuery(
-                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus = :status", Exam.class)
+                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus = :status AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now)", Exam.class)
                         .setParameter("courses", courseIds)
                         .setParameter("status", status)
+                        .setParameter("now", now)
                         .getResultList();
             }
 
             else
             {
                 data = session.createQuery(
-                                "FROM Exam ex WHERE ex.courseID IN (:courses)", Exam.class)
+                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now)", Exam.class)
                         .setParameter("courses", courseIds)
+                        .setParameter("now", now)
                         .getResultList();
             }
 
@@ -332,8 +375,17 @@ public class DataManager {
                 if(c!=null && c.getId()!=null)
                     courseIds.add(c.getId());
             }
+            LocalDateTime now = LocalDateTime.now();
             data = session.createQuery(
-                    "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses)", ActiveExam.class).setParameter("courses", courseIds).getResultList();
+                    "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses) AND ae.startDateTime<=:now", ActiveExam.class).setParameter("courses", courseIds).setParameter("now", now).getResultList();
+            if (data != null)
+            {
+                for (ActiveExam activeExam : data)
+                {
+                    if (activeExam.getExam().getQuestions() != null) activeExam.getExam().getQuestions().size();
+                    if (activeExam.getExam().getPoints() != null) activeExam.getExam().getPoints().size();
+                }
+            }
         }
         catch (Exception e)
         {
