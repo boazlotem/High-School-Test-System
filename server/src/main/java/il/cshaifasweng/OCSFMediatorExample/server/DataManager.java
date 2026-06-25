@@ -102,9 +102,9 @@ public class DataManager {
             }
         } finally {
             if (session != null) session.close();
-
-            return isSaved;
         }
+        return isSaved;
+
     }
 
     public static boolean saveNewExam(Exam newExam) {
@@ -138,9 +138,8 @@ public class DataManager {
             }
         } finally {
             if (session != null) session.close();
-
-            return isSaved;
         }
+        return isSaved;
     }
 
     public static boolean updateQuestion(Question question) {
@@ -159,10 +158,10 @@ public class DataManager {
             }
         } finally {
             if (session != null) session.close();
-
-            return isUpdated;
         }
+        return isUpdated;
     }
+
     public static List<String> getTopics(String courseID)
     {
         List<String> data=new ArrayList<>();
@@ -265,11 +264,11 @@ public class DataManager {
             if (session != null && session.getTransaction() != null) {
                 session.getTransaction().rollback();
             }
-        } finally {
+        } finally
+        {
             if (session != null) session.close();
-
-            return isApproved;
         }
+        return isApproved;
     }
 
     public static boolean disapproveExam(String examNum, String reason, String requesterSubject) {
@@ -290,11 +289,11 @@ public class DataManager {
             if (session != null && session.getTransaction() != null) {
                 session.getTransaction().rollback();
             }
-        } finally {
+        } finally
+        {
             if (session != null) session.close();
-
-            return isDisapproved;
         }
+        return isDisapproved;
     }
 
     public static List<Exam> getExamsToApprove(String subject) {

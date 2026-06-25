@@ -148,7 +148,6 @@ public class SimpleServer extends AbstractServer
 						}
 						else
 						{
-							System.out.println("checkcheck");
 							ArrayList<Exam> cleanExams = getCleanExamsList(exams);
 							client.sendToClient(new Message("EXAM_LIST", cleanExams));
 						}
