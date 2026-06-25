@@ -1,45 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox prefHeight="600.0" prefWidth="700.0" spacing="20.0" style="-fx-background-color: #f0f2f5;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CourseHeadDashboardGUI">
-    <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-    </padding>
+<VBox prefHeight="600.0" prefWidth="700.0" spacing="25.0" style="-fx-background-color: #f0f2f5; -fx-padding: 30;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CourseHeadDashboardGUI">
 
-    <BorderPane style="-fx-background-color: #2c3e50; -fx-padding: 10 15 10 15; -fx-background-radius: 5;">
+    <BorderPane style="-fx-background-color: #2c3e50; -fx-padding: 18 25 18 25; -fx-background-radius: 8;">
         <left>
-            <Label text="Exam System - CourseHead Workspace" textFill="WHITE">
-                <font>
-                    <Font name="System Bold" size="20.0" />
-                </font>
-            </Label>
+            <VBox spacing="4">
+                <Label text="CourseHead Workspace" textFill="WHITE">
+                    <font>
+                        <Font name="System Bold" size="22.0" />
+                    </font>
+                </Label>
+                <Label text="Welcome, CourseHead" textFill="#bdc3c7">
+                    <font>
+                        <Font size="13.0" />
+                    </font>
+                </Label>
+            </VBox>
         </left>
         <right>
-            <Button fx:id="btnLogout" onAction="#logout" text="Logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+            <Button fx:id="btnLogout" onAction="#logout" text="Logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 22; -fx-background-radius: 6; -fx-cursor: hand;" />
         </right>
     </BorderPane>
 
-    <VBox style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 20;">
-        <Label text="CourseHead Dashboard">
+    <VBox alignment="CENTER" spacing="15.0" VBox.vgrow="ALWAYS" style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 40; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 8, 0, 0, 2);">
+        <Label text="Pending Exam Approvals" textFill="#2c3e50">
             <font>
-                <Font name="System Bold" size="22.0" />
+                <Font name="System Bold" size="20.0" />
             </font>
         </Label>
-        <Label text="Welcome, CourseHead" textFill="#555555">
-            <font>
-                <Font size="16.0" />
-            </font>
-        </Label>
-    </VBox>
-
-    <VBox style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 20;">
-        <Button fx:id="Exams" onAction="#viewExamsToApprove" maxWidth="Infinity" prefHeight="50.0" text="Exams" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;" />
+        <Label text="Review and approve exams submitted by teachers before they are released." textFill="#7f8c8d" wrapText="true" style="-fx-text-alignment: center;" />
+        <Button fx:id="Exams" onAction="#viewExamsToApprove" prefWidth="260.0" prefHeight="55.0" text="Exams" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 17px; -fx-background-radius: 8; -fx-cursor: hand;" />
     </VBox>
 
 </VBox>

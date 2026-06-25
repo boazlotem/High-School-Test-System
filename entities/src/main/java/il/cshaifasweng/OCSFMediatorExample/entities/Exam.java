@@ -7,7 +7,7 @@ import java.util.List;
 @Table(name = "Exams")
 public class Exam implements Serializable
 {
-
+    public enum ExamStatus {PENDING, APPROVED,REJECTED};
     private String examID;
     private String courseID;
     private String subjectID;
@@ -21,15 +21,16 @@ public class Exam implements Serializable
     private List<Question> questions;
     @ElementCollection
     private List<Integer> points;
-    private Boolean examStatus;
-
+    private String rejectionReason;
+    @Enumerated(EnumType.STRING)
+    private ExamStatus examStatus;
     public Exam()
     {
 
     }
 
     public Exam(String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
-                <Integer> points)
+            <Integer> points)
     {
         this.courseID=courseID;
         this.subjectID=subjectID;
@@ -39,7 +40,8 @@ public class Exam implements Serializable
         this.studentNotes=studentNotes;
         this.questions=questions;
         this.points=points;
-        this.examStatus=false;
+        this.examStatus=ExamStatus.PENDING;
+        this.rejectionReason="";
     }
     public Exam(String examID, String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
             <Integer> points)
@@ -54,7 +56,8 @@ public class Exam implements Serializable
         this.studentNotes=studentNotes;
         this.questions=questions;
         this.points=points;
-        this.examStatus=false;
+        this.examStatus=ExamStatus.PENDING;
+        this.rejectionReason="";
     }
 
     public int getExamTime() {
@@ -97,8 +100,18 @@ public class Exam implements Serializable
         return points;
     }
 
-    public Boolean getExamStatus() {
+    public ExamStatus getExamStatus() {
         return examStatus;
+    }
+
+    public String getRejectionReason()
+    {
+        return rejectionReason;
+    }
+
+    public void setRejectionReason(String rejectionReason)
+    {
+        this.rejectionReason = rejectionReason;
     }
 
     public void setExamID(String examID) {
@@ -141,7 +154,9 @@ public class Exam implements Serializable
         this.questions = questions;
     }
 
-    public void setExamStatus(Boolean examStatus) {
+    public void setExamStatus(ExamStatus examStatus)
+    {
         this.examStatus = examStatus;
     }
+
 }

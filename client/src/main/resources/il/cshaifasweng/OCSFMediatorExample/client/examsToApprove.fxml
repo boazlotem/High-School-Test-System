@@ -4,63 +4,35 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.geometry.Insets?>
 
-<VBox spacing="15" prefHeight="700.0" prefWidth="950.0" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamDashboardGUI">
+<VBox spacing="15" prefHeight="700.0" prefWidth="950.0" style="-fx-padding: 20; -fx-background-color: #f4f6f8;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamsToApproveGUI">
     <children>
         <HBox alignment="CENTER_LEFT" spacing="20">
             <children>
-                <Label text="Exams to approve" style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                <Label text="Pending Exams" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="logoutBtn" text="Logout" onAction="#logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold;" />
+                <Button fx:id="backBtn" text="Back" onAction="#goBack" style="-fx-background-color: #34495e; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 20; -fx-background-radius: 6; -fx-cursor: hand;" />
             </children>
         </HBox>
 
-        <Separator />
+        <Separator style="-fx-background-color: #dcdde1;" />
 
-        <TitledPane text="Filters &amp; View Options" expanded="true" collapsible="false" style="-fx-font-weight: bold;">
-            <content>
-                <HBox spacing="20" alignment="CENTER_LEFT">
-                    <children>
-                        <VBox spacing="5">
-                            <Label text="Filter by Course:" style="-fx-font-size: 12px;" />
-                            <ComboBox fx:id="courseFilterCombo" promptText="Select Course..." prefWidth="180" onAction="#handleFilterChange" />
-                        </VBox>
-
-                        <VBox spacing="5">
-                            <Label text="Status:" style="-fx-font-size: 12px;" />
-                            <ComboBox fx:id="statusFilterCombo" promptText="All Statuses" prefWidth="150" onAction="#handleFilterChange" />
-                        </VBox>
-
-                        <VBox spacing="5">
-                            <Label text="View Mode:" style="-fx-font-size: 12px; -fx-text-fill: #2980b9; -fx-font-weight: bold;" />
-                            <ComboBox fx:id="viewModeCombo" prefWidth="200" onAction="#handleViewModeChange" />
-                        </VBox>
-
-                        <Button fx:id="clearFilterBtn" text="Clear Filter" onAction="#clearFilters">
-                            <HBox.margin>
-                                <Insets top="20.0" />
-                            </HBox.margin>
-                        </Button>
-                    </children>
-                </HBox>
-            </content>
-        </TitledPane>
-
-        <TableView fx:id="examsTable" VBox.vgrow="ALWAYS" prefHeight="350.0">
+        <TableView fx:id="examsTable" VBox.vgrow="ALWAYS" prefHeight="350.0" style="-fx-background-radius: 6; -fx-border-radius: 6; -fx-border-color: #bdc3c7;">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+            </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="examIdCol" text="Exam ID" prefWidth="110" />
-                <TableColumn fx:id="courseCol" text="Course" prefWidth="160" />
-                <TableColumn fx:id="titleCol" text="Teacher Name" prefWidth="220" />
-                <TableColumn fx:id="statusCol" text="Status" prefWidth="130" />
+                <TableColumn fx:id="examIdCol" text="Exam ID" prefWidth="200" />
+                <TableColumn fx:id="courseCol" text="Course" prefWidth="200" />
+                <TableColumn fx:id="subjectCol" text="Subject ID" prefWidth="200" />
+                <TableColumn fx:id="statusCol" text="Status" prefWidth="200" />
             </columns>
         </TableView>
 
-        <HBox fx:id="solvedExamsActions" spacing="15" alignment="CENTER_RIGHT" style="-fx-background-color: #ecf0f1; -fx-padding: 12; -fx-border-radius: 5; -fx-border-color: #bdc3c7; -fx-border-width: 1;" visible="false">
+        <HBox alignment="CENTER_LEFT" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 8; -fx-border-color: #dcdde1; -fx-border-radius: 8; -fx-border-width: 1; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.03), 5, 0, 0, 2);">
             <children>
-                <Label text="Solved Exam Actions:" style="-fx-font-weight: bold; -fx-text-fill: #2c3e50; -fx-font-size: 13px;" />
-                <Region HBox.hgrow="ALWAYS" />
-                <TextField fx:id="gradeChangeField" promptText="Change Grade" prefWidth="110" />
-                <Button fx:id="changeGradeBtn" text="Update Grade &amp; Publish" onAction="#handleUpdateAndPublish" style="-fx-background-color: #e67e22; -fx-text-fill: white; -fx-font-weight: bold;" />
-                <Button fx:id="publishBtn" text="Publish Score As Is" onAction="#handlePublish" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold;" />
+
+                <Button fx:id="viewExamBtn" text="View Exam" onAction="#handleViewExam" prefHeight="38.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 0 25; -fx-background-radius: 6; -fx-cursor: hand; -fx-font-size: 14px;" />
+
             </children>
         </HBox>
     </children>

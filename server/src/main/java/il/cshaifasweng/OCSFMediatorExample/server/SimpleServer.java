@@ -27,7 +27,7 @@ public class SimpleServer extends AbstractServer
 						User user = DataManager.verifyLogin(details[0], details[1]);
 						if (user != null)
 						{
-							if(user.getIsLoggedIn()==true)
+							if(user.getIsLoggedIn() == true)
 							{
 								client.sendToClient(new Message("ALREADY_LOGGED_IN"));
 							}
@@ -44,6 +44,7 @@ public class SimpleServer extends AbstractServer
 									client.sendToClient(new Message("LOGIN_SUCCESS", safePrincipal));
 								}
 								else if (user instanceof CourseHead) {
+									client.setInfo("user", user);
 									CourseHead safeCourseHead = getCleanCourseHead((CourseHead) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeCourseHead));
 								}
@@ -154,17 +155,76 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "APPROVE_EXAM":
+					{
+						User approveRequester = (User) client.getInfo("user");
+						if (!(approveRequester instanceof CourseHead))
+						{
+							client.sendToClient(new Message("EXAM_APPROVE_FAILED"));
+							break;
+						}
+						String examNum = (String) message.getData();
+						boolean approved = DataManager.approveExam(examNum, ((CourseHead) approveRequester).getSubject());
+						if (approved)
+						{
+							client.sendToClient(new Message("EXAM_APPROVE_SUCCESS"));
+						}
+						else
+						{
+							client.sendToClient(new Message("EXAM_APPROVE_FAILED"));
+						}
+						break;
+					}
+					case "DISAPPROVE_EXAM":
+					{
+						User disapproveRequester = (User) client.getInfo("user");
+						if (!(disapproveRequester instanceof CourseHead))
+						{
+							client.sendToClient(new Message("EXAM_DISAPPROVE_FAILED"));
+							break;
+						}
+						// Object[] {examNum, reason}
+						Object[] disapproveArr = (Object[]) message.getData();
+						String disapproveExamNum = (String) disapproveArr[0];
+						String reason = (String) disapproveArr[1];
+						boolean disapproved = DataManager.disapproveExam(disapproveExamNum, reason, ((CourseHead) disapproveRequester).getSubject());
+						if (disapproved)
+						{
+							client.sendToClient(new Message("EXAM_DISAPPROVE_SUCCESS"));
+						}
+						else
+						{
+							client.sendToClient(new Message("EXAM_DISAPPROVE_FAILED"));
+						}
+						break;
+					}
+					case "GET_EXAMS_TO_APPROVE":
+					{
+						// the server checks who is the client from getInfo
+						User loggedInUser = (User) client.getInfo("user");
+						String subject = (loggedInUser instanceof CourseHead) ? ((CourseHead) loggedInUser).getSubject() : null;
+						List<Exam> examsToApprove = DataManager.getExamsToApprove(subject);
+						if (examsToApprove == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							ArrayList<Exam> cleanExamsToApprove = getCleanExamsList(examsToApprove);
+							client.sendToClient(new Message("EXAMS_TO_APPROVE_LIST", cleanExamsToApprove));
+						}
+						break;
+					}
 					case "GET_ACTIVE_EXAMS":
 					{
 						List<Course> coursesList= (List<Course>) message.getData();
-						List<ActiveExam> activeExams=DataManager.getActiveExams(coursesList);
+						List<ActiveExam> activeExams = DataManager.getActiveExams(coursesList);
 						if(activeExams==null)
 						{
 							client.sendToClient(new Message("SERVER_ERROR", null));
 						}
 						else
 						{
-							ArrayList<ActiveExam> cleanActiveExams=getCleanActiveExamsList(activeExams);
+							ArrayList<ActiveExam> cleanActiveExams = getCleanActiveExamsList(activeExams);
 							client.sendToClient(new Message("ACTIVE_EXAM_LIST", cleanActiveExams));
 						}
 						break;
@@ -201,7 +261,8 @@ public class SimpleServer extends AbstractServer
 				dbCourseHead.getUserID(),
 				dbCourseHead.getUserName(),
 				dbCourseHead.getPassword(),
-				dbCourseHead.getPersonalName()
+				dbCourseHead.getPersonalName(),
+				dbCourseHead.getSubject()
 		);
 		return CleanCourseHead;
 	}
@@ -225,12 +286,13 @@ public class SimpleServer extends AbstractServer
 		}
 		return safeTeacher;
 	}
+
 	private ArrayList<ActiveExam> getCleanActiveExamsList(List<ActiveExam> activeExams)
 	{
 		ArrayList<ActiveExam> cleanActiveExams=new ArrayList<>();
 		for(ActiveExam activeExam : activeExams)
 		{
-			ActiveExam cleanActiveExam=new ActiveExam(activeExam.getExamNumber(), activeExam.getExam(), activeExam.getRealTime());
+			ActiveExam cleanActiveExam = new ActiveExam(activeExam.getExamNumber(), activeExam.getExam(), activeExam.getRealTime());
 			cleanActiveExams.add(cleanActiveExam);
 		}
 		return cleanActiveExams;
@@ -251,6 +313,7 @@ public class SimpleServer extends AbstractServer
 			}
 			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints);
 			cleanExam.setExamStatus(exam.getExamStatus());
+			cleanExam.setRejectionReason(exam.getRejectionReason());
 			cleanExams.add(cleanExam);
 		}
 		return cleanExams;

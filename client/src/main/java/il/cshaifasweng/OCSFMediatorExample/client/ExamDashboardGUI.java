@@ -92,9 +92,11 @@ public class ExamDashboardGUI {
         });
         durationCol.setCellValueFactory(new PropertyValueFactory<>("examTime"));
         statusCol.setCellValueFactory(cellData-> {
-            Boolean status=cellData.getValue().getExamStatus();
-            if(status==true)
+            Exam.ExamStatus status=cellData.getValue().getExamStatus();
+            if(status==Exam.ExamStatus.APPROVED)
                 return new SimpleStringProperty("Approved");
+            else if(status==Exam.ExamStatus.REJECTED)
+                return new SimpleStringProperty("Rejected");
             else
                 return new SimpleStringProperty("Waiting for approval");
         });
