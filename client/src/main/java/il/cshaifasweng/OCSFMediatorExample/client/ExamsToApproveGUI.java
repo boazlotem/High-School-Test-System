@@ -105,8 +105,8 @@ public class ExamsToApproveGUI {
         if (selectedExam != null) {
             try {
                 EventBus.getDefault().unregister(this);
-                App.setRoot("viewExamScreen");
-                ViewExamGUI.getInstance().loadExam(selectedExam);
+                App.setRoot("viewExamCourseHead");
+                CourseHeadViewExamGUI.getInstance().loadExam(selectedExam);
             } catch (IOException e) {
                 e.printStackTrace();
             }
