@@ -3,7 +3,6 @@ import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
-import org.greenrobot.eventbus.EventBus;
 import java.io.IOException;
 
 public class CourseHeadDashboardGUI
@@ -20,9 +19,6 @@ public class CourseHeadDashboardGUI
     public void initialize()
     {
         instance = this;
-        if (!EventBus.getDefault().isRegistered(this)) {
-            EventBus.getDefault().register(this);
-        }
     }
 
     public static CourseHeadDashboardGUI getInstance()
@@ -49,9 +45,6 @@ public class CourseHeadDashboardGUI
             UserControl.getInstance().logout(currentUser.getUserID());
         }
 
-        if (EventBus.getDefault().isRegistered(this)) {
-            EventBus.getDefault().unregister(this);
-        }
         App.setRoot("login");
     }
 }

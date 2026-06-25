@@ -30,7 +30,7 @@ public class Exam implements Serializable
     }
 
     public Exam(String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
-                <Integer> points)
+            <Integer> points)
     {
         this.courseID=courseID;
         this.subjectID=subjectID;
@@ -109,6 +109,11 @@ public class Exam implements Serializable
         return rejectionReason;
     }
 
+    public void setRejectionReason(String rejectionReason)
+    {
+        this.rejectionReason = rejectionReason;
+    }
+
     public void setExamID(String examID) {
         this.examID = examID;
     }
@@ -154,8 +159,4 @@ public class Exam implements Serializable
         this.examStatus = examStatus;
     }
 
-    public void setRejectionReason(String rejectionReason)
-    {
-        this.rejectionReason=rejectionReason;
-    }
 }
