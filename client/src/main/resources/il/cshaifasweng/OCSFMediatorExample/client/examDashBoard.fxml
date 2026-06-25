@@ -9,13 +9,12 @@
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefHeight="750.0" prefWidth="950.0" spacing="15" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamDashboardGUI">
+<VBox prefHeight="750.0" prefWidth="1150.0" spacing="15" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamDashboardGUI">
     <children>
         <HBox alignment="CENTER_LEFT" spacing="20">
             <children>
@@ -37,6 +36,8 @@
                 </MenuButton>
 
                 <Button fx:id="viewSpecificBtn" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px;" text="View Exam Details" />
+
+                <Button fx:id="viewActiveExamsBtn" onAction="#handleViewActiveExams" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="View Active Exams" />
             </children>
         </HBox>
 
@@ -69,22 +70,17 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="examIdCol" text="Exam ID" />
-                <TableColumn fx:id="courseCol" text="Course" />
-                <TableColumn fx:id="durationCol" text="Duration (min)" />
-                <TableColumn fx:id="statusCol" text="Status" />
+                <TableColumn fx:id="examIdCol" prefWidth="70.0" text="Exam ID" />
+                <TableColumn fx:id="courseCol" prefWidth="120.0" text="Course" />
+                <TableColumn fx:id="durationCol" prefWidth="100.0" text="Duration (min)" />
+                <TableColumn fx:id="statusCol" prefWidth="140.0" text="Status" />
+                <TableColumn fx:id="dateCol" prefWidth="130.0" text="Date" />
+                <TableColumn fx:id="startTimeCol" prefWidth="110.0" text="Start Time" />
+                <TableColumn fx:id="endTimeCol" prefWidth="110.0" text="End Time" />
+                <TableColumn fx:id="examCodeCol" prefWidth="90.0" text="Exam Code" />
+                <TableColumn fx:id="publishCol" prefWidth="110.0" text="Publish" />
             </columns>
         </TableView>
 
-        <HBox fx:id="approvedExamActions" alignment="CENTER_RIGHT" managed="false" spacing="15" style="-fx-background-color: #ecf0f1; -fx-padding: 12; -fx-border-radius: 5; -fx-border-color: #bdc3c7; -fx-border-width: 1;" visible="false">
-            <children>
-                <Label style="-fx-font-weight: bold; -fx-text-fill: #2c3e50; -fx-font-size: 13px;" text="Execution Settings:" />
-                <Region HBox.hgrow="ALWAYS" />
-                <TextField fx:id="startTimeField" prefWidth="130" promptText="Start Time (HH:MM)" />
-                <TextField fx:id="endTimeField" prefWidth="130" promptText="End Time (HH:MM)" />
-                <TextField fx:id="examCodeField" prefWidth="110" promptText="4-Digit Code" />
-                <Button fx:id="publishExamExecutionBtn" onAction="#handlePublishExamExecution" style="-fx-background-color: #2980b9; -fx-text-fill: white; -fx-font-weight: bold;" text="Publish Exam" />
-            </children>
-        </HBox>
     </children>
 </VBox>

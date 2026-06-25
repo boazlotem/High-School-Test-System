@@ -216,26 +216,24 @@ public class DataManager {
                     courseIds.add(c.getId());
             }
 
-            if(status!=null && status== Exam.ExamStatus.APPROVED)
+
+            if(status != null)
             {
                 data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.APPROVED", Exam.class).setParameter("courses", courseIds).getResultList();
+                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus = :status", Exam.class)
+                        .setParameter("courses", courseIds)
+                        .setParameter("status", status)
+                        .getResultList();
             }
-            else if(status== Exam.ExamStatus.PENDING)
-            {
-                data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.PENDING", Exam.class).setParameter("courses", courseIds).getResultList();
-            }
-            else if(status== Exam.ExamStatus.REJECTED)
-            {
-                data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus=ExamStatus.REJECTED", Exam.class).setParameter("courses", courseIds).getResultList();
-            }
+
             else
             {
                 data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses)", Exam.class).setParameter("courses", courseIds).getResultList();
+                                "FROM Exam ex WHERE ex.courseID IN (:courses)", Exam.class)
+                        .setParameter("courses", courseIds)
+                        .getResultList();
             }
+
             if (data != null) {
                 for (Exam ex : data) {
                     if (ex.getQuestions() != null) ex.getQuestions().size();
@@ -245,7 +243,7 @@ public class DataManager {
         }
         catch (Exception e)
         {
-            System.err.println("Error fetching all questions: " + e.getMessage());
+            System.err.println("Error fetching exams: " + e.getMessage());
         }
         return data;
     }
