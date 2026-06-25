@@ -22,7 +22,7 @@ import java.util.Map;
 public class ExamDashboardGUI {
 
     @FXML
-    private Button logoutBtn;
+    private Button backBtn;
 
     @FXML
     private Button viewSpecificBtn;
@@ -294,17 +294,11 @@ public class ExamDashboardGUI {
     }
 
     @FXML
-    void logout(ActionEvent event) throws IOException {
-        Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
-        if (currentTeacher != null) {
-            UserControl.getInstance().logout(currentTeacher.getUserID());
-            TeacherControl.getInstance().setLoggedInTeacher(null);
-        }
-
+    void back(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
-        App.setRoot("login");
+        App.setRoot("teacherMainScreen");
     }
 
     @FXML
