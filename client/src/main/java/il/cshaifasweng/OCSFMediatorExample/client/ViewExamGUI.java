@@ -76,7 +76,7 @@ public class ViewExamGUI {
                     optionRb.setMouseTransparent(true);
                     optionRb.setFocusTraversable(false);
 
-                    if ((j + 1) == q.getCorrectAnswer()) {
+                    if (j == q.getCorrectAnswer()) {
                         optionRb.setSelected(true);
                         optionRb.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold; -fx-font-size: 14px;");
                     } else {
