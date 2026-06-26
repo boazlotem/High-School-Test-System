@@ -248,6 +248,42 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "GET_ALL_QUESTIONS":
+					{
+						List<Question> allQuestions = DataManager.getAllQuestions();
+						if (allQuestions == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							ArrayList<Question> cleanQuestions = getCleanQuestionsList(allQuestions);
+							client.sendToClient(new Message("ALL_QUESTIONS_LIST", cleanQuestions));
+						}
+						break;
+					}
+					case "GET_ALL_EXAMS":
+					{
+						List<Exam> allExams = DataManager.getAllExams();
+						if (allExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							ArrayList<Exam> cleanExams = getCleanExamsList(allExams);
+							client.sendToClient(new Message("ALL_EXAMS_LIST", cleanExams));
+						}
+						break;
+					}
+					case "GET_ALL_COURSES":
+					{
+						List<Course> allCourses = DataManager.getAllCourses();
+						if (allCourses == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							ArrayList<Course> cleanCourses = getCleanCoursesList(allCourses);
+							client.sendToClient(new Message("ALL_COURSES_LIST", cleanCourses));
+						}
+						break;
+					}
 					case "GET_TOPICS":
 					{
 						List<String> topicList=DataManager.getTopics((String) message.getData());
@@ -346,6 +382,14 @@ public class SimpleServer extends AbstractServer
 			cleanExams.add(cleanExam);
 		}
 		return cleanExams;
+	}
+
+	private ArrayList<Course> getCleanCoursesList(List<Course> courses) {
+		ArrayList<Course> cleanCourses = new ArrayList<>();
+		for (Course c : courses) {
+			cleanCourses.add(new Course(c.getId(), c.getCourseName(), c.getSubject()));
+		}
+		return cleanCourses;
 	}
 
 	private Student getCleanStudent(Student dbStudent)

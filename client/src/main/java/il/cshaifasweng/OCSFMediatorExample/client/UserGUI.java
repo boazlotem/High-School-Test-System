@@ -88,6 +88,7 @@ public class UserGUI {
                     else if (loggedInUser instanceof Principal)
                     {
                         UserControl.getInstance().setLoggedInUser(loggedInUser);
+                        PrincipalControl.getInstance().setLoggedInPrincipal((Principal) loggedInUser);
                         App.setRoot("principalMainScreen");
                         EventBus.getDefault().unregister(this);
                     }
