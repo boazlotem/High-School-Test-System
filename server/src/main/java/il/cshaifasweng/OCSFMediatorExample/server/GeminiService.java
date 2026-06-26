@@ -4,18 +4,22 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Properties;
 
 // Talks to the Google Gemini API. Given a user's message, returns the bot's reply as plain text.
 // All HTTP/JSON details are hidden here; callers just use GeminiService.ask(...).
 public class GeminiService {
 
     // Swap the model here in one place if needed (e.g. gemini-2.5-flash, gemini-2.0-pro).
-    private static final String MODEL = "gemini-2.0-flash";
+    private static final String MODEL = "gemini-2.5-flash";
     private static final String ENDPOINT =
             "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
 
@@ -25,9 +29,10 @@ public class GeminiService {
 
     // Always returns a String: either the real answer or a safe fallback message.
     public static String ask(String courseID, String userText) {
-        String apiKey = System.getenv("GEMINI_API_KEY");
-        if (apiKey == null || apiKey.trim().isEmpty()) {
-            System.err.println("GEMINI_API_KEY environment variable is not set.");
+        String apiKey = loadApiKey();
+        if (apiKey == null || apiKey.trim().isEmpty() || apiKey.startsWith("PUT-YOUR")) {
+            System.err.println("Gemini API key is not configured "
+                    + "(set GEMINI_API_KEY or gemini.api.key in gemini.properties).");
             return "AI is not configured. Please contact the administrator.";
         }
 
@@ -56,6 +61,48 @@ public class GeminiService {
             System.err.println("Error calling Gemini API: " + e.getMessage());
             return "Could not reach the AI service. Please try again.";
         }
+    }
+
+    // Finds the API key, checking (in order): the GEMINI_API_KEY environment variable,
+    // an external gemini.properties next to the running server, then the one bundled on
+    // the classpath (handy for jar deployment). Returns null if none provide it.
+    private static String loadApiKey() {
+        // 1. Environment variable wins (IDE run config, terminal, or jar launch shell).
+        String envKey = System.getenv("GEMINI_API_KEY");
+        if (envKey != null && !envKey.trim().isEmpty()) {
+            return envKey.trim();
+        }
+
+        // 2. External file in the working directory (override a jar without rebuilding).
+        File external = new File("gemini.properties");
+        if (external.exists()) {
+            try (InputStream in = new FileInputStream(external)) {
+                String key = readKeyFrom(in);
+                if (key != null) {
+                    return key;
+                }
+            } catch (Exception e) {
+                System.err.println("Could not read external gemini.properties: " + e.getMessage());
+            }
+        }
+
+        // 3. Bundled on the classpath (src/main/resources/gemini.properties).
+        try (InputStream in = GeminiService.class.getResourceAsStream("/gemini.properties")) {
+            if (in != null) {
+                return readKeyFrom(in);
+            }
+        } catch (Exception e) {
+            System.err.println("Could not read bundled gemini.properties: " + e.getMessage());
+        }
+
+        return null;
+    }
+
+    private static String readKeyFrom(InputStream in) throws Exception {
+        Properties props = new Properties();
+        props.load(in);
+        String key = props.getProperty("gemini.api.key");
+        return (key == null || key.trim().isEmpty()) ? null : key.trim();
     }
 
     // Builds the JSON body Gemini expects. Gson escapes the user's text correctly.
