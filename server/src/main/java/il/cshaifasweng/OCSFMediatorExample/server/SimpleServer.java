@@ -216,12 +216,14 @@ public class SimpleServer extends AbstractServer
 					{
 						List<Course> coursesList= (List<Course>) message.getData();
 						List<ActiveExam> activeExams = DataManager.getActiveExams(coursesList);
+						System.out.println("Get active exams check");
 						if(activeExams==null)
 						{
 							client.sendToClient(new Message("SERVER_ERROR", null));
 						}
 						else
 						{
+							System.out.println("checkcheck");
 							ArrayList<ActiveExam> cleanActiveExams = getCleanActiveExamsList(activeExams);
 							client.sendToClient(new Message("ACTIVE_EXAM_LIST", cleanActiveExams));
 						}
@@ -257,6 +259,26 @@ public class SimpleServer extends AbstractServer
 						}
 						else
 							client.sendToClient(new Message("TOPIC_LIST", topicList));
+					}
+					case "PUBLISH_ACTIVE_EXAM":
+					{
+						ActiveExam activeExamToPublish = (ActiveExam) message.getData();
+						if(DataManager.updateExam((Exam)activeExamToPublish.getExam()))
+						{
+							boolean success = DataManager.saveActiveExam(activeExamToPublish);
+							if (success)
+							{
+								client.sendToClient(new Message("PUBLISH_SUCCESS", activeExamToPublish.getExam()));
+							}
+							else
+							{
+								client.sendToClient(new Message("PUBLISH_FAILED", activeExamToPublish.getExam()));
+							}
+						}
+						else
+							client.sendToClient(new Message("UPDATE_EXAM_ERROR", activeExamToPublish.getExam()));
+
+						break;
 					}
 				}
 			}
@@ -321,7 +343,12 @@ public class SimpleServer extends AbstractServer
 		ArrayList<ActiveExam> cleanActiveExams=new ArrayList<>();
 		for(ActiveExam activeExam : activeExams)
 		{
-			ActiveExam cleanActiveExam = new ActiveExam(activeExam.getExamNumber(), activeExam.getExam(), activeExam.getRealTime());
+			Exam cleanExam=activeExam.getExam();
+			List<Exam> cleanList=new ArrayList<>();
+			cleanList.add(cleanExam);
+			cleanList=getCleanExamsList(cleanList);
+			cleanExam=cleanList.get(0);
+			ActiveExam cleanActiveExam = new ActiveExam(activeExam.getExamNumber(), cleanExam, activeExam.getRealTime(), activeExam.getStartDateTime(), activeExam.getEndDateTime(), activeExam.getActivationCode());
 			cleanActiveExams.add(cleanActiveExam);
 		}
 		return cleanActiveExams;
