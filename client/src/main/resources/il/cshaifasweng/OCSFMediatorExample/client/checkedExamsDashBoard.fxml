@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="15" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CheckedExamsDashboardGUI">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="20">
+            <children>
+                <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Checked Exams Dashboard" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="backBtn" onAction="#handleBack" text="Back" />
+            </children>
+        </HBox>
+
+        <Separator />
+
+        <HBox alignment="CENTER_LEFT" spacing="10">
+            <Label text="Filter by Course:" />
+            <ComboBox fx:id="courseSelectCombo" onAction="#handleCourseSelection" prefWidth="200" promptText="All Courses" />
+            <Button onAction="#clearFilters" text="Clear" />
+        </HBox>
+
+        <TableView fx:id="solvedExamsTable" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="examNumCol" prefWidth="120.0" text="Exam Number" />
+                <TableColumn fx:id="courseCol" prefWidth="150.0" text="Course" />
+                <TableColumn fx:id="timeCol" prefWidth="150.0" text="Exam Time" />
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+            </columnResizePolicy>
+        </TableView>
+
+        <Button fx:id="viewExamBtn" maxWidth="Infinity" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold;" text="View Checked Exam" />
+    </children>
+    <Button fx:id="publishAllBtn" maxWidth="Infinity" onAction="#handlePublishAllGrades" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold;" text="Publish All Grades to Students" />
+</VBox>

@@ -24,6 +24,9 @@ public class teacherMainScreenGUI
     private Button createBotBtn;
 
     @FXML
+    private Button checkedExamsBtn;
+
+    @FXML
     void logout(ActionEvent event) throws IOException {
         Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
         if (currentTeacher != null) {
@@ -51,6 +54,11 @@ public class teacherMainScreenGUI
     @FXML
     void handleCreateBot(ActionEvent event) throws IOException {
         App.setRoot("botCreationScreen");
+    }
+    @FXML
+    void handleCheckedExams(ActionEvent event) throws IOException {
+        App.setRoot("checkedExamsDashBoard");
+
     }
 
 }

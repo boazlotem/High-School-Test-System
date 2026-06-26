@@ -1,11 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
-import il.cshaifasweng.OCSFMediatorExample.entities.Course;
-import il.cshaifasweng.OCSFMediatorExample.entities.Exam;
-import il.cshaifasweng.OCSFMediatorExample.entities.Principal;
-import il.cshaifasweng.OCSFMediatorExample.entities.CourseHead;
-import il.cshaifasweng.OCSFMediatorExample.entities.Question;
-import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
-import il.cshaifasweng.OCSFMediatorExample.entities.Student;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import org.hibernate.Session;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -93,6 +87,18 @@ public class App
             Exam mathExam1 = new Exam("00", "10", "12", "No calculators allowed", "Good luck!", "testTeacher", 90, mathExam1Questions, mathExam1Points);
             mathExam1.setExamStatus(Exam.ExamStatus.APPROVED);
             session.save(mathExam1);
+
+            List<Integer> ans=new ArrayList<>();
+            ans.add(2);
+            ans.add(3);
+            SolvedExam solvedExam1=new SolvedExam(mathExam1, "123", ans, 45);
+            session.save(solvedExam1);
+            List<Integer> ans1=new ArrayList<>();
+            ans1.add(2);
+            ans1.add(1);
+            SolvedExam solvedExam2=new SolvedExam(mathExam1, "124", ans1, 55);
+            session.save(solvedExam2);
+
 
             List<Question> mathExam2Questions = new ArrayList<>(java.util.Arrays.asList(mQ3, mQ4));
             List<Integer> mathExam2Points = new ArrayList<>(java.util.Arrays.asList(40, 60));
