@@ -3,6 +3,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -33,7 +34,7 @@ public class ExamDashboardGUI {
     private ComboBox<Course> courseFilterCombo;
 
     @FXML
-    private ComboBox<String> statusFilterCombo;
+    private ComboBox<Exam.ExamStatus> statusFilterCombo;
 
     @FXML
     private TableView<Exam> examsTable;
@@ -93,12 +94,12 @@ public class ExamDashboardGUI {
         durationCol.setCellValueFactory(new PropertyValueFactory<>("examTime"));
         statusCol.setCellValueFactory(cellData-> {
             Exam.ExamStatus status=cellData.getValue().getExamStatus();
-            if(status==Exam.ExamStatus.APPROVED)
+            if(status== Exam.ExamStatus.APPROVED)
                 return new SimpleStringProperty("Approved");
-            else if(status==Exam.ExamStatus.REJECTED)
-                return new SimpleStringProperty("Rejected");
-            else
+            else if(status== Exam.ExamStatus.PENDING)
                 return new SimpleStringProperty("Waiting for approval");
+            else
+                return new SimpleStringProperty("Rejected");
         });
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
@@ -106,7 +107,7 @@ public class ExamDashboardGUI {
         {
             TeacherControl.getInstance().requestExamBank(null, null);
         }
-        statusFilterCombo.getItems().addAll("Approved Exams", "Active Exams");
+        statusFilterCombo.getItems().addAll(Exam.ExamStatus.PENDING, Exam.ExamStatus.APPROVED, Exam.ExamStatus.REJECTED);
         Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
         if (loggedInTeacher != null)
             setCourseFilterComboBox(loggedInTeacher);
@@ -149,8 +150,17 @@ public class ExamDashboardGUI {
         {
             selectedCourses.add(courseFilterCombo.getValue());
         }
-        String status=statusFilterCombo.getValue();
+        Exam.ExamStatus status=statusFilterCombo.getValue();
         TeacherControl.getInstance().requestExamBank(selectedCourses, status);
+    }
+    @FXML
+    public void setOnMouseClicked(EventHandler onMouseClicked)
+    {
+        Exam selectedExam=examsTable.getSelectionModel().getSelectedItem();
+        if(selectedExam.getExamStatus()== Exam.ExamStatus.APPROVED)
+        {
+            approvedExamActions.setVisible(true);
+        }
     }
 
 
@@ -218,12 +228,28 @@ public class ExamDashboardGUI {
 
     @FXML
     void handleAutoCreate(ActionEvent event) {
+        try {
+            App.setRoot("createAutoExam");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
 
     }
 
     @FXML
-    void handleViewExam(ActionEvent event) {
-
+    void handleViewExam(ActionEvent event)
+    {
+        Exam exam=examsTable.getSelectionModel().getSelectedItem();
+        if(exam==null)
+            return;
+        try {
+            ViewExamGUI.setSelectedExam(exam);
+            App.setRoot("viewExam");
+        }
+        catch (IOException e)
+        {
+            e.printStackTrace();
+        }
     }
 
 
