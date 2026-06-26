@@ -1,6 +1,10 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.Bot;
+import il.cshaifasweng.OCSFMediatorExample.entities.ChatRequest;
+import il.cshaifasweng.OCSFMediatorExample.entities.ChatResponse;
+import il.cshaifasweng.OCSFMediatorExample.entities.Message;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -10,6 +14,10 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+
+import java.io.IOException;
 
 public class BotChatScreenGUI {
 
@@ -30,6 +38,13 @@ public class BotChatScreenGUI {
 
     private Bot bot;
 
+    @FXML
+    public void initialize() {
+        if (!EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().register(this);
+        }
+    }
+
     // Called by the opener (BotCreationScreenGUI) to tell the chat which bot it talks to.
     public void setBot(Bot bot) {
         this.bot = bot;
@@ -44,9 +59,39 @@ public class BotChatScreenGUI {
         if (text == null || text.trim().isEmpty()) {
             return;
         }
+        if (bot == null || SimpleClient.getClient() == null) {
+            return;
+        }
+
         addMessage(text.trim(), true);
         inputField.clear();
-        // TODO: send the message to the server and display the bot's reply.
+
+        try {
+            ChatRequest request = new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim());
+            SimpleClient.getClient().sendToServer(new Message("CHAT_MESSAGE", request));
+        } catch (IOException e) {
+            addMessage("(Could not reach the server.)", false);
+        }
+    }
+
+    @Subscribe
+    public void onServerMessage(Message message) {
+        if (!"CHAT_REPLY".equals(message.getCommand())) {
+            return;
+        }
+        ChatResponse response = (ChatResponse) message.getData();
+        // The EventBus broadcasts to every open chat window; only react to our bot's reply.
+        if (bot == null || response.getBotID() != bot.getBotID()) {
+            return;
+        }
+        Platform.runLater(() -> addMessage(response.getReplyText(), false));
+    }
+
+    // Called when the chat window is closed, so we stop receiving EventBus messages.
+    public void cleanup() {
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
     }
 
     // Adds a chat bubble. fromUser = true → right-aligned blue; false → left-aligned grey.

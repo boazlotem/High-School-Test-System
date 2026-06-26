@@ -157,6 +157,7 @@ public class BotCreationScreenGUI {
             Stage chatStage = new Stage();
             chatStage.setTitle("Chat - " + selectedBot.getBotName());
             chatStage.setScene(new Scene(CHANGE_ME));
+            chatStage.setOnCloseRequest(e -> chatController.cleanup());
             chatStage.show();
         } catch (IOException e) {
             showAlert("Could not open the chat window.");

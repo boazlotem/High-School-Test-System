@@ -280,6 +280,14 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "CHAT_MESSAGE":
+					{
+						ChatRequest req = (ChatRequest) message.getData();
+						String reply = GeminiService.ask(req.getCourseID(), req.getUserText());
+						ChatResponse response = new ChatResponse(req.getBotID(), reply);
+						client.sendToClient(new Message("CHAT_REPLY", response));
+						break;
+					}
 					case "GET_BOTS":
 					{
 						List<Course> botCourseList = (List<Course>) message.getData();
