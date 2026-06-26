@@ -339,7 +339,7 @@ public class DataManager {
         return isDisapproved;
     }
 
-    public static List<Exam> getExamsToApprove(String subject) {
+    public static List<Exam> getExamsByStatus(String subject, Exam.ExamStatus status) {
         List<Exam> data = null;
 
         try (Session session = getSessionFactory().openSession())
@@ -347,7 +347,7 @@ public class DataManager {
             data = session.createQuery(
                     "FROM Exam ex WHERE ex.subjectID = :subject AND ex.examStatus = :status", Exam.class)
                     .setParameter("subject", subject)
-                    .setParameter("status", Exam.ExamStatus.PENDING)
+                    .setParameter("status", status)
                     .getResultList();
 
             if (data != null) {
@@ -359,7 +359,7 @@ public class DataManager {
         }
         catch (Exception e)
         {
-            System.err.println("Error fetching exams to approve: " + e.getMessage());
+            System.err.println("Error fetching exams by status: " + e.getMessage());
         }
         return data;
     }

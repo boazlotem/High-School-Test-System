@@ -17,7 +17,7 @@ import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.util.List;
 
-public class ExamsToApproveGUI {
+public class ExamsApprovedGUI {
 
     @FXML
     private Button backBtn;
@@ -49,29 +49,16 @@ public class ExamsToApproveGUI {
         examIdCol.setCellValueFactory(new PropertyValueFactory<>("examID"));
         courseCol.setCellValueFactory(new PropertyValueFactory<>("courseID"));
         subjectCol.setCellValueFactory(new PropertyValueFactory<>("subjectID"));
-        statusCol.setCellValueFactory(cellData -> new SimpleStringProperty("Waiting for approval"));
+        statusCol.setCellValueFactory(cellData -> new SimpleStringProperty("Approved"));
 
-        requestExamsToApprove();
-    }
-
-    private void requestExamsToApprove() {
-        if (SimpleClient.getClient() == null) {
-            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
-            return;
-        }
-
-        try {
-            SimpleClient.getClient().sendToServer(new Message("GET_EXAMS_TO_APPROVE", null));
-        } catch (IOException e) {
-            System.err.println("Error sending exams-to-approve request: " + e.getMessage());
-        }
+        CourseHeadControl.getInstance().requestApprovedExams();
     }
 
     @Subscribe
-    public void onExamsToApproveReceived(Message message) {
+    public void onApprovedExamsReceived(Message message) {
         String command = message.getCommand();
 
-        if (command.equals("EXAMS_TO_APPROVE_LIST")) {
+        if (command.equals("APPROVED_EXAMS_LIST")) {
             List<Exam> exams = (List<Exam>) message.getData();
             Platform.runLater(() -> {
                 examsTable.getItems().clear();
@@ -100,10 +87,11 @@ public class ExamsToApproveGUI {
 
     @FXML
     void handleViewExam(ActionEvent event) {
-
         Exam selectedExam = examsTable.getSelectionModel().getSelectedItem();
         if (selectedExam != null) {
             try {
+                CourseHeadViewExamGUI.viewOnly = true;
+                CourseHeadViewExamGUI.returnScreen = "examsApproved";
                 EventBus.getDefault().unregister(this);
                 App.setRoot("viewExamCourseHead");
                 CourseHeadViewExamGUI.getInstance().loadExam(selectedExam);

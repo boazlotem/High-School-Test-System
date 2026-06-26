@@ -29,13 +29,15 @@
     </BorderPane>
 
     <VBox alignment="CENTER" spacing="15.0" VBox.vgrow="ALWAYS" style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 40; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.05), 8, 0, 0, 2);">
-        <Label text="Pending Exam Approvals" textFill="#2c3e50">
+        <Label text="Exam Management" textFill="#2c3e50">
             <font>
                 <Font name="System Bold" size="20.0" />
             </font>
         </Label>
-        <Label text="Review and approve exams submitted by teachers before they are released." textFill="#7f8c8d" wrapText="true" style="-fx-text-alignment: center;" />
-        <Button fx:id="Exams" onAction="#viewExamsToApprove" prefWidth="260.0" prefHeight="55.0" text="Exams" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 17px; -fx-background-radius: 8; -fx-cursor: hand;" />
+        <Label text="Review and manage exams submitted by teachers." textFill="#7f8c8d" wrapText="true" style="-fx-text-alignment: center;" />
+        <Button fx:id="Exams" onAction="#viewPendingExams" prefWidth="260.0" prefHeight="55.0" text="Pending" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 17px; -fx-background-radius: 8; -fx-cursor: hand;" />
+        <Button fx:id="approvedBtn" onAction="#viewApprovedExams" prefWidth="260.0" prefHeight="55.0" text="Approved" style="-fx-background-color: #2980b9; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 17px; -fx-background-radius: 8; -fx-cursor: hand;" />
+        <Button fx:id="rejectedBtn" onAction="#viewRejectedExams" prefWidth="260.0" prefHeight="55.0" text="Rejected" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 17px; -fx-background-radius: 8; -fx-cursor: hand;" />
     </VBox>
 
 </VBox>
