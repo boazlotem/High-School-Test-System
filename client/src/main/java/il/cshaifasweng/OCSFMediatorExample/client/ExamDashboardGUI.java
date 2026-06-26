@@ -42,6 +42,56 @@ public class ExamDashboardGUI {
 
     private Map<String, String> startDatesMap = new HashMap<>();
     private Map<String, String> endDatesMap = new HashMap<>();
+    @FXML
+    private Button backBtn;
+
+    @FXML
+    private Button viewSpecificBtn;
+
+    @FXML
+    private Button clearFilterBtn;
+
+    @FXML
+    private ComboBox<Course> courseFilterCombo;
+
+    @FXML
+    private ComboBox<Exam.ExamStatus> statusFilterCombo;
+
+    @FXML
+    private TableView<Exam> examsTable;
+
+    @FXML
+    private TableColumn<Exam, String> examIdCol;
+
+    @FXML
+    private TableColumn<Exam, String> courseCol;
+
+    @FXML
+    private TableColumn<Exam, Integer> durationCol;
+
+    @FXML
+    private TableColumn<Exam, String> statusCol;
+
+    @FXML
+    private MenuButton newExamButton;
+
+
+    @FXML
+    private TableColumn<Exam, String> startTimeCol;
+
+    @FXML
+    private TableColumn<Exam, String> endTimeCol;
+
+    @FXML
+    private TableColumn<Exam, String> examCodeCol;
+
+    @FXML
+    private TableColumn<Exam, Void> publishCol;
+    @FXML
+    private TableColumn<Exam, String> dateCol;
+
+    private Map<String, String> datesMap = new HashMap<>();
+
     private Map<String, String> startTimesMap = new HashMap<>();
     private Map<String, String> endTimesMap = new HashMap<>();
     private Map<String, String> examCodesMap = new HashMap<>();
@@ -364,17 +414,11 @@ public class ExamDashboardGUI {
     }
 
     @FXML
-    void logout(ActionEvent event) throws IOException {
-        Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
-        if (currentTeacher != null) {
-            UserControl.getInstance().logout(currentTeacher.getUserID());
-            TeacherControl.getInstance().setLoggedInTeacher(null);
-        }
-
+    void back(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
-        App.setRoot("login");
+        App.setRoot("teacherMainScreen");
     }
 
     @FXML void handleManualCreate(ActionEvent event)
