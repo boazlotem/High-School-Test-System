@@ -245,6 +245,45 @@ public class DataManager {
         }
         return data;
     }
+    // Fetch every question in the system (no course filter) - used by the Principal read-only view.
+    public static List<Question> getAllQuestions() {
+        List<Question> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery("FROM Question", Question.class).getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching all questions: " + e.getMessage());
+        }
+        return data;
+    }
+
+    // Fetch every exam in the system (no course/status filter) - used by the Principal read-only view.
+    public static List<Exam> getAllExams() {
+        List<Exam> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery("FROM Exam", Exam.class).getResultList();
+            if (data != null) {
+                for (Exam ex : data) {
+                    if (ex.getQuestions() != null) ex.getQuestions().size();
+                    if (ex.getPoints() != null) ex.getPoints().size();
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Error fetching all exams: " + e.getMessage());
+        }
+        return data;
+    }
+
+    // Fetch every course - used by the Principal read-only view to display course names.
+    public static List<Course> getAllCourses() {
+        List<Course> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery("FROM Course", Course.class).getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching all courses: " + e.getMessage());
+        }
+        return data;
+    }
+
     public static List<Exam> getExams(List<Course> courseList, Exam.ExamStatus status) {
         List<Exam> data = null;
 
