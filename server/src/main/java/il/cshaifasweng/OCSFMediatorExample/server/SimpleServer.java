@@ -168,6 +168,7 @@ public class SimpleServer extends AbstractServer
 						if (approved)
 						{
 							client.sendToClient(new Message("EXAM_APPROVE_SUCCESS"));
+							ExamStatusChanged();
 						}
 						else
 						{
@@ -191,6 +192,7 @@ public class SimpleServer extends AbstractServer
 						if (disapproved)
 						{
 							client.sendToClient(new Message("EXAM_DISAPPROVE_SUCCESS"));
+							ExamStatusChanged();
 						}
 						else
 						{
@@ -203,14 +205,44 @@ public class SimpleServer extends AbstractServer
 						// the server checks who is the client from getInfo
 						User loggedInUser = (User) client.getInfo("user");
 						String subject = (loggedInUser instanceof CourseHead) ? ((CourseHead) loggedInUser).getSubject() : null;
-						List<Exam> examsToApprove = DataManager.getExamsToApprove(subject);
+						List<Exam> examsToApprove = DataManager.getExamsByStatus(subject, Exam.ExamStatus.PENDING);
 						if (examsToApprove == null) {
 							client.sendToClient(new Message("SERVER_ERROR", null));
 						}
 						else
 						{
 							ArrayList<Exam> cleanExamsToApprove = getCleanExamsList(examsToApprove);
-							client.sendToClient(new Message("EXAMS_TO_APPROVE_LIST", cleanExamsToApprove));
+							client.sendToClient(new Message("EXAMS_PENDING_LIST", cleanExamsToApprove));
+						}
+						break;
+					}
+					case "GET_APPROVED_EXAMS":
+					{
+						User loggedInUser = (User) client.getInfo("user");
+						String subject = (loggedInUser instanceof CourseHead) ? ((CourseHead) loggedInUser).getSubject() : null;
+						List<Exam> approvedExams = DataManager.getExamsByStatus(subject, Exam.ExamStatus.APPROVED);
+						if (approvedExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							ArrayList<Exam> cleanApprovedExams = getCleanExamsList(approvedExams);
+							client.sendToClient(new Message("APPROVED_EXAMS_LIST", cleanApprovedExams));
+						}
+						break;
+					}
+					case "GET_REJECTED_EXAMS":
+					{
+						User loggedInUser = (User) client.getInfo("user");
+						String subject = (loggedInUser instanceof CourseHead) ? ((CourseHead) loggedInUser).getSubject() : null;
+						List<Exam> rejectedExams = DataManager.getExamsByStatus(subject, Exam.ExamStatus.REJECTED);
+						if (rejectedExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							ArrayList<Exam> cleanRejectedExams = getCleanExamsList(rejectedExams);
+							client.sendToClient(new Message("REJECTED_EXAMS_LIST", cleanRejectedExams));
 						}
 						break;
 					}
@@ -348,6 +380,24 @@ public class SimpleServer extends AbstractServer
 			cleanQuestions.add(cleanQuestion);
 		}
 		return cleanQuestions;
+	}
+
+	private synchronized void ExamStatusChanged() {
+		Thread[] connections = getClientConnections();
+		if (connections == null) return;
+		for (Thread t : connections) {
+			if (t instanceof ConnectionToClient) {
+				ConnectionToClient conn = (ConnectionToClient) t;
+				Object user = conn.getInfo("user");
+				if (user instanceof Teacher) {
+					try {
+						conn.sendToClient(new Message("EXAM_STATUS_UPDATED", null));
+					} catch (IOException e) {
+						System.err.println("Error broadcasting exam status update: " + e.getMessage());
+					}
+				}
+			}
+		}
 	}
 
 	public void sendToAllClients(String message)

@@ -11,6 +11,12 @@ public class CourseHeadDashboardGUI
     private Button Exams;
 
     @FXML
+    private Button approvedBtn;
+
+    @FXML
+    private Button rejectedBtn;
+
+    @FXML
     private Button btnLogout;
 
     private static CourseHeadDashboardGUI instance;
@@ -27,10 +33,32 @@ public class CourseHeadDashboardGUI
     }
 
     @FXML
-    private void viewExamsToApprove(ActionEvent event)
+    private void viewPendingExams(ActionEvent event)
     {
         try {
-            App.setRoot("examsToApprove");
+            App.setRoot("examsPending");
+        } catch (IOException e)
+        {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    private void viewApprovedExams(ActionEvent event)
+    {
+        try {
+            App.setRoot("examsApproved");
+        } catch (IOException e)
+        {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    private void viewRejectedExams(ActionEvent event)
+    {
+        try {
+            App.setRoot("examsRejected");
         } catch (IOException e)
         {
             e.printStackTrace();

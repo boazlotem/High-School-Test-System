@@ -162,6 +162,13 @@ public class ExamDashboardGUI {
     }
 
     @Subscribe
+    public void onExamStatusUpdated(Message message) {
+        if (message.getCommand().equals("EXAM_STATUS_UPDATED")) {
+            Platform.runLater(() -> TeacherControl.getInstance().requestExamBank(null, null));
+        }
+    }
+
+    @Subscribe
     public void onExamBankReceived(Message message) {
         String command = message.getCommand();
 

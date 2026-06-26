@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
+
 public class CourseHeadViewExamGUI {
 
     @FXML
@@ -51,6 +52,9 @@ public class CourseHeadViewExamGUI {
     @FXML
     private Button disapproveBtn;
 
+    public static boolean viewOnly = false;
+    public static String returnScreen = "examsPending";
+
     private static CourseHeadViewExamGUI instance;
     private Exam currentExam;
 
@@ -78,7 +82,15 @@ public class CourseHeadViewExamGUI {
         subjectLabel.setText(exam.getSubjectID());
         teacherLabel.setText(exam.getTeacherName());
         durationLabel.setText(String.valueOf(exam.getExamTime()));
-        statusLabel.setText("Waiting for approval");
+
+        Exam.ExamStatus status = exam.getExamStatus();
+        if (status == Exam.ExamStatus.APPROVED)
+            statusLabel.setText("Approved");
+        else if (status == Exam.ExamStatus.REJECTED)
+            statusLabel.setText("Rejected");
+        else
+            statusLabel.setText("Waiting for approval");
+
         teacherNotesLabel.setText(exam.getTeacherNotes());
         studentNotesLabel.setText(exam.getStudentNotes());
 
@@ -89,6 +101,11 @@ public class CourseHeadViewExamGUI {
         if (hasReason) {
             disapprovalReasonLabel.setText(reason);
         }
+
+        approveBtn.setVisible(!viewOnly);
+        approveBtn.setManaged(!viewOnly);
+        disapproveBtn.setVisible(!viewOnly);
+        disapproveBtn.setManaged(!viewOnly);
 
         loadQuestions(exam);
     }
@@ -139,20 +156,15 @@ public class CourseHeadViewExamGUI {
 
     @FXML
     void handleApprove(ActionEvent event) {
-        if (currentExam == null || SimpleClient.getClient() == null) {
+        if (currentExam == null) {
             return;
         }
-
-        try {
-            SimpleClient.getClient().sendToServer(new Message("APPROVE_EXAM", currentExam.getExamNum()));
-        } catch (IOException e) {
-            System.err.println("Error sending approve request: " + e.getMessage());
-        }
+        CourseHeadControl.getInstance().approveExam(currentExam.getExamNum());
     }
 
     @FXML
     void handleDisapprove(ActionEvent event) {
-        if (currentExam == null || SimpleClient.getClient() == null) {
+        if (currentExam == null) {
             return;
         }
 
@@ -166,11 +178,7 @@ public class CourseHeadViewExamGUI {
             if (reason.trim().isEmpty()) {
                 return;
             }
-            try {
-                SimpleClient.getClient().sendToServer(new Message("DISAPPROVE_EXAM", new Object[]{currentExam.getExamNum(), reason.trim()}));
-            } catch (IOException e) {
-                System.err.println("Error sending disapprove request: " + e.getMessage());
-            }
+            CourseHeadControl.getInstance().disapproveExam(currentExam.getExamNum(), reason.trim());
         });
     }
 
@@ -200,14 +208,13 @@ public class CourseHeadViewExamGUI {
     }
 
     @FXML
-    void backToList(ActionEvent event) {
-        backToList();
-    }
-
-    private void backToList() {
+    void backToList() {
         try {
             EventBus.getDefault().unregister(this);
-            App.setRoot("examsToApprove");
+            String target = returnScreen;
+            viewOnly = false;
+            returnScreen = "examsPending";
+            App.setRoot(target);
         } catch (IOException e) {
             e.printStackTrace();
         }
