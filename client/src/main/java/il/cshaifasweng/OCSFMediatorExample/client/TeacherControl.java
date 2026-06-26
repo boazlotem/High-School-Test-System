@@ -190,6 +190,8 @@ public class TeacherControl
         );
         SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
         requestExamBank(null, null);
+
+
     }
 
     public void publishActiveExam(Exam exam, Map<String, String> startDatesMap,Map<String, String> endDatesMap, Map<String, String> startTimesMap, Map<String, String> endTimesMap, Map<String, String> examCodesMap) {

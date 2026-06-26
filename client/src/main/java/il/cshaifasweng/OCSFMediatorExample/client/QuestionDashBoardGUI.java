@@ -35,7 +35,7 @@ public class QuestionDashBoardGUI
     private Button editBtn;
 
     @FXML
-    private Button logoutBtn;
+    private Button backBtn;
 
     @FXML
     private Button createBtn;
@@ -156,6 +156,13 @@ public class QuestionDashBoardGUI
                 alert.showAndWait();
             });
         }
+    }
+    @FXML
+    public void back(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("teacherMainScreen");
     }
 
     @FXML

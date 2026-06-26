@@ -18,20 +18,19 @@ import java.util.List;
 import java.util.Map;
 
 public class ExamDashboardGUI {
-
-    @FXML private Button logoutBtn;
+    @FXML private Button backBtn;
     @FXML private Button viewSpecificBtn;
     @FXML private Button clearFilterBtn;
+    @FXML private MenuButton newExamButton;
     @FXML private ComboBox<Course> courseFilterCombo;
     @FXML private ComboBox<Exam.ExamStatus> statusFilterCombo;
+
+
     @FXML private TableView<Exam> examsTable;
     @FXML private TableColumn<Exam, String> examIdCol;
     @FXML private TableColumn<Exam, String> courseCol;
     @FXML private TableColumn<Exam, Integer> durationCol;
     @FXML private TableColumn<Exam, String> statusCol;
-    @FXML private MenuButton newExamButton;
-
-
     @FXML private TableColumn<Exam, String> startDateCol;
     @FXML private TableColumn<Exam, String> startTimeCol;
     @FXML private TableColumn<Exam, String> endDateCol;
@@ -42,56 +41,6 @@ public class ExamDashboardGUI {
 
     private Map<String, String> startDatesMap = new HashMap<>();
     private Map<String, String> endDatesMap = new HashMap<>();
-    @FXML
-    private Button backBtn;
-
-    @FXML
-    private Button viewSpecificBtn;
-
-    @FXML
-    private Button clearFilterBtn;
-
-    @FXML
-    private ComboBox<Course> courseFilterCombo;
-
-    @FXML
-    private ComboBox<Exam.ExamStatus> statusFilterCombo;
-
-    @FXML
-    private TableView<Exam> examsTable;
-
-    @FXML
-    private TableColumn<Exam, String> examIdCol;
-
-    @FXML
-    private TableColumn<Exam, String> courseCol;
-
-    @FXML
-    private TableColumn<Exam, Integer> durationCol;
-
-    @FXML
-    private TableColumn<Exam, String> statusCol;
-
-    @FXML
-    private MenuButton newExamButton;
-
-
-    @FXML
-    private TableColumn<Exam, String> startTimeCol;
-
-    @FXML
-    private TableColumn<Exam, String> endTimeCol;
-
-    @FXML
-    private TableColumn<Exam, String> examCodeCol;
-
-    @FXML
-    private TableColumn<Exam, Void> publishCol;
-    @FXML
-    private TableColumn<Exam, String> dateCol;
-
-    private Map<String, String> datesMap = new HashMap<>();
-
     private Map<String, String> startTimesMap = new HashMap<>();
     private Map<String, String> endTimesMap = new HashMap<>();
     private Map<String, String> examCodesMap = new HashMap<>();
@@ -303,6 +252,9 @@ public class ExamDashboardGUI {
 
                 btn.setOnAction(event -> {
                     Exam exam = getTableView().getItems().get(getIndex());
+                    String code = examCodesMap.get(exam.getExamNum());
+                    if(code.length()!=4)
+                        return;
                     exam.setExamStatus(Exam.ExamStatus.PUBLISHED);
                     getTableView().refresh();
                     TeacherControl.getInstance().publishActiveExam(exam, startDatesMap, endDatesMap, startTimesMap, endTimesMap, examCodesMap);

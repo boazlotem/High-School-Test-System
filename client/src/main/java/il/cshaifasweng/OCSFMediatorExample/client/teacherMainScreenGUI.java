@@ -41,7 +41,8 @@ public class teacherMainScreenGUI
     }
 
     @FXML
-    void handleQuestionBank(ActionEvent event) {
+    void handleQuestionBank(ActionEvent event) throws IOException {
+        App.setRoot("questionDashBoard");
 
     }
 

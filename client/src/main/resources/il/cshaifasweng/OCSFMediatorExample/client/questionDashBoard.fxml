@@ -17,7 +17,7 @@
             <children>
                 <Label fx:id="welcomeLabel" style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;" text="Exam System - Teacher Workspace" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="logoutBtn" onAction="#logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Logout" />
+                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Back" />
             </children>
         </HBox>
     </top>
