@@ -327,6 +327,50 @@ public class SimpleServer extends AbstractServer
 						}
 						else
 							client.sendToClient(new Message("TOPIC_LIST", topicList));
+						break;
+					}
+					case "CREATE_BOT":
+					{
+						Bot newBot = (Bot) message.getData();
+						if (DataManager.botExistsForCourse(newBot.getBotCourse()))
+						{
+							client.sendToClient(new Message("BOT_EXISTS"));
+						}
+						else
+						{
+							Bot savedBot = DataManager.saveNewBot(newBot);
+							if (savedBot != null)
+							{
+								client.sendToClient(new Message("BOT_CREATED", savedBot));
+							}
+							else
+							{
+								client.sendToClient(new Message("SERVER_ERROR", null));
+							}
+						}
+						break;
+					}
+					case "CHAT_MESSAGE":
+					{
+						ChatRequest req = (ChatRequest) message.getData();
+						String reply = GeminiService.ask(req.getCourseID(), req.getUserText());
+						ChatResponse response = new ChatResponse(req.getBotID(), reply);
+						client.sendToClient(new Message("CHAT_REPLY", response));
+						break;
+					}
+					case "GET_BOTS":
+					{
+						List<Course> botCourseList = (List<Course>) message.getData();
+						List<Bot> bots = DataManager.getBots(botCourseList);
+						if (bots == null)
+						{
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
+						}
+						break;
 					}
 					case "PUBLISH_ACTIVE_EXAM":
 					{

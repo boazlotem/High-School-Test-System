@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="500.0" prefWidth="420.0" style="-fx-background-color: #f0f2f5; -fx-font-family: 'Arial';" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.BotChatScreenGUI">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" style="-fx-background-color: #2c3e50; -fx-padding: 15;">
+            <children>
+                <Label fx:id="headerLabel" style="-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;" text="Chat" />
+            </children>
+        </HBox>
+    </top>
+
+    <center>
+        <ScrollPane fx:id="chatScroll" fitToWidth="true" style="-fx-background-color: transparent; -fx-background: transparent;">
+            <content>
+                <VBox fx:id="messageContainer" spacing="10.0">
+                    <padding>
+                        <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+                    </padding>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+
+    <bottom>
+        <HBox alignment="CENTER" spacing="10.0" style="-fx-padding: 12; -fx-background-color: #ffffff;">
+            <children>
+                <TextField fx:id="inputField" onAction="#handleSend" promptText="Type a message..." HBox.hgrow="ALWAYS" />
+                <Button fx:id="sendBtn" onAction="#handleSend" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Send" />
+            </children>
+        </HBox>
+    </bottom>
+
+</BorderPane>

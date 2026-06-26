@@ -41,7 +41,6 @@
                         <Button fx:id="questionBankBtn" maxWidth="Infinity" onAction="#handleQuestionBank" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Question Bank" />
                         <Button fx:id="examDashBoardBtn" maxWidth="Infinity" onAction="#handleExamDashBoard" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Exam Dashboard" />
                         <Button fx:id="createBotBtn" maxWidth="Infinity" onAction="#handleCreateBot" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Create Bot" />
-                        <Button fx:id="manageBotsBtn" maxWidth="Infinity" onAction="#handleManageBots" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Manage Bots" />
                     </children>
                 </VBox>
             </children>

@@ -24,9 +24,6 @@ public class teacherMainScreenGUI
     private Button createBotBtn;
 
     @FXML
-    private Button manageBotsBtn;
-
-    @FXML
     void logout(ActionEvent event) throws IOException {
         Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
         if (currentTeacher != null) {
@@ -52,13 +49,8 @@ public class teacherMainScreenGUI
     }
 
     @FXML
-    void handleCreateBot(ActionEvent event) {
-
-    }
-
-    @FXML
-    void handleManageBots(ActionEvent event) {
-
+    void handleCreateBot(ActionEvent event) throws IOException {
+        App.setRoot("botCreationScreen");
     }
 
 }
