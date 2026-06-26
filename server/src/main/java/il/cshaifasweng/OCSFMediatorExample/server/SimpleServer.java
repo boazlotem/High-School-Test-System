@@ -392,6 +392,70 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					case "SAVE_CHECKED_EXAM":
+					{
+						CheckedExam checkedExam= (CheckedExam) message.getData();
+						boolean success = DataManager.saveOrUpdateCheckedExam(checkedExam, "");
+						if (success)
+						{
+							client.sendToClient(new Message("CHECKED_EXAM_SAVE_SUCCESS"));
+						}
+						else
+						{
+							client.sendToClient(new Message("CHECKED_EXAM_SAVE_FAILED"));
+						}
+						break;
+					}
+					case "GET_SOLVED_EXAMS":
+					{
+						List<Course> coursesList= (List<Course>) message.getData();
+						List<SolvedExam> solvedExams = DataManager.getSolvedExams(coursesList);
+						if(solvedExams==null)
+						{
+							client.sendToClient(new Message("SERVER_ERROR"));
+						}
+						else
+						{
+							ArrayList<SolvedExam> cleanSolvedExams = getCleanSolvedExamsList(solvedExams);
+							client.sendToClient(new Message("SOLVED_EXAM_LIST", cleanSolvedExams));
+						}
+						break;
+					}
+					case "PUBLISH_ALL_GRADES":
+					{
+						List<SolvedExam> list = (List<SolvedExam>) message.getData();
+						boolean allSaved = true;
+
+						for (SolvedExam solved : list) {
+							int grade = 0;
+							List<Question> questions = solved.getExamInstance().getQuestions();
+							List<Integer> points = solved.getExamInstance().getPoints();
+							List<Integer> answers = solved.getStudentAnswer();
+							for(int i = 0; i < answers.size(); i++) {
+								if(questions.get(i).getCorrectAnswer() == answers.get(i)) {
+									grade += points.get(i);
+								}
+							}
+							CheckedExam checked = new CheckedExam(solved, "", grade);
+							checked.setPublished(true);
+							if (!DataManager.saveOrUpdateCheckedExam(checked, "PUBLISH")) {
+								allSaved = false;
+							}
+						}
+
+						if (allSaved)
+							client.sendToClient(new Message("PUBLISH_ALL_SUCCESS"));
+						else
+							client.sendToClient(new Message("PUBLISH_ALL_FAILED"));
+						break;
+					}
+					case "FIND_CHECKED_EXAM":
+					{
+						CheckedExam found=DataManager.findCheckedExamBySolvedExam((SolvedExam) message.getData());
+						if(found!=null)
+							client.sendToClient(new Message("FOUND_CHECKED_EXAM", found));
+
+					}
 				}
 			}
 			catch (IOException e)
@@ -464,6 +528,23 @@ public class SimpleServer extends AbstractServer
 			cleanActiveExams.add(cleanActiveExam);
 		}
 		return cleanActiveExams;
+	}
+
+	private ArrayList<SolvedExam> getCleanSolvedExamsList(List<SolvedExam> solvedExams)
+	{
+		ArrayList<SolvedExam> cleanSolvedExams=new ArrayList<>();
+		for(SolvedExam solvedExam : solvedExams)
+		{
+			Exam cleanExam=solvedExam.getExamInstance();
+			List<Exam> cleanList=new ArrayList<>();
+			cleanList.add(cleanExam);
+			cleanList=getCleanExamsList(cleanList);
+			cleanExam=cleanList.get(0);
+			SolvedExam cleanSolvedExam = new SolvedExam(cleanExam, solvedExam.getStudentID(), solvedExam.getStudentAnswer(), solvedExam.getTime());
+			cleanSolvedExam.setId(solvedExam.getId());
+			cleanSolvedExams.add(cleanSolvedExam);
+		}
+		return cleanSolvedExams;
 	}
 
 	private ArrayList<Exam> getCleanExamsList(List<Exam> exams) {

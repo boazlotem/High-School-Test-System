@@ -1,13 +1,12 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
+import il.cshaifasweng.OCSFMediatorExample.server.DataManager;
 import javafx.scene.control.Alert;
-
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -105,7 +104,7 @@ public class TeacherControl
         }
     }
 
-    public void requestCheckedExamBank(List<Course> courseList)
+    public void requestSolvedExamBank(List<Course> courseList)
     {
         if (SimpleClient.getClient() == null) {
             System.err.println("ERROR: SimpleClient.getClient() is NULL!");
@@ -114,16 +113,25 @@ public class TeacherControl
 
         try {
             // Create a request to the server to fetch all relevant questions
-            if(courseList==null)
+            if(courseList==null || courseList.isEmpty())
             {
                 courseList=loggedInTeacher.getCourseList();
             }
-            Message message = new Message("GET_CHECKED_EXAMS", courseList);
+            Message message = new Message("GET_SOLVED_EXAMS", courseList);
             SimpleClient.getClient().sendToServer(message);
         } catch (IOException e) {
             System.err.println("Error sending checked exam bank request: " + e.getMessage());
         }
     }
+    public void saveCheckedExam(CheckedExam checkedExam) throws IOException {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+        Message message = new Message("SAVE_CHECKED_EXAM", checkedExam);
+        SimpleClient.getClient().sendToServer(message);
+    }
+
     public void requestBots(List<Course> courseList)
     {
         if (SimpleClient.getClient() == null) {
@@ -223,8 +231,6 @@ public class TeacherControl
         );
         SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
         requestExamBank(null, null);
-
-
     }
 
     public void publishActiveExam(Exam exam, Map<String, String> startDatesMap,Map<String, String> endDatesMap, Map<String, String> startTimesMap, Map<String, String> endTimesMap, Map<String, String> examCodesMap) {
@@ -261,5 +267,20 @@ public class TeacherControl
             Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while trying to publish the exam. Please check your time inputs.");
             alert.show();
         }
+    }
+    public CheckedExam checkExam(SolvedExam solvedExam)
+    {
+        int grade=0;
+        List<Question> examQuestions=solvedExam.getExamInstance().getQuestions();
+        List<Integer> examQuestionsPoints=solvedExam.getExamInstance().getPoints();
+        List<Integer> studentAnswer=solvedExam.getStudentAnswer();
+        for(int i=0; i<studentAnswer.size(); i++)
+        {
+            if(examQuestions.get(i).getCorrectAnswer()==studentAnswer.get(i))
+            {
+                grade+=examQuestionsPoints.get(i);
+            }
+        }
+        return new CheckedExam(solvedExam, "", grade);
     }
 }
