@@ -1,6 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
-import il.cshaifasweng.OCSFMediatorExample.server.DataManager;
 import javafx.scene.control.Alert;
 import java.io.IOException;
 import java.time.LocalDate;

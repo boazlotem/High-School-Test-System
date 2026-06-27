@@ -15,7 +15,7 @@ public class App
 
         try {
             // ==========================================
-            // 1. יצירת קורסים ומורה
+            // 1.  יצירת קורסים, מורה, סטודנט
             // ==========================================
             Course math = new Course("10", "Math", "12");
             Course cs = new Course("11", "Computer Science", "13");
@@ -41,8 +41,14 @@ public class App
             session.save(cs);
             session.save(testTeacher);
             session.save(principal);
+
             Student testStudent = new Student(987654321, "student", "1234", "Student Test");
+            testStudent.addCourse(math);
             session.save(testStudent);
+
+            Student testStudent2 = new Student(987654321, "niv", "1234", "Student Test");
+            testStudent2.addCourse(cs);
+            session.save(testStudent2);
 
             // ==========================================
             // 2. שאלות - קורס מתמטיקה ("10")
@@ -121,6 +127,32 @@ public class App
             // מבחן 2: ממתין לאישור
             Exam csExam2 = new Exam("01", "11", "12", "Focus on complexity", "Pay attention to time", "testTeacher", 180, csExam2Questions, csExam2Points);
             session.save(csExam2);
+
+            // ==========================================
+            // 6. Active Exams - מבחנים פעילים עם קוד ביצוע
+            // ==========================================
+
+            // קוד תקין: הסטודנט רשום לקורס מתמטיקה
+            ActiveExam activeMathExam = new ActiveExam(
+                    "120010",
+                    mathExam1,
+                    mathExam1.getExamTime(),
+                    java.time.LocalDateTime.now().minusMinutes(10),
+                    java.time.LocalDateTime.now().plusHours(2),
+                    "M123"
+            );
+            session.save(activeMathExam);
+
+            // קוד קיים אבל הסטודנט לא רשום לקורס מדעי המחשב
+            ActiveExam activeCsExam = new ActiveExam(
+                    "130011",
+                    csExam1,
+                    csExam1.getExamTime(),
+                    java.time.LocalDateTime.now().minusMinutes(10),
+                    java.time.LocalDateTime.now().plusHours(2),
+                    "C123"
+            );
+            session.save(activeCsExam);
 
             session.getTransaction().commit();
 
