@@ -2,9 +2,11 @@ package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.ActiveExam;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
+import il.cshaifasweng.OCSFMediatorExample.entities.SolvedExam;
 import il.cshaifasweng.OCSFMediatorExample.entities.Student;
 
 import java.io.IOException;
+import java.util.List;
 
 public class StudentControl {
 
@@ -58,6 +60,35 @@ public class StudentControl {
 
         } catch (IOException e) {
             System.err.println("Error sending exam code check request: " + e.getMessage());
+        }
+    }
+
+    public void submitSolvedExam(List<Integer> answers, int timeUsed) {
+        if (loggedInStudent == null) {
+            System.out.println("No logged in student.");
+            return;
+        }
+
+        if (selectedActiveExam == null || selectedActiveExam.getExam() == null) {
+            System.out.println("No selected active exam.");
+            return;
+        }
+
+        try {
+            SolvedExam solvedExam = new SolvedExam(
+                    selectedActiveExam.getExam(),
+                    String.valueOf(loggedInStudent.getUserID()),
+                    answers,
+                    timeUsed
+            );
+
+            Message message = new Message("SUBMIT_SOLVED_EXAM", solvedExam);
+            SimpleClient.getClient().sendToServer(message);
+
+            System.out.println("Sent SUBMIT_SOLVED_EXAM request.");
+
+        } catch (IOException e) {
+            System.err.println("Error sending solved exam: " + e.getMessage());
         }
     }
 }
