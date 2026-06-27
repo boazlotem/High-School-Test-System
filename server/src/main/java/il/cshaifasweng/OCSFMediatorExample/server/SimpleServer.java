@@ -52,7 +52,7 @@ public class SimpleServer extends AbstractServer
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeCourseHead));
 								}
 								else if (user instanceof Student) {
-									Student safeStudent = (Student) user;
+									Student safeStudent = getCleanStudent((Student) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeStudent));
 								}
 							}
@@ -449,6 +449,38 @@ public class SimpleServer extends AbstractServer
 							client.sendToClient(new Message("PUBLISH_ALL_FAILED"));
 						break;
 					}
+					case "CHECK_EXAM_CODE":
+					{
+						Object[] data = (Object[]) message.getData();
+
+						int studentId = (int) data[0];
+						String activationCode = ((String) data[1]).trim();
+
+						ActiveExam activeExam = DataManager.getActiveExamByActivationCode(activationCode);
+
+						if (activeExam == null || activeExam.getExam() == null) {
+							client.sendToClient(new Message("EXAM_CODE_NOT_FOUND"));
+							break;
+						}
+
+						String courseId = activeExam.getExam().getCourseID();
+
+						boolean isRegistered = DataManager.isStudentRegisteredToCourse(studentId, courseId);
+
+						if (!isRegistered) {
+							client.sendToClient(new Message("STUDENT_NOT_REGISTERED_TO_COURSE"));
+							break;
+						}
+
+						ArrayList<ActiveExam> activeExamList = new ArrayList<>();
+						activeExamList.add(activeExam);
+
+						ActiveExam cleanActiveExam = getCleanActiveExamsList(activeExamList).get(0);
+
+						client.sendToClient(new Message("EXAM_CODE_VALID", cleanActiveExam));
+
+						break;
+					}
 					case "FIND_CHECKED_EXAM":
 					{
 						CheckedExam found=DataManager.findCheckedExamBySolvedExam((SolvedExam) message.getData());
@@ -584,7 +616,18 @@ public class SimpleServer extends AbstractServer
 				dbStudent.getPassword(),
 				dbStudent.getPersonalName()
 		);
+
 		safeStudent.setIsLoggedIn(true);
+
+		if (dbStudent.getCourseList() != null)
+		{
+			for (Course c : dbStudent.getCourseList())
+			{
+				Course safeCourse = new Course(c.getId(), c.getCourseName(), c.getSubject());
+				safeStudent.getCourseList().add(safeCourse);
+			}
+		}
+
 		return safeStudent;
 	}
 

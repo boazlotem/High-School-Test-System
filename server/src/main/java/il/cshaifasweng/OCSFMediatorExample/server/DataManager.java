@@ -597,4 +597,61 @@ public class DataManager {
         }
         return success;
     }
+
+            public static ActiveExam getActiveExamByActivationCode(String activationCode) {
+            ActiveExam activeExam = null;
+
+            try (Session session = getSessionFactory().openSession()) {
+                LocalDateTime now = LocalDateTime.now();
+
+                activeExam = session.createQuery(
+                                "FROM ActiveExam ae " +
+                                        "WHERE ae.activationCode = :activationCode " +
+                                        "AND ae.startDateTime <= :now " +
+                                        "AND ae.endDateTime >= :now",
+                                ActiveExam.class
+                        )
+                        .setParameter("activationCode", activationCode)
+                        .setParameter("now", now)
+                        .uniqueResult();
+
+                if (activeExam != null && activeExam.getExam() != null) {
+                    if (activeExam.getExam().getQuestions() != null) {
+                        activeExam.getExam().getQuestions().size();
+                    }
+
+                    if (activeExam.getExam().getPoints() != null) {
+                        activeExam.getExam().getPoints().size();
+                    }
+                }
+
+            } catch (Exception e) {
+                System.err.println("Error fetching active exam by activation code: " + e.getMessage());
+                e.printStackTrace();
+            }
+
+            return activeExam;
+        }
+
+        public static boolean isStudentRegisteredToCourse(int studentId, String courseId) {
+            try (Session session = getSessionFactory().openSession()) {
+                Student student = session.get(Student.class, studentId);
+
+                if (student == null || student.getCourseList() == null) {
+                    return false;
+                }
+
+                for (Course course : student.getCourseList()) {
+                    if (course != null && course.getId().equals(courseId)) {
+                        return true;
+                    }
+                }
+
+            } catch (Exception e) {
+                System.err.println("Error checking student course registration: " + e.getMessage());
+                e.printStackTrace();
+            }
+
+            return false;
+        }
 }
