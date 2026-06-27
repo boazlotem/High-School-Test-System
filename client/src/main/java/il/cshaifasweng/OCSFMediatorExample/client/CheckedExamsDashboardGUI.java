@@ -34,31 +34,61 @@ public class CheckedExamsDashboardGUI {
     private Button backBtn;
 
 
-    @FXML
+        @FXML
     public void initialize() {
+        System.out.println("CheckedExamsDashboardGUI initialized");
+
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
+            System.out.println("CheckedExamsDashboardGUI registered to EventBus");
         }
-        examNumCol.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getExamInstance().getExamNum()));
-        timeCol.setCellValueFactory(new PropertyValueFactory<>("time"));
-        courseCol.setCellValueFactory(cellData -> {
 
+        examNumCol.setCellValueFactory(cellData -> {
             if (cellData.getValue() == null || cellData.getValue().getExamInstance() == null) {
-                System.err.println("ActiveExam or its Exam object is NULL!");
                 return new SimpleStringProperty("N/A");
             }
+
+            return new SimpleStringProperty(cellData.getValue().getExamInstance().getExamNum());
+        });
+
+        timeCol.setCellValueFactory(cellData -> {
+            if (cellData.getValue() == null) {
+                return new SimpleStringProperty("N/A");
+            }
+
+            return new SimpleStringProperty(String.valueOf(cellData.getValue().getTime()));
+        });
+
+        courseCol.setCellValueFactory(cellData -> {
+            if (cellData.getValue() == null || cellData.getValue().getExamInstance() == null) {
+                return new SimpleStringProperty("N/A");
+            }
+
             String examCourseID = cellData.getValue().getExamInstance().getCourseID();
+
             Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+
             if (teacher != null && teacher.getCourseList() != null) {
                 for (Course c : teacher.getCourseList()) {
-                    if (c.getId().equals(examCourseID)) return new SimpleStringProperty(c.getCourseName());
+                    if (c.getId().equals(examCourseID)) {
+                        return new SimpleStringProperty(c.getCourseName());
+                    }
                 }
             }
+
             return new SimpleStringProperty(examCourseID);
         });
 
-        List<Course> courses = TeacherControl.getInstance().getLoggedInTeacher().getCourseList();
+        Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+
+        if (teacher == null || teacher.getCourseList() == null) {
+            System.err.println("Logged in teacher or course list is null");
+            return;
+        }
+
+        List<Course> courses = teacher.getCourseList();
         setupCourseComboBox(courses);
+
         TeacherControl.getInstance().requestSolvedExamBank(null);
     }
 
@@ -91,19 +121,50 @@ public class CheckedExamsDashboardGUI {
 
     @Subscribe
     public void onSolvedExamReceived(Message message) {
+        System.out.println("CheckedExamsDashboardGUI received command: " + message.getCommand());
+
         if (message.getCommand().equals("SOLVED_EXAM_LIST")) {
             List<SolvedExam> solvedExams = (List<SolvedExam>) message.getData();
+
+            System.out.println("Solved exams received in client: " + solvedExams.size());
+
             Platform.runLater(() -> {
                 solvedExamsTable.getItems().clear();
                 solvedExamsTable.getItems().addAll(solvedExams);
+                solvedExamsTable.refresh();
+
+                System.out.println("Table items after update: " + solvedExamsTable.getItems().size());
             });
         }
-        if (message.getCommand().equals("SERVER_ERROR")) {
+
+        else if (message.getCommand().equals("FOUND_CHECKED_EXAM")) {
+            CheckedExam checkedExam = (CheckedExam) message.getData();
+
+            Platform.runLater(() -> {
+                try {
+                    ViewCheckedExamGUI.setSelectedExam(checkedExam);
+
+                    if (EventBus.getDefault().isRegistered(this)) {
+                        EventBus.getDefault().unregister(this);
+                    }
+
+                    App.setRoot("viewCheckedExam");
+
+                } catch (IOException e) {
+                    e.printStackTrace();
+
+                    Alert alert = new Alert(Alert.AlertType.ERROR, "Failed to open checked exam screen.");
+                    alert.setTitle("Navigation Error");
+                    alert.showAndWait();
+                }
+            });
+        }
+
+        else if (message.getCommand().equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while communicating with the server.");
                 alert.setTitle("Server Error");
                 alert.showAndWait();
-                returnToDashboard();
             });
         }
     }
@@ -111,12 +172,14 @@ public class CheckedExamsDashboardGUI {
     @FXML
     void handleViewExam(ActionEvent event) throws IOException {
         SolvedExam selected = solvedExamsTable.getSelectionModel().getSelectedItem();
+
         if (selected == null) {
+            Alert alert = new Alert(Alert.AlertType.WARNING, "Please select an exam first.");
+            alert.setTitle("No Exam Selected");
+            alert.showAndWait();
             return;
         }
-        CheckedExam checkedExam=TeacherControl.getInstance().checkExam(selected);
-        ViewCheckedExamGUI.setSelectedExam(checkedExam);
-        App.setRoot("viewCheckedExam");
+
         SimpleClient.getClient().sendToServer(new Message("FIND_CHECKED_EXAM", selected));
     }
     private void returnToDashboard()

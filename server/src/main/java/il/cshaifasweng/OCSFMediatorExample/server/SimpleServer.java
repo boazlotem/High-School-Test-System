@@ -417,6 +417,7 @@ public class SimpleServer extends AbstractServer
 						else
 						{
 							ArrayList<SolvedExam> cleanSolvedExams = getCleanSolvedExamsList(solvedExams);
+							System.out.println("Sending SOLVED_EXAM_LIST to client. Size = " + cleanSolvedExams.size());
 							client.sendToClient(new Message("SOLVED_EXAM_LIST", cleanSolvedExams));
 						}
 						break;
@@ -497,10 +498,29 @@ public class SimpleServer extends AbstractServer
 					}
 					case "FIND_CHECKED_EXAM":
 					{
-						CheckedExam found=DataManager.findCheckedExamBySolvedExam((SolvedExam) message.getData());
-						if(found!=null)
-							client.sendToClient(new Message("FOUND_CHECKED_EXAM", found));
+						SolvedExam solvedExam = (SolvedExam) message.getData();
 
+						System.out.println("FIND_CHECKED_EXAM request for solvedExam id: " + solvedExam.getId());
+
+						CheckedExam found = DataManager.findCheckedExamBySolvedExam(solvedExam);
+
+						if (found != null) {
+							CheckedExam cleanCheckedExam = getCleanCheckedExam(found);
+
+							if (cleanCheckedExam != null) {
+								System.out.println("FOUND_CHECKED_EXAM sent to client. Grade: " + cleanCheckedExam.getGrade());
+								client.sendToClient(new Message("FOUND_CHECKED_EXAM", cleanCheckedExam));
+							} else {
+								System.out.println("CheckedExam found but clean object failed.");
+								client.sendToClient(new Message("SERVER_ERROR"));
+							}
+
+						} else {
+							System.out.println("No CheckedExam found for solvedExam id: " + solvedExam.getId());
+							client.sendToClient(new Message("SERVER_ERROR"));
+						}
+
+						break;
 					}
 				}
 			}
@@ -578,20 +598,71 @@ public class SimpleServer extends AbstractServer
 
 	private ArrayList<SolvedExam> getCleanSolvedExamsList(List<SolvedExam> solvedExams)
 	{
-		ArrayList<SolvedExam> cleanSolvedExams=new ArrayList<>();
-		for(SolvedExam solvedExam : solvedExams)
+		ArrayList<SolvedExam> cleanSolvedExams = new ArrayList<>();
+
+		for (SolvedExam solvedExam : solvedExams)
 		{
-			Exam cleanExam=solvedExam.getExamInstance();
-			List<Exam> cleanList=new ArrayList<>();
+			Exam cleanExam = solvedExam.getExamInstance();
+
+			List<Exam> cleanList = new ArrayList<>();
 			cleanList.add(cleanExam);
-			cleanList=getCleanExamsList(cleanList);
-			cleanExam=cleanList.get(0);
-			SolvedExam cleanSolvedExam = new SolvedExam(cleanExam, solvedExam.getStudentID(), solvedExam.getStudentAnswer(), solvedExam.getTime());
+
+			cleanList = getCleanExamsList(cleanList);
+			cleanExam = cleanList.get(0);
+
+			List<Integer> cleanAnswers = new ArrayList<>();
+
+			if (solvedExam.getStudentAnswer() != null) {
+				cleanAnswers.addAll(solvedExam.getStudentAnswer());
+			}
+
+			SolvedExam cleanSolvedExam = new SolvedExam(
+					cleanExam,
+					solvedExam.getStudentID(),
+					cleanAnswers,
+					solvedExam.getTime()
+			);
+
 			cleanSolvedExam.setId(solvedExam.getId());
+			cleanSolvedExam.setChecked(solvedExam.isChecked());
+
 			cleanSolvedExams.add(cleanSolvedExam);
 		}
+
 		return cleanSolvedExams;
 	}
+	private CheckedExam getCleanCheckedExam(CheckedExam checkedExam) {
+			if (checkedExam == null) {
+				return null;
+			}
+
+			SolvedExam solvedExam = checkedExam.getSolvedExam();
+
+			if (solvedExam == null) {
+				return null;
+			}
+
+			ArrayList<SolvedExam> solvedExamList = new ArrayList<>();
+			solvedExamList.add(solvedExam);
+
+			ArrayList<SolvedExam> cleanSolvedExamList = getCleanSolvedExamsList(solvedExamList);
+
+			if (cleanSolvedExamList.isEmpty()) {
+				return null;
+			}
+
+			SolvedExam cleanSolvedExam = cleanSolvedExamList.get(0);
+
+			CheckedExam cleanCheckedExam = new CheckedExam(
+					cleanSolvedExam,
+					checkedExam.getExamComments(),
+					checkedExam.getGrade()
+			);
+
+			cleanCheckedExam.setPublished(checkedExam.isPublished());
+
+			return cleanCheckedExam;
+		}
 
 	private ArrayList<Exam> getCleanExamsList(List<Exam> exams) {
 		ArrayList<Exam> cleanExams=new ArrayList<>();
