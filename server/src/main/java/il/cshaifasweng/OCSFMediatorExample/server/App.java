@@ -40,12 +40,16 @@ public class App
             testTeacher.addCourse(math);
             testTeacher.addCourse(cs);
 
+            Teacher testTeacher2 = new Teacher(111111111, "teacher2", "1234", "Test2");
+            testTeacher2.addCourse(math);
+
             CourseHead h1 = new CourseHead(111,"amit","1111","amiti","12");
             session.save(h1);
 
             session.save(math);
             session.save(cs);
             session.save(testTeacher);
+            session.save(testTeacher2);
             session.save(principal);
             Student testStudent = new Student(987654321, "student", "1234", "Student Test");
             session.save(testStudent);
@@ -100,6 +104,12 @@ public class App
             Exam mathExam2 = new Exam("01", "10", "12", "Check formulas carefully", "", "testTeacher", 120, mathExam2Questions, mathExam2Points);
             session.save(mathExam2);
 
+            // מבחן 3: ממתין לאישור - של teacher2
+            List<Question> mathExam3Questions = new ArrayList<>(java.util.Arrays.asList(mQ1, mQ3));
+            List<Integer> mathExam3Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
+            Exam mathExam3 = new Exam("02", "10", "12", "Teacher2 notes", "Good luck!", "Test2", 60, mathExam3Questions, mathExam3Points);
+            session.save(mathExam3);
+
             // ==========================================
             // 5. מבחנים - קורס מדעי המחשב
             // ==========================================
@@ -113,7 +123,7 @@ public class App
             List<Question> csExam2Questions = new ArrayList<>(java.util.Arrays.asList(cQ3, cQ4));
             List<Integer> csExam2Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
             // מבחן 2: ממתין לאישור
-            Exam csExam2 = new Exam("01", "11", "12", "Focus on complexity", "Pay attention to time", "testTeacher", 180, csExam2Questions, csExam2Points);
+            Exam csExam2 = new Exam("01", "11", "13", "Focus on complexity", "Pay attention to time", "testTeacher", 180, csExam2Questions, csExam2Points);
             session.save(csExam2);
 
             session.getTransaction().commit();

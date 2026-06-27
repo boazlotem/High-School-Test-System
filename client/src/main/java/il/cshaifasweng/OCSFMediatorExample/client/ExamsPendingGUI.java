@@ -15,6 +15,8 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class ExamsPendingGUI {
@@ -41,15 +43,26 @@ public class ExamsPendingGUI {
     private TableColumn<Exam, String> statusCol;
 
     @FXML
+    private TableColumn<Exam, String> submittedAtCol;
+
+    @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
 
         examIdCol.setCellValueFactory(new PropertyValueFactory<>("examID"));
-        courseCol.setCellValueFactory(new PropertyValueFactory<>("courseID"));
+        courseCol.setCellValueFactory(cellData ->
+            new SimpleStringProperty(cellData.getValue().getCourseName() != null
+                ? cellData.getValue().getCourseName()
+                : cellData.getValue().getCourseID()));
         subjectCol.setCellValueFactory(new PropertyValueFactory<>("subjectID"));
         statusCol.setCellValueFactory(cellData -> new SimpleStringProperty("Waiting for approval"));
+        submittedAtCol.setCellValueFactory(cellData -> {
+            LocalDateTime dt = cellData.getValue().getCreatedAt();
+            if (dt == null) return new SimpleStringProperty("-");
+            return new SimpleStringProperty(dt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        });
 
         CourseHeadControl.getInstance().requestPendingExams();
     }
@@ -64,6 +77,8 @@ public class ExamsPendingGUI {
                 examsTable.getItems().clear();
                 examsTable.getItems().addAll(exams);
             });
+        } else if (command.equals("NEW_EXAM_PENDING")) {
+            Platform.runLater(() -> CourseHeadControl.getInstance().requestPendingExams());
         } else if (command.equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.ERROR);
