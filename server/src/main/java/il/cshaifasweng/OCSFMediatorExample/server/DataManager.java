@@ -513,45 +513,115 @@ public class DataManager {
         try (Session session = getSessionFactory().openSession())
         {
             List<String> courseIds = new ArrayList<>();
+
             for (Course c : courseList) {
-                if(c!=null && c.getId()!=null)
+                if(c != null && c.getId() != null) {
                     courseIds.add(c.getId());
+                }
             }
-            LocalDateTime now = LocalDateTime.now();
+
+            System.out.println("GET_SOLVED_EXAMS courseIds = " + courseIds);
+
             data = session.createQuery(
-                    "FROM SolvedExam se WHERE se.examInstance.courseID IN (:courses) AND NOT EXISTS (SELECT 1 FROM CheckedExam ce WHERE ce.solvedExam = se AND ce.isPublished=true)", SolvedExam.class).setParameter("courses", courseIds).getResultList();
+                    "FROM SolvedExam se " +
+                            "WHERE se.examInstance.courseID IN (:courses) " +
+                            "AND NOT EXISTS (" +
+                            "SELECT 1 FROM CheckedExam ce " +
+                            "WHERE ce.solvedExam = se AND ce.isPublished = true" +
+                            ")",
+                    SolvedExam.class)
+                    .setParameter("courses", courseIds)
+                    .getResultList();
+
+            System.out.println("GET_SOLVED_EXAMS found = " + data.size());
+
             if (data != null)
             {
                 for (SolvedExam solvedExam: data)
                 {
-                    if (solvedExam.getExamInstance().getQuestions() != null) solvedExam.getExamInstance().getQuestions().size();
-                    if (solvedExam.getExamInstance().getPoints() != null) solvedExam.getExamInstance().getPoints().size();
+                    if (solvedExam.getExamInstance().getQuestions() != null) {
+                        solvedExam.getExamInstance().getQuestions().size();
+                    }
+
+                    if (solvedExam.getExamInstance().getPoints() != null) {
+                        solvedExam.getExamInstance().getPoints().size();
+                    }
+
+                    if (solvedExam.getStudentAnswer() != null) {
+                        solvedExam.getStudentAnswer().size();
+                    }
                 }
             }
         }
         catch (Exception e)
         {
-            System.err.println("Error fetching all questions: " + e.getMessage());
+            System.err.println("Error fetching solved exams: " + e.getMessage());
+            e.printStackTrace();
         }
-        return data;
 
+        return data;
     }
 
     public static CheckedExam findCheckedExamBySolvedExam(SolvedExam solvedExam) {
         CheckedExam found = null;
         Session session = null;
+
         try {
             session = getSessionFactory().openSession();
+
             found = session.createQuery(
                             "FROM CheckedExam c WHERE c.solvedExam.id = :solvedId", CheckedExam.class)
                     .setParameter("solvedId", solvedExam.getId())
                     .uniqueResult();
+
+            if (found != null) {
+                SolvedExam se = found.getSolvedExam();
+
+                if (se != null) {
+                    se.getId();
+                    se.getStudentID();
+                    se.getTime();
+
+                    if (se.getStudentAnswer() != null) {
+                        se.getStudentAnswer().size();
+                    }
+
+                    Exam exam = se.getExamInstance();
+
+                    if (exam != null) {
+                        exam.getExamNum();
+                        exam.getCourseID();
+                        exam.getSubjectID();
+
+                        if (exam.getQuestions() != null) {
+                            exam.getQuestions().size();
+
+                            for (Question q : exam.getQuestions()) {
+                                q.getQuestionText();
+
+                                if (q.getOptions() != null) {
+                                    q.getOptions().size();
+                                }
+                            }
+                        }
+
+                        if (exam.getPoints() != null) {
+                            exam.getPoints().size();
+                        }
+                    }
+                }
+            }
+
         } catch (Exception e) {
             System.err.println("Error finding CheckedExam: " + e.getMessage());
-        } finally
-        {
-            if (session != null) session.close();
+            e.printStackTrace();
+
+        } finally {
+            if (session != null) {
+                session.close();
+            }
         }
+
         return found;
     }
 
