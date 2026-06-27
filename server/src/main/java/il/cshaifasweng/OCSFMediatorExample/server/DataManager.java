@@ -685,17 +685,34 @@ public class DataManager {
                         solvedExam.getTime()
                 );
 
+                int grade = calculateAutoGrade(managedExam, managedSolvedExam.getStudentAnswer());
+
+                managedSolvedExam.setChecked(true);
+
                 session.save(managedSolvedExam);
+
+                CheckedExam checkedExam = new CheckedExam(
+                        managedSolvedExam,
+                        "",
+                        grade
+                );
+
+                checkedExam.setPublished(false);
+
+                session.save(checkedExam);
+
                 session.getTransaction().commit();
 
                 success = true;
+
+                System.out.println("SolvedExam saved and auto graded successfully. Grade: " + grade);
 
             } catch (Exception e) {
                 if (session != null && session.getTransaction() != null) {
                     session.getTransaction().rollback();
                 }
 
-                System.err.println("Failed to save SolvedExam: " + e.getMessage());
+                System.err.println("Failed to save and auto grade SolvedExam: " + e.getMessage());
                 e.printStackTrace();
 
             } finally {
@@ -705,5 +722,36 @@ public class DataManager {
             }
 
             return success;
+        }
+
+        private static int calculateAutoGrade(Exam exam, List<Integer> studentAnswers) {
+            int grade = 0;
+
+            if (exam == null || exam.getQuestions() == null || exam.getPoints() == null || studentAnswers == null) {
+                return 0;
+            }
+
+            List<Question> questions = exam.getQuestions();
+            List<Integer> points = exam.getPoints();
+
+            int numberOfAnswersToCheck = Math.min(
+                    Math.min(questions.size(), points.size()),
+                    studentAnswers.size()
+            );
+
+            for (int i = 0; i < numberOfAnswersToCheck; i++) {
+                Question question = questions.get(i);
+                Integer studentAnswer = studentAnswers.get(i);
+
+                if (question == null || studentAnswer == null) {
+                    continue;
+                }
+
+                if (studentAnswer == question.getCorrectAnswer()) {
+                    grade += points.get(i);
+                }
+            }
+
+            return grade;
         }
 }

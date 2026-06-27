@@ -15,6 +15,7 @@ public class SolvedExam implements Serializable
     private Exam examInstance;
     private String studentID;
     @ElementCollection(fetch = FetchType.EAGER)
+    @OrderColumn(name = "answer_index")
     private List<Integer> studentAnswer;
     private int time;
     private boolean isChecked;

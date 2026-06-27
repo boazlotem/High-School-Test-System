@@ -54,10 +54,12 @@ public class App
             // 2. שאלות - קורס מתמטיקה ("10")
             // ==========================================
             String[] mOpt1 = {"90 degrees", "180 degrees", "270 degrees", "360 degrees"};
-            Question mQ1 = new Question("10", "Geometry", "Easy", "What is the sum of the internal angles in a triangle?", mOpt1, 2, "000");
+            Question mQ1 = new Question("10", "Geometry", "Easy",
+                    "What is the sum of the internal angles in a triangle?", mOpt1, 1, "000");
 
             String[] mOpt2 = {"11", "25", "30", "35"};
-            Question mQ2 = new Question("10", "Algebra", "Easy", "What is 5 * 6?", mOpt2, 3, "001");
+            Question mQ2 = new Question("10", "Algebra", "Easy",
+                    "What is 5 * 6?", mOpt2, 2, "001");
 
             String[] mOpt3 = {"x", "2x", "x^2", "2"};
             Question mQ3 = new Question("10", "Calculus", "Medium", "What is the derivative of x^2?", mOpt3, 2, "002");
