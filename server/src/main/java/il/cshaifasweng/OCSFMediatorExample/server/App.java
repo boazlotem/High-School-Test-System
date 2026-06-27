@@ -46,7 +46,7 @@ public class App
             testStudent.addCourse(math);
             session.save(testStudent);
 
-            Student testStudent2 = new Student(987654321, "niv", "1234", "Student Test");
+            Student testStudent2 = new Student(207432592, "niv", "1234", "Niv Sofir");
             testStudent2.addCourse(cs);
             session.save(testStudent2);
 

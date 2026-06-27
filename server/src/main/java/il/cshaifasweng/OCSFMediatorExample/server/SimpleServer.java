@@ -421,6 +421,20 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "SUBMIT_SOLVED_EXAM":
+					{
+						SolvedExam solvedExam = (SolvedExam) message.getData();
+
+						boolean success = DataManager.saveSolvedExam(solvedExam);
+
+						if (success) {
+							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_SUCCESS"));
+						} else {
+							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
+						}
+
+						break;
+					}
 					case "PUBLISH_ALL_GRADES":
 					{
 						List<SolvedExam> list = (List<SolvedExam>) message.getData();

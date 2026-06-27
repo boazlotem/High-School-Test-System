@@ -111,15 +111,20 @@ public class StudentGUI {
                 StudentControl.getInstance().setSelectedActiveExam(activeExam);
 
                 examCodeStatusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
-                examCodeStatusLabel.setText(
-                        "Exam found: " +
-                                activeExam.getExam().getExamNum() +
-                                " | Duration: " +
-                                activeExam.getRealTime() +
-                                " minutes"
-                );
+                examCodeStatusLabel.setText("Exam found. Opening exam screen...");
 
-                System.out.println("Valid exam code. Next step: open take exam screen.");
+                try {
+                    if (EventBus.getDefault().isRegistered(this)) {
+                        EventBus.getDefault().unregister(this);
+                    }
+
+                    App.setRoot("takeExamScreen");
+
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+                    examCodeStatusLabel.setText("Failed to open exam screen.");
+                }
             }
 
             else if (command.equals("EXAM_CODE_NOT_FOUND")) {

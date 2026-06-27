@@ -654,4 +654,56 @@ public class DataManager {
 
             return false;
         }
+
+        public static boolean saveSolvedExam(SolvedExam solvedExam) {
+            Session session = null;
+            boolean success = false;
+
+            try {
+                session = getSessionFactory().openSession();
+                session.beginTransaction();
+
+                if (solvedExam == null || solvedExam.getExamInstance() == null) {
+                    session.getTransaction().rollback();
+                    return false;
+                }
+
+                Exam managedExam = session.get(
+                        Exam.class,
+                        solvedExam.getExamInstance().getExamNum()
+                );
+
+                if (managedExam == null) {
+                    session.getTransaction().rollback();
+                    return false;
+                }
+
+                SolvedExam managedSolvedExam = new SolvedExam(
+                        managedExam,
+                        solvedExam.getStudentID(),
+                        new ArrayList<>(solvedExam.getStudentAnswer()),
+                        solvedExam.getTime()
+                );
+
+                session.save(managedSolvedExam);
+                session.getTransaction().commit();
+
+                success = true;
+
+            } catch (Exception e) {
+                if (session != null && session.getTransaction() != null) {
+                    session.getTransaction().rollback();
+                }
+
+                System.err.println("Failed to save SolvedExam: " + e.getMessage());
+                e.printStackTrace();
+
+            } finally {
+                if (session != null) {
+                    session.close();
+                }
+            }
+
+            return success;
+        }
 }
