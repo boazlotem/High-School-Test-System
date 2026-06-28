@@ -2,6 +2,7 @@ package il.cshaifasweng.OCSFMediatorExample.entities;
 
 import javax.persistence.*;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 @Entity
 @Table(name = "Exams")
@@ -24,13 +25,15 @@ public class Exam implements Serializable
     private String rejectionReason;
     @Enumerated(EnumType.STRING)
     private ExamStatus examStatus;
+    private LocalDateTime createdAt;
+    private String courseName;
     public Exam()
     {
 
     }
 
     public Exam(String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
-            <Integer> points)
+            <Integer> points, String courseName)
     {
         this.courseID=courseID;
         this.subjectID=subjectID;
@@ -42,9 +45,11 @@ public class Exam implements Serializable
         this.points=points;
         this.examStatus=ExamStatus.PENDING;
         this.rejectionReason="";
+        this.createdAt=LocalDateTime.now();
+        this.courseName=courseName;
     }
     public Exam(String examID, String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
-            <Integer> points)
+            <Integer> points, String courseName)
     {
         this.examNum = subjectID + courseID + examID;
         this.examID=examID;
@@ -58,6 +63,8 @@ public class Exam implements Serializable
         this.points=points;
         this.examStatus=ExamStatus.PENDING;
         this.rejectionReason="";
+        this.createdAt=LocalDateTime.now();
+        this.courseName=courseName;
     }
 
     public int getExamTime() {
@@ -157,6 +164,22 @@ public class Exam implements Serializable
     public void setExamStatus(ExamStatus examStatus)
     {
         this.examStatus = examStatus;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public String getCourseName() {
+        return courseName;
+    }
+
+    public void setCourseName(String courseName) {
+        this.courseName = courseName;
     }
 
 }

@@ -179,7 +179,8 @@ public class TeacherControl
                 loggedInTeacher.getPersonalName(),
                 duration,
                 selectedQuestions,
-                assignedPoints
+                assignedPoints,
+                course.getCourseName()
         );
         SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
         requestExamBank(null, null);
@@ -226,38 +227,17 @@ public class TeacherControl
                 loggedInTeacher.getPersonalName(),
                 duration,
                 selectedQuestions,
-                assignedPoints
+                assignedPoints,
+                course.getCourseName()
         );
+
         SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_EXAM", newExam));
         requestExamBank(null, null);
     }
 
-    public void publishActiveExam(Exam exam, Map<String, String> startDatesMap,Map<String, String> endDatesMap, Map<String, String> startTimesMap, Map<String, String> endTimesMap, Map<String, String> examCodesMap) {
-        String startDate = startDatesMap.get(exam.getExamNum());
-        String endDate = endDatesMap.get(exam.getExamNum());
-        String startTime = startTimesMap.get(exam.getExamNum());
-        String endTime = endTimesMap.get(exam.getExamNum());
-        String code = examCodesMap.get(exam.getExamNum());
-
-        if (startDate == null || endDate == null || startTime == null || endTime == null || code == null || code.isEmpty()) {
-            Alert alert = new Alert(Alert.AlertType.WARNING, "Please fill all scheduling fields (Dates, Times, and Code) before publishing.");
-            alert.show();
-            return;
-        }
+    public void publishActiveExam(Exam exam, LocalDateTime fullStartDateTime, LocalDateTime fullEndDateTime, String code) {
 
         try {
-            String[] startParts = startTime.split(":");
-            String[] endParts = endTime.split(":");
-
-            LocalDateTime fullStartDateTime = LocalDateTime.of(
-                    LocalDate.parse(startDate),
-                    LocalTime.of(Integer.parseInt(startParts[0]), Integer.parseInt(startParts[1]))
-            );
-
-            LocalDateTime fullEndDateTime = LocalDateTime.of(
-                    LocalDate.parse(endDate),
-                    LocalTime.of(Integer.parseInt(endParts[0]), Integer.parseInt(endParts[1]))
-            );
             ActiveExam newActiveExam = new ActiveExam((String) exam.getExamNum(), exam, (int)exam.getExamTime(), fullStartDateTime, fullEndDateTime, code);
             SimpleClient.getClient().sendToServer(new Message("PUBLISH_ACTIVE_EXAM", newActiveExam));
 
@@ -266,20 +246,5 @@ public class TeacherControl
             Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while trying to publish the exam. Please check your time inputs.");
             alert.show();
         }
-    }
-    public CheckedExam checkExam(SolvedExam solvedExam)
-    {
-        int grade=0;
-        List<Question> examQuestions=solvedExam.getExamInstance().getQuestions();
-        List<Integer> examQuestionsPoints=solvedExam.getExamInstance().getPoints();
-        List<Integer> studentAnswer=solvedExam.getStudentAnswer();
-        for(int i=0; i<studentAnswer.size(); i++)
-        {
-            if(examQuestions.get(i).getCorrectAnswer()==studentAnswer.get(i))
-            {
-                grade+=examQuestionsPoints.get(i);
-            }
-        }
-        return new CheckedExam(solvedExam, "", grade);
     }
 }

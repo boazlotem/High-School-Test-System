@@ -59,18 +59,21 @@ public class ViewCheckedExamGUI {
                 questionBox.getChildren().add(qText);
 
                 for (int j = 0; j < q.getOptions().size(); j++) {
-                    int optionNum = j + 1;
-                    Label optionLabel = new Label(optionNum + ". " + q.getOptions().get(j));
-                    if (optionNum == correctAnswer) {
+                    Label optionLabel = new Label((j + 1) + ". " + q.getOptions().get(j));
+
+                    boolean isCorrectOption = (j == correctAnswer);
+                    boolean isStudentAnswer = (j == studentAnswer);
+
+                    if (isCorrectOption) {
                         optionLabel.setStyle("-fx-text-fill: green; -fx-font-weight: bold;");
                     }
 
-                    if (optionNum == studentAnswer) {
+                    if (isStudentAnswer) {
                         if (studentAnswer == correctAnswer) {
                             optionLabel.setText(optionLabel.getText() + " (Correct)");
                         } else {
                             optionLabel.setText(optionLabel.getText() + " (Student's Incorrect Answer)");
-                            optionLabel.setStyle("-fx-text-fill: red;");
+                            optionLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
                         }
                     }
 
@@ -87,6 +90,9 @@ public class ViewCheckedExamGUI {
     @FXML
     void handleApproveGrade(ActionEvent event) throws IOException
     {
+        currentExam.setGradeApproved(true);
+        currentExam.setPublished(false);
+
         TeacherControl.getInstance().saveCheckedExam(currentExam);
     }
 
@@ -120,6 +126,8 @@ public class ViewCheckedExamGUI {
             }
             currentExam.setGrade(newGrade);
             currentExam.setExamComments(changeReason);
+            currentExam.setGradeApproved(false);
+            currentExam.setPublished(false);
             TeacherControl.getInstance().saveCheckedExam(currentExam);
         }
         catch (Exception e)

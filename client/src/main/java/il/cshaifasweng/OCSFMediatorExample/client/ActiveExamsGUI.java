@@ -91,7 +91,7 @@ public class ActiveExamsGUI {
             });
         }
 
-        if(message.getCommand().equals("ACTIVE_EXAM_TIME_CHANGE_FAIL"))
+        else if(message.getCommand().equals("ACTIVE_EXAM_TIME_CHANGE_FAIL"))
         {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("change failed");
@@ -99,7 +99,17 @@ public class ActiveExamsGUI {
             alert.setContentText("failed to change exam time");
             alert.showAndWait();
         }
-        if (message.getCommand().equals("SERVER_ERROR")) {
+        else if(message.getCommand().equals("TIME_EXTENDED"))
+        {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.INFORMATION, "Exam time has been changed");
+                alert.setTitle("Time changed");
+                alert.setHeaderText(null);
+                alert.setContentText("Exam time has been changed");
+                alert.showAndWait();
+            });
+        }
+        else if (message.getCommand().equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while communicating with the server.");
                 alert.setTitle("Server Error");
@@ -117,7 +127,8 @@ public class ActiveExamsGUI {
         }
         int minutesToAdd = Integer.parseInt(minutesToAddField.getText());
         selected.setRealTime(minutesToAdd);
-        SimpleClient.getClient().sendToServer(new Message("UPDATE_ACTIVE_EXAM_TIME", selected));
+        Object [] extensionData={selected, minutesToAdd};
+        SimpleClient.getClient().sendToServer(new Message("UPDATE_ACTIVE_EXAM_TIME", extensionData));
     }
     private void returnToDashboard()
     {
