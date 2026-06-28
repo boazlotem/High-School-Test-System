@@ -54,7 +54,7 @@ public class ExamsRejectedGUI {
             new SimpleStringProperty(cellData.getValue().getCourseName() != null
                 ? cellData.getValue().getCourseName()
                 : cellData.getValue().getCourseID()));
-        subjectCol.setCellValueFactory(new PropertyValueFactory<>("subjectID"));
+        subjectCol.setCellValueFactory(new PropertyValueFactory<>("teacherName"));
         statusCol.setCellValueFactory(cellData -> new SimpleStringProperty("Rejected"));
         rejectionReasonCol.setCellValueFactory(cellData -> {
             String reason = cellData.getValue().getRejectionReason();

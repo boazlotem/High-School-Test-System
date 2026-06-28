@@ -132,6 +132,7 @@ public class SimpleServer extends AbstractServer
 						{
 							client.sendToClient(new Message("EXAM_SAVE_SUCCESS"));
 							newExamCreated(newExam.getSubjectID());
+							newExamCreatedForTeachers(newExam.getCourseID());
 						}
 						else
 						{
@@ -417,26 +418,7 @@ public class SimpleServer extends AbstractServer
 	}
 
 	private synchronized void ExamStatusChanged(String courseID) {
-		Thread[] connections = getClientConnections();
-		if (connections == null || courseID == null) return;
-		for (Thread t : connections) {
-			if (t instanceof ConnectionToClient) {
-				ConnectionToClient conn = (ConnectionToClient) t;
-				Object user = conn.getInfo("user");
-				if (user instanceof Teacher) {
-					Teacher teacher = (Teacher) user;
-					boolean teachesThisCourse = teacher.getCourseList() != null &&
-						teacher.getCourseList().stream().anyMatch(c -> courseID.equals(c.getId()));
-					if (teachesThisCourse) {
-						try {
-							conn.sendToClient(new Message("EXAM_STATUS_UPDATED", null));
-						} catch (IOException e) {
-							System.err.println("Error sending exam status update: " + e.getMessage());
-						}
-					}
-				}
-			}
-		}
+		notifyTeachersOfCourse(courseID, "EXAM_STATUS_UPDATED");
 	}
 
 	private synchronized void newExamCreated(String subjectID) {
@@ -453,6 +435,33 @@ public class SimpleServer extends AbstractServer
 							conn.sendToClient(new Message("NEW_EXAM_PENDING", null));
 						} catch (IOException e) {
 							System.err.println("Error sending new exam notification: " + e.getMessage());
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private synchronized void newExamCreatedForTeachers(String courseID) {
+		notifyTeachersOfCourse(courseID, "NEW_EXAM_IN_COURSE");
+	}
+
+	private synchronized void notifyTeachersOfCourse(String courseID, String command) {
+		Thread[] connections = getClientConnections();
+		if (courseID == null) return;
+		for (Thread t : connections) {
+			if (t instanceof ConnectionToClient) {
+				ConnectionToClient conn = (ConnectionToClient) t;
+				Object user = conn.getInfo("user");
+				if (user instanceof Teacher) {
+					Teacher teacher = (Teacher) user;
+					boolean teachesThisCourse = teacher.getCourseList() != null &&
+						teacher.getCourseList().stream().anyMatch(c -> courseID.equals(c.getId()));
+					if (teachesThisCourse) {
+						try {
+							conn.sendToClient(new Message(command, null));
+						} catch (IOException e) {
+							System.err.println("Error notifying teacher: " + e.getMessage());
 						}
 					}
 				}

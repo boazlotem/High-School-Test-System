@@ -51,7 +51,7 @@ public class ExamsApprovedGUI {
             new SimpleStringProperty(cellData.getValue().getCourseName() != null
                 ? cellData.getValue().getCourseName()
                 : cellData.getValue().getCourseID()));
-        subjectCol.setCellValueFactory(new PropertyValueFactory<>("subjectID"));
+        subjectCol.setCellValueFactory(new PropertyValueFactory<>("teacherName"));
         statusCol.setCellValueFactory(cellData -> new SimpleStringProperty("Approved"));
 
         CourseHeadControl.getInstance().requestApprovedExams();

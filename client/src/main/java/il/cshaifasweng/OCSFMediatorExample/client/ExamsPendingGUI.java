@@ -56,7 +56,7 @@ public class ExamsPendingGUI {
             new SimpleStringProperty(cellData.getValue().getCourseName() != null
                 ? cellData.getValue().getCourseName()
                 : cellData.getValue().getCourseID()));
-        subjectCol.setCellValueFactory(new PropertyValueFactory<>("subjectID"));
+        subjectCol.setCellValueFactory(new PropertyValueFactory<>("teacherName"));
         statusCol.setCellValueFactory(cellData -> new SimpleStringProperty("Waiting for approval"));
         submittedAtCol.setCellValueFactory(cellData -> {
             LocalDateTime dt = cellData.getValue().getCreatedAt();

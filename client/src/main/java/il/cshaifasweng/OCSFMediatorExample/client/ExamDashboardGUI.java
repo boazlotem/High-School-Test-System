@@ -172,8 +172,9 @@ public class ExamDashboardGUI {
     }
 
     @Subscribe
-    public void onExamStatusUpdated(Message message) {
-        if (message.getCommand().equals("EXAM_STATUS_UPDATED")) {
+    public void onExamListChanged(Message message) {
+        String cmd = message.getCommand();
+        if (cmd.equals("EXAM_STATUS_UPDATED") || cmd.equals("NEW_EXAM_IN_COURSE")) {
             Platform.runLater(() -> {
                 List<Course> selectedCourses = null;
                 if (courseFilterCombo.getValue() != null) {

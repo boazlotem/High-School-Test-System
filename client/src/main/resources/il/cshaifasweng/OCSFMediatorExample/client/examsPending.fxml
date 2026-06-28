@@ -24,7 +24,7 @@
                 <TableColumn fx:id="submittedAtCol" text="Submitted At" prefWidth="150" style="-fx-alignment: CENTER;" />
                 <TableColumn fx:id="examIdCol" text="Exam ID" prefWidth="150" style="-fx-alignment: CENTER;" />
                 <TableColumn fx:id="courseCol" text="Course" prefWidth="150" style="-fx-alignment: CENTER;" />
-                <TableColumn fx:id="subjectCol" text="Subject ID" prefWidth="150" style="-fx-alignment: CENTER;" />
+                <TableColumn fx:id="subjectCol" text="Teacher" prefWidth="150" style="-fx-alignment: CENTER;" />
                 <TableColumn fx:id="statusCol" text="Status" prefWidth="150" style="-fx-alignment: CENTER;" />
             </columns>
         </TableView>
