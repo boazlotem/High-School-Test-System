@@ -529,6 +529,19 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					case "UPDATE_ACTIVE_EXAM_TIME":
+					{
+						Object[] extensionData = (Object[]) message.getData();
+						ActiveExam activeExam = (ActiveExam) extensionData[0];
+
+						boolean success = DataManager.extendActiveExamTime(activeExam);
+
+						if (success)
+						{
+							this.sendToAllClients(new Message("TIME_EXTENDED", extensionData));
+						}
+						break;
+					}
 				}
 			}
 			catch (IOException e)
@@ -704,7 +717,7 @@ public class SimpleServer extends AbstractServer
 			if (exam.getPoints() != null) {
 				cleanPoints.addAll(exam.getPoints());
 			}
-			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints);
+			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints, exam.getCourseName());
 			cleanExam.setExamStatus(exam.getExamStatus());
 			cleanExam.setRejectionReason(exam.getRejectionReason());
 			cleanExam.setCreatedAt(exam.getCreatedAt());
@@ -816,18 +829,5 @@ public class SimpleServer extends AbstractServer
 		}
 	}
 
-	public void sendToAllClients(String message)
-	{
-		try
-		{
-			for (SubscribedClient subscribedClient : SubscribersList)
-			{
-				subscribedClient.getClient().sendToClient(message);
-			}
 
-		} catch (IOException e1)
-		{
-			e1.printStackTrace();
-		}
-	}
 }

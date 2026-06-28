@@ -26,7 +26,6 @@ public class Exam implements Serializable
     @Enumerated(EnumType.STRING)
     private ExamStatus examStatus;
     private LocalDateTime createdAt;
-    @Transient
     private String courseName;
     public Exam()
     {
@@ -34,7 +33,7 @@ public class Exam implements Serializable
     }
 
     public Exam(String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
-            <Integer> points)
+            <Integer> points, String courseName)
     {
         this.courseID=courseID;
         this.subjectID=subjectID;
@@ -47,9 +46,10 @@ public class Exam implements Serializable
         this.examStatus=ExamStatus.PENDING;
         this.rejectionReason="";
         this.createdAt=LocalDateTime.now();
+        this.courseName=courseName;
     }
     public Exam(String examID, String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
-            <Integer> points)
+            <Integer> points, String courseName)
     {
         this.examNum = subjectID + courseID + examID;
         this.examID=examID;
@@ -64,6 +64,7 @@ public class Exam implements Serializable
         this.examStatus=ExamStatus.PENDING;
         this.rejectionReason="";
         this.createdAt=LocalDateTime.now();
+        this.courseName=courseName;
     }
 
     public int getExamTime() {

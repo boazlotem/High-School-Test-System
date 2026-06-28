@@ -107,26 +107,6 @@ public class DataManager {
         return isSaved;
     }
 
-    public static boolean saveCheckedExam(CheckedExam checkedExam) {
-        boolean isSaved = false;
-        Session session = null;
-        try {
-            session = getSessionFactory().openSession();
-            session.beginTransaction();
-            session.merge(checkedExam);
-            session.getTransaction().commit();
-            isSaved = true;
-
-        } catch (Exception e) {
-            if (session != null && session.getTransaction() != null) {
-                session.getTransaction().rollback();
-            }
-        } finally {
-            if (session != null) session.close();
-        }
-        return isSaved;
-    }
-
     public static boolean saveNewQuestion(Question question)
     {
         boolean isSaved = false;
@@ -427,7 +407,7 @@ public class DataManager {
 
             return courseID;
         }
-        return isApproved;
+
     }
 
     public static String disapproveExam(String examNum, String reason, String requesterSubject) {
@@ -454,7 +434,7 @@ public class DataManager {
 
             return courseID;
         }
-        return isDisapproved;
+
     }
 
     public static List<Exam> getExamsByStatus(String subject, Exam.ExamStatus status) {
@@ -969,4 +949,25 @@ public class DataManager {
 
             return data;
         }
+        public static  boolean extendActiveExamTime(ActiveExam activeExam)
+        {
+            boolean isUpdated = false;
+            Session session = null;
+            try {
+                session = getSessionFactory().openSession();
+                session.beginTransaction();
+                session.update(activeExam);
+                session.getTransaction().commit();
+                isUpdated = true;
+
+            } catch (Exception e) {
+                if (session != null && session.getTransaction() != null) {
+                    session.getTransaction().rollback();
+                }
+            } finally {
+                if (session != null) session.close();
+            }
+            return isUpdated;
+        }
+
 }
