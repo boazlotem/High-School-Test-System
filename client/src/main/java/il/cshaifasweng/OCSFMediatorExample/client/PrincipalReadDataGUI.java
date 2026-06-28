@@ -3,9 +3,13 @@ package il.cshaifasweng.OCSFMediatorExample.client;
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -16,6 +20,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 
 public class PrincipalReadDataGUI
 {
@@ -28,6 +33,18 @@ public class PrincipalReadDataGUI
     @FXML private TableColumn<Question, String> questionTextCol;
     @FXML private TableColumn<Question, String> questionDifficultyCol;
 
+    @FXML private ComboBox<String> topicFilter;
+    @FXML private ComboBox<String> courseFilter;
+    @FXML private ComboBox<String> difficultyFilter;
+    @FXML private Button clearFiltersBtn;
+
+    @FXML private ComboBox<String> examCourseFilter;
+    @FXML private ComboBox<String> examTeacherFilter;
+    @FXML private Button clearExamFiltersBtn;
+
+    @FXML private Button viewQuestionBtn;
+    @FXML private Button viewExamBtn;
+
     @FXML private TableView<Exam> examsTable;
     @FXML private TableColumn<Exam, String> examNumCol;
     @FXML private TableColumn<Exam, String> examCourseCol;
@@ -37,6 +54,17 @@ public class PrincipalReadDataGUI
 
     // courseID -> courseName, populated once the course list arrives from the server.
     private final Map<String, String> courseNames = new HashMap<>();
+
+    // "Show everything" sentinel used as the first entry of every filter combo box.
+    private static final String ALL = "All";
+
+    // Master list of every question; the table is backed by a filtered view of this list.
+    private final ObservableList<Question> allQuestions = FXCollections.observableArrayList();
+    private FilteredList<Question> filteredQuestions;
+
+    // Master list of every exam; the table is backed by a filtered view of this list.
+    private final ObservableList<Exam> allExams = FXCollections.observableArrayList();
+    private FilteredList<Exam> filteredExams;
 
     // Sets up the read-only tables, wires their columns, registers on the EventBus, and requests the data from the server.
     @FXML
@@ -57,6 +85,14 @@ public class PrincipalReadDataGUI
         questionTextCol.setCellValueFactory(new PropertyValueFactory<>("questionText"));
         questionDifficultyCol.setCellValueFactory(new PropertyValueFactory<>("difficultyLevel"));
 
+        // Back the questions table with a filtered view; the three combo boxes drive the predicate.
+        filteredQuestions = new FilteredList<>(allQuestions, q -> true);
+        questionsTable.setItems(filteredQuestions);
+
+        topicFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyQuestionFilter());
+        courseFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyQuestionFilter());
+        difficultyFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyQuestionFilter());
+
         examNumCol.setCellValueFactory(new PropertyValueFactory<>("examNum"));
         examCourseCol.setCellValueFactory(cellData ->
                 new SimpleStringProperty(courseNameFor(cellData.getValue().getCourseID())));
@@ -69,6 +105,13 @@ public class PrincipalReadDataGUI
             if (status == Exam.ExamStatus.REJECTED) return new SimpleStringProperty("Rejected");
             return new SimpleStringProperty("");
         });
+
+        // Back the exams table with a filtered view; the two combo boxes drive the predicate.
+        filteredExams = new FilteredList<>(allExams, e -> true);
+        examsTable.setItems(filteredExams);
+
+        examCourseFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyExamFilter());
+        examTeacherFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyExamFilter());
 
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
@@ -84,6 +127,101 @@ public class PrincipalReadDataGUI
     private String courseNameFor(String courseId)
     {
         return courseNames.getOrDefault(courseId, courseId);
+    }
+
+    // Rebuilds the distinct values shown in the topic/course/difficulty combo boxes from the loaded questions,
+    // keeping the current selection if it is still valid.
+    private void populateQuestionFilters()
+    {
+        TreeSet<String> topics = new TreeSet<>();
+        TreeSet<String> courses = new TreeSet<>();
+        TreeSet<String> difficulties = new TreeSet<>();
+
+        for (Question q : allQuestions) {
+            if (q.getTopic() != null) topics.add(q.getTopic());
+            if (q.getCourseID() != null) courses.add(courseNameFor(q.getCourseID()));
+            if (q.getDifficultyLevel() != null) difficulties.add(q.getDifficultyLevel());
+        }
+
+        rebuildFilterOptions(topicFilter, topics);
+        rebuildFilterOptions(courseFilter, courses);
+        rebuildFilterOptions(difficultyFilter, difficulties);
+    }
+
+    // Replaces a combo box's options with "All" plus the given values, preserving the current selection when possible.
+    private void rebuildFilterOptions(ComboBox<String> combo, TreeSet<String> values)
+    {
+        String previous = combo.getValue();
+        ObservableList<String> options = FXCollections.observableArrayList();
+        options.add(ALL);
+        options.addAll(values);
+        combo.setItems(options);
+        combo.setValue(options.contains(previous) ? previous : ALL);
+    }
+
+    // Applies the three combo-box selections as a combined predicate on the questions table.
+    private void applyQuestionFilter()
+    {
+        if (filteredQuestions == null) return;
+
+        String topic = topicFilter.getValue();
+        String course = courseFilter.getValue();
+        String difficulty = difficultyFilter.getValue();
+
+        filteredQuestions.setPredicate(q -> {
+            if (topic != null && !ALL.equals(topic) && !topic.equals(q.getTopic())) return false;
+            if (course != null && !ALL.equals(course) && !course.equals(courseNameFor(q.getCourseID()))) return false;
+            if (difficulty != null && !ALL.equals(difficulty) && !difficulty.equals(q.getDifficultyLevel())) return false;
+            return true;
+        });
+    }
+
+    // Resets all three filters back to "All".
+    @FXML
+    void clearFilters(ActionEvent event)
+    {
+        topicFilter.setValue(ALL);
+        courseFilter.setValue(ALL);
+        difficultyFilter.setValue(ALL);
+    }
+
+    // Rebuilds the distinct values shown in the exam course/teacher combo boxes from the loaded exams,
+    // keeping the current selection if it is still valid.
+    private void populateExamFilters()
+    {
+        TreeSet<String> courses = new TreeSet<>();
+        TreeSet<String> teachers = new TreeSet<>();
+
+        for (Exam e : allExams) {
+            if (e.getCourseID() != null) courses.add(courseNameFor(e.getCourseID()));
+            if (e.getTeacherName() != null) teachers.add(e.getTeacherName());
+        }
+
+        rebuildFilterOptions(examCourseFilter, courses);
+        rebuildFilterOptions(examTeacherFilter, teachers);
+    }
+
+    // Applies the two combo-box selections as a combined predicate on the exams table.
+    private void applyExamFilter()
+    {
+        if (filteredExams == null) return;
+
+        String course = examCourseFilter.getValue();
+        String teacher = examTeacherFilter.getValue();
+
+        filteredExams.setPredicate(e -> {
+            if (course != null && !ALL.equals(course) && !course.equals(courseNameFor(e.getCourseID()))) return false;
+            if (teacher != null && !ALL.equals(teacher) && !teacher.equals(e.getTeacherName())) return false;
+            return true;
+        });
+    }
+
+    // Resets both exam filters back to "All".
+    @FXML
+    void clearExamFilters(ActionEvent event)
+    {
+        examCourseFilter.setValue(ALL);
+        examTeacherFilter.setValue(ALL);
     }
 
     // Handles server responses: fills the course-name map, populates the questions/exams tables, or shows a server error.
@@ -102,20 +240,23 @@ public class PrincipalReadDataGUI
                 // Refresh so already-loaded rows pick up the resolved course names.
                 questionsTable.refresh();
                 examsTable.refresh();
+                // Course names may have arrived after the data, so rebuild the filter options now.
+                populateQuestionFilters();
+                populateExamFilters();
             });
         }
         else if (command.equals("ALL_QUESTIONS_LIST")) {
             List<Question> questions = (List<Question>) message.getData();
             Platform.runLater(() -> {
-                questionsTable.getItems().clear();
-                questionsTable.getItems().addAll(questions);
+                allQuestions.setAll(questions);
+                populateQuestionFilters();
             });
         }
         else if (command.equals("ALL_EXAMS_LIST")) {
             List<Exam> exams = (List<Exam>) message.getData();
             Platform.runLater(() -> {
-                examsTable.getItems().clear();
-                examsTable.getItems().addAll(exams);
+                allExams.setAll(exams);
+                populateExamFilters();
             });
         }
         else if (command.equals("SERVER_ERROR")) {
@@ -127,6 +268,40 @@ public class PrincipalReadDataGUI
                 alert.showAndWait();
             });
         }
+    }
+
+    // Opens the read-only question view (with the correct answer marked) for the selected question.
+    @FXML
+    void viewQuestion(ActionEvent event) throws IOException
+    {
+        Question selected = questionsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        // Return here when the view screen's Back button is pressed.
+        ViewQuestionGUI.returnScreen = "principalReadDataScreen";
+        App.setRoot("viewQuestionScreen");
+        ViewQuestionGUI.getInstance().loadQuestion(selected);
+    }
+
+    // Opens the read-only exam view (with the correct answers marked) for the selected exam.
+    @FXML
+    void viewExam(ActionEvent event) throws IOException
+    {
+        Exam selected = examsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) return;
+
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        // Return here when the view screen's Back button is pressed.
+        ViewExamGUI.returnScreen = "principalReadDataScreen";
+        ViewExamGUI.setSelectedExam(selected);
+        // The principal isn't a teacher, so supply the course name from our own resolved map.
+        ViewExamGUI.setCourseName(courseNameFor(selected.getCourseID()));
+        App.setRoot("viewExam");
     }
 
     // Unregisters from the EventBus and navigates back to the principal main screen.

@@ -2,6 +2,7 @@ package il.cshaifasweng.OCSFMediatorExample.server;
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.AbstractServer;
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.ConnectionToClient;
+import il.cshaifasweng.OCSFMediatorExample.server.statistics.StatisticsManager;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -511,6 +512,26 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					case "GET_REPORT_FILTER_OPTIONS":
+					{
+						ReportFilterOptions options = DataManager.getReportFilterOptions();
+						if (options == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							client.sendToClient(new Message("REPORT_FILTER_OPTIONS", options));
+						}
+						break;
+					}
+					case "GENERATE_REPORT":
+					{
+						ReportRequest reportRequest = (ReportRequest) message.getData();
+						ReportResult reportResult = StatisticsManager.generate(reportRequest);
+						if (reportResult == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							client.sendToClient(new Message("REPORT_RESULT", reportResult));
 					case "GET_STUDENT_RESULTS":
 					{
 						int studentId = (int) message.getData();

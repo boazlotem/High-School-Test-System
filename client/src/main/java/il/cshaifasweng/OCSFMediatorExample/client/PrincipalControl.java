@@ -2,6 +2,7 @@ package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.Principal;
+import il.cshaifasweng.OCSFMediatorExample.entities.ReportRequest;
 
 import java.io.IOException;
 
@@ -46,6 +47,18 @@ public class PrincipalControl
     public void requestAllCourses()
     {
         sendRequest(new Message("GET_ALL_COURSES", null));
+    }
+
+    // Statistics Info: ask the server for the choices that populate the report filter dropdowns.
+    public void requestReportFilterOptions()
+    {
+        sendRequest(new Message("GET_REPORT_FILTER_OPTIONS", null));
+    }
+
+    // Statistics Info: ask the server to generate a statistical report from the given request.
+    public void requestReport(ReportRequest request)
+    {
+        sendRequest(new Message("GENERATE_REPORT", request));
     }
 
     private void sendRequest(Message message)

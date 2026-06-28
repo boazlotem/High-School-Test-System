@@ -453,7 +453,9 @@ public class ExamDashboardGUI {
         Exam exam = examsTable.getSelectionModel().getSelectedItem();
         if(exam == null) return;
         try {
+            ViewExamGUI.returnScreen = "examDashBoard";
             ViewExamGUI.setSelectedExam(exam);
+            ViewExamGUI.setCourseName(null);
             App.setRoot("viewExam");
         }
         catch (IOException e)

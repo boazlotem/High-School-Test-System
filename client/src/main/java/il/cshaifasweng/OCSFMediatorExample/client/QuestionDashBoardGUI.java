@@ -188,6 +188,7 @@ public class QuestionDashBoardGUI
         if (selectedQuestion == null) return;
 
         try {
+            ViewQuestionGUI.returnScreen = "questionDashBoard";
             App.setRoot("viewQuestionScreen");
             ViewQuestionGUI.getInstance().loadQuestion(selectedQuestion);
 

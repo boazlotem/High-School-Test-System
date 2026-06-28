@@ -9,7 +9,7 @@ import org.hibernate.service.ServiceRegistry;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -885,6 +885,157 @@ public class DataManager {
 
             return grade;
         }
+
+    // ---------------------------------------------------------------------------------------
+    // Statistics / report queries (used by the Principal "Statistics Info" reports).
+    // These return raw grade populations; the statistical math lives in StatisticsCalculator.
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * "Grades by teacher" report - grades grouped by exam, for every exam a given teacher gave.
+     * Each group covers all students' (published) grades on that exam. Ordered by examNum.
+     */
+    public static Map<String, List<Integer>> getExamGradesByTeacher(String teacherName)
+    {
+        Map<String, List<Integer>> gradesByExam = new LinkedHashMap<>();
+        try (Session session = getSessionFactory().openSession())
+        {
+            List<Object[]> rows = session.createQuery(
+                    "select ce.solvedExam.examInstance.examNum, ce.grade " +
+                            "from CheckedExam ce " +
+                            "where ce.solvedExam.examInstance.teacherName = :teacher " +
+                            "and ce.isPublished = true " +
+                            "order by ce.solvedExam.examInstance.examNum", Object[].class)
+                    .setParameter("teacher", teacherName)
+                    .getResultList();
+
+            for (Object[] row : rows) {
+                String examNum = (String) row[0];
+                Integer grade = (Integer) row[1];
+                gradesByExam.computeIfAbsent(examNum, k -> new ArrayList<>()).add(grade);
+            }
+        }
+        catch (Exception e) {
+            System.err.println("Error fetching exam grades by teacher: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
+        return gradesByExam;
+    }
+
+    /**
+     * "Grades by course" report - grades grouped by exam, for every exam in a given course
+     * (across all teachers). Each group covers all students' (published) grades. Ordered by examNum.
+     */
+    public static Map<String, List<Integer>> getExamGradesByCourse(String courseID)
+    {
+        Map<String, List<Integer>> gradesByExam = new LinkedHashMap<>();
+        try (Session session = getSessionFactory().openSession())
+        {
+            List<Object[]> rows = session.createQuery(
+                    "select ce.solvedExam.examInstance.examNum, ce.grade " +
+                            "from CheckedExam ce " +
+                            "where ce.solvedExam.examInstance.courseID = :course " +
+                            "and ce.isPublished = true " +
+                            "order by ce.solvedExam.examInstance.examNum", Object[].class)
+                    .setParameter("course", courseID)
+                    .getResultList();
+
+            for (Object[] row : rows) {
+                String examNum = (String) row[0];
+                Integer grade = (Integer) row[1];
+                gradesByExam.computeIfAbsent(examNum, k -> new ArrayList<>()).add(grade);
+            }
+        }
+        catch (Exception e) {
+            System.err.println("Error fetching exam grades by course: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
+        return gradesByExam;
+    }
+
+    /**
+     * "Grades by student" report - a single student's grade on each exam they sat (across all
+     * teachers/courses). Returns examNum -> list of (published) grades for that student, ordered by examNum.
+     */
+    public static Map<String, List<Integer>> getStudentGradesByExam(String studentID)
+    {
+        Map<String, List<Integer>> gradesByExam = new LinkedHashMap<>();
+        try (Session session = getSessionFactory().openSession())
+        {
+            List<Object[]> rows = session.createQuery(
+                    "select ce.solvedExam.examInstance.examNum, ce.grade " +
+                            "from CheckedExam ce " +
+                            "where ce.solvedExam.studentID = :student " +
+                            "and ce.isPublished = true " +
+                            "order by ce.solvedExam.examInstance.examNum", Object[].class)
+                    .setParameter("student", studentID)
+                    .getResultList();
+
+            for (Object[] row : rows) {
+                String examNum = (String) row[0];
+                Integer grade = (Integer) row[1];
+                gradesByExam.computeIfAbsent(examNum, k -> new ArrayList<>()).add(grade);
+            }
+        }
+        catch (Exception e) {
+            System.err.println("Error fetching student grades by exam: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
+        return gradesByExam;
+    }
+
+    /**
+     * Builds the choices for the report filter dropdowns from the exams/grades present in the DB.
+     * Each report is driven by a single independent filter, so this returns flat lists: every
+     * teacher with exams, every course with exams, and every student with a published grade.
+     */
+    public static ReportFilterOptions getReportFilterOptions()
+    {
+        ReportFilterOptions options = new ReportFilterOptions();
+        try (Session session = getSessionFactory().openSession())
+        {
+            // Distinct teachers that have exams.
+            List<String> teachers = session.createQuery(
+                    "select distinct e.teacherName from Exam e " +
+                            "where e.teacherName is not null order by e.teacherName", String.class)
+                    .getResultList();
+            options.setTeachers(new ArrayList<>(teachers));
+
+            // courseID -> display name, so we can attach readable course names.
+            Map<String, String> courseNames = new LinkedHashMap<>();
+            for (Course c : session.createQuery("FROM Course", Course.class).getResultList()) {
+                courseNames.put(c.getId(), c.getCourseName());
+            }
+
+            // Distinct courses that have exams (id + readable display name).
+            List<String> courseIds = session.createQuery(
+                    "select distinct e.courseID from Exam e " +
+                            "where e.courseID is not null order by e.courseID", String.class)
+                    .getResultList();
+            List<Course> courses = new ArrayList<>();
+            for (String courseId : courseIds) {
+                courses.add(new Course(courseId, courseNames.getOrDefault(courseId, courseId), null));
+            }
+            options.setCourses(courses);
+
+            // Distinct students that have a published grade on some exam.
+            List<String> students = session.createQuery(
+                    "select distinct ce.solvedExam.studentID from CheckedExam ce " +
+                            "where ce.isPublished = true and ce.solvedExam.studentID is not null " +
+                            "order by ce.solvedExam.studentID", String.class)
+                    .getResultList();
+            options.setStudents(new ArrayList<>(students));
+        }
+        catch (Exception e) {
+            System.err.println("Error fetching report filter options: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
+        return options;
+    }
         public static List<CheckedExam> getPublishedCheckedExamsForStudent(int studentId) {
             List<CheckedExam> data = null;
 

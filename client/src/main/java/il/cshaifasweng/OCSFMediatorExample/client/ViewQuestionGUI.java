@@ -38,6 +38,9 @@ public class ViewQuestionGUI {
 
     public static ViewQuestionGUI instance;
 
+    // Screen to return to when "Back" is pressed; callers set this before navigating here.
+    public static String returnScreen = "questionDashBoard";
+
     /**
      * Loads the selected question data into the read-only labels.
      * This method should be called right before switching the scene to this GUI.
@@ -78,7 +81,7 @@ public class ViewQuestionGUI {
     @FXML
     void backToMain(ActionEvent event) throws IOException {
         try {
-            App.setRoot("questionDashBoard");
+            App.setRoot(returnScreen);
         }
         catch (IOException e) {
             e.printStackTrace();
