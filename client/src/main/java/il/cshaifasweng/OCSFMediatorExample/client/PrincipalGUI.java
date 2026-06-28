@@ -40,10 +40,12 @@ public class PrincipalGUI
     }
 
     @FXML
-    void handleStatistics(ActionEvent event)
+    void handleStatistics(ActionEvent event) throws IOException
     {
-        // TODO: navigate to the "Statistics Info" screen once it exists.
-        showNotImplemented("Statistics Info");
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("principalStatisticsScreen");
     }
 
     @FXML

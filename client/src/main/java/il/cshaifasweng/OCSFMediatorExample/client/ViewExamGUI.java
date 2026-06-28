@@ -26,17 +26,29 @@ public class ViewExamGUI {
 
     private static Exam selectedExam;
 
+    // Course name supplied by the caller (e.g. the principal screen). When set, it overrides the
+    // teacher-based lookup, which doesn't apply to non-teacher users such as the principal.
+    private static String selectedCourseName;
+
+    // Screen to return to when "Back" is pressed; callers set this before navigating here.
+    public static String returnScreen = "examDashBoard";
+
     @FXML
     public void initialize() {
         if (selectedExam == null) return;
 
-        String courseName="";
-        String examCourseID=selectedExam.getCourseID();
-        Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
-        if (teacher != null && teacher.getCourseList() != null) {
-            for (Course c : teacher.getCourseList()) {
-                if (c.getId().equals(examCourseID)) {
-                    courseName = c.getCourseName();
+        String courseName;
+        if (selectedCourseName != null && !selectedCourseName.isEmpty()) {
+            courseName = selectedCourseName;
+        } else {
+            courseName = "";
+            String examCourseID = selectedExam.getCourseID();
+            Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+            if (teacher != null && teacher.getCourseList() != null) {
+                for (Course c : teacher.getCourseList()) {
+                    if (c.getId().equals(examCourseID)) {
+                        courseName = c.getCourseName();
+                    }
                 }
             }
         }
@@ -93,11 +105,18 @@ public class ViewExamGUI {
         selectedExam=exam;
     }
 
+    // Sets the course name to display; pass null to fall back to the logged-in teacher's course list.
+    public static void setCourseName(String courseName)
+    {
+        selectedCourseName = courseName;
+    }
+
     @FXML
     void handleBack(ActionEvent event) {
         try {
             selectedExam = null;
-            App.setRoot("examDashBoard");
+            selectedCourseName = null;
+            App.setRoot(returnScreen);
         } catch (IOException e) {
             e.printStackTrace();
         }
