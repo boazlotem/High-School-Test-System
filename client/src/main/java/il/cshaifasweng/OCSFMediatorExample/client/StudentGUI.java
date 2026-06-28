@@ -92,8 +92,8 @@ public class StudentGUI {
     }
 
     @FXML
-    void viewResults(ActionEvent event) {
-        System.out.println("My Results clicked - not implemented yet.");
+    void handleMyResults(ActionEvent event) throws IOException {
+        App.setRoot("studentResults");
     }
 
     @FXML
