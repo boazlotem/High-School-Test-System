@@ -31,10 +31,12 @@ public class PrincipalGUI
     }
 
     @FXML
-    void handleReadData(ActionEvent event)
+    void handleReadData(ActionEvent event) throws IOException
     {
-        // TODO: navigate to the "Read Data" screen once it exists.
-        showNotImplemented("Read Data");
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("principalReadDataScreen");
     }
 
     @FXML

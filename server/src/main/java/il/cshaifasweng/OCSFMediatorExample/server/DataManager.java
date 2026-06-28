@@ -7,6 +7,7 @@ import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.cfg.Configuration;
 import org.hibernate.service.ServiceRegistry;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -57,6 +58,9 @@ public class DataManager {
             configuration.addAnnotatedClass(Principal.class);
             configuration.addAnnotatedClass(CourseHead.class);
             configuration.addAnnotatedClass(Student.class);
+            configuration.addAnnotatedClass(Bot.class);
+            configuration.addAnnotatedClass(SolvedExam.class);
+            configuration.addAnnotatedClass(CheckedExam.class);
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())
@@ -83,7 +87,48 @@ public class DataManager {
         return foundUser;
     }
 
-    public static boolean saveNewQuestion(Question question) {
+    public static boolean saveActiveExam(ActiveExam activeExam) {
+        boolean isSaved = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.save(activeExam);
+            session.getTransaction().commit();
+            isSaved = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+        }
+        return isSaved;
+    }
+
+    public static boolean saveCheckedExam(CheckedExam checkedExam) {
+        boolean isSaved = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.merge(checkedExam);
+            session.getTransaction().commit();
+            isSaved = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+        }
+        return isSaved;
+    }
+
+    public static boolean saveNewQuestion(Question question)
+    {
         boolean isSaved = false;
         Session session = null;
         try {
@@ -104,9 +149,8 @@ public class DataManager {
             }
         } finally {
             if (session != null) session.close();
-
-            return isSaved;
         }
+        return isSaved;
     }
 
     public static boolean saveNewExam(Exam newExam) {
@@ -140,9 +184,78 @@ public class DataManager {
             }
         } finally {
             if (session != null) session.close();
-
-            return isSaved;
         }
+        return isSaved;
+    }
+    public static boolean updateExam(Exam exam)
+    {
+        boolean isUpdated = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.update(exam);
+            session.getTransaction().commit();
+            isUpdated = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+        } finally {
+            if (session != null) session.close();
+        }
+        return isUpdated;
+
+    }
+
+    public static boolean botExistsForCourse(String courseID) {
+        boolean exists = false;
+        try (Session session = getSessionFactory().openSession()) {
+            Long count = (Long) session.createQuery(
+                            "SELECT COUNT(b) FROM Bot b WHERE b.botCourse = :courseID")
+                    .setParameter("courseID", courseID)
+                    .uniqueResult();
+            exists = count != null && count > 0;
+        } catch (Exception e) {
+            System.err.println("Error checking bot existence: " + e.getMessage());
+        }
+        return exists;
+    }
+
+    public static Bot saveNewBot(Bot bot) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.save(bot);
+            session.getTransaction().commit();
+            return bot;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return null;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
+    public static List<Bot> getBots(List<Course> courseList) {
+        List<Bot> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            List<String> courseIds = new ArrayList<>();
+            for (Course c : courseList) {
+                if (c != null && c.getId() != null)
+                    courseIds.add(c.getId());
+            }
+            data = session.createQuery(
+                            "FROM Bot b WHERE b.botCourse IN (:courses)", Bot.class)
+                    .setParameter("courses", courseIds).getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching bots: " + e.getMessage());
+        }
+        return data;
     }
 
     public static boolean updateQuestion(Question question) {
@@ -161,10 +274,10 @@ public class DataManager {
             }
         } finally {
             if (session != null) session.close();
-
-            return isUpdated;
         }
+        return isUpdated;
     }
+
     public static List<String> getTopics(String courseID)
     {
         List<String> data=new ArrayList<>();
@@ -207,6 +320,45 @@ public class DataManager {
         }
         return data;
     }
+    // Fetch every question in the system (no course filter) - used by the Principal read-only view.
+    public static List<Question> getAllQuestions() {
+        List<Question> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery("FROM Question", Question.class).getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching all questions: " + e.getMessage());
+        }
+        return data;
+    }
+
+    // Fetch every exam in the system (no course/status filter) - used by the Principal read-only view.
+    public static List<Exam> getAllExams() {
+        List<Exam> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery("FROM Exam", Exam.class).getResultList();
+            if (data != null) {
+                for (Exam ex : data) {
+                    if (ex.getQuestions() != null) ex.getQuestions().size();
+                    if (ex.getPoints() != null) ex.getPoints().size();
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Error fetching all exams: " + e.getMessage());
+        }
+        return data;
+    }
+
+    // Fetch every course - used by the Principal read-only view to display course names.
+    public static List<Course> getAllCourses() {
+        List<Course> data = null;
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery("FROM Course", Course.class).getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching all courses: " + e.getMessage());
+        }
+        return data;
+    }
+
     public static List<Exam> getExams(List<Course> courseList, Exam.ExamStatus status) {
         List<Exam> data = null;
 
@@ -218,18 +370,26 @@ public class DataManager {
                     courseIds.add(c.getId());
             }
 
-            if (status != null) {
+            LocalDateTime now = java.time.LocalDateTime.now();
+            if(status != null)
+            {
                 data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus = :status", Exam.class)
+                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus = :status AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now)", Exam.class)
                         .setParameter("courses", courseIds)
                         .setParameter("status", status)
-                        .getResultList();
-            } else {
-                data = session.createQuery(
-                        "FROM Exam ex WHERE ex.courseID IN (:courses)", Exam.class)
-                        .setParameter("courses", courseIds)
+                        .setParameter("now", now)
                         .getResultList();
             }
+
+            else
+            {
+                data = session.createQuery(
+                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now)", Exam.class)
+                        .setParameter("courses", courseIds)
+                        .setParameter("now", now)
+                        .getResultList();
+            }
+
             if (data != null) {
                 for (Exam ex : data) {
                     if (ex.getQuestions() != null) ex.getQuestions().size();
@@ -239,7 +399,7 @@ public class DataManager {
         }
         catch (Exception e)
         {
-            System.err.println("Error fetching all questions: " + e.getMessage());
+            System.err.println("Error fetching exams: " + e.getMessage());
         }
         return data;
     }
@@ -261,11 +421,13 @@ public class DataManager {
             if (session != null && session.getTransaction() != null) {
                 session.getTransaction().rollback();
             }
-        } finally {
+        } finally
+        {
             if (session != null) session.close();
 
             return courseID;
         }
+        return isApproved;
     }
 
     public static String disapproveExam(String examNum, String reason, String requesterSubject) {
@@ -286,11 +448,13 @@ public class DataManager {
             if (session != null && session.getTransaction() != null) {
                 session.getTransaction().rollback();
             }
-        } finally {
+        } finally
+        {
             if (session != null) session.close();
 
             return courseID;
         }
+        return isDisapproved;
     }
 
     public static List<Exam> getExamsByStatus(String subject, Exam.ExamStatus status) {
@@ -336,8 +500,17 @@ public class DataManager {
                 if(c!=null && c.getId()!=null)
                     courseIds.add(c.getId());
             }
+            LocalDateTime now = LocalDateTime.now();
             data = session.createQuery(
-                    "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses)", ActiveExam.class).setParameter("courses", courseIds).getResultList();
+                    "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses) AND ae.startDateTime<=:now", ActiveExam.class).setParameter("courses", courseIds).setParameter("now", now).getResultList();
+            if (data != null)
+            {
+                for (ActiveExam activeExam : data)
+                {
+                    if (activeExam.getExam().getQuestions() != null) activeExam.getExam().getQuestions().size();
+                    if (activeExam.getExam().getPoints() != null) activeExam.getExam().getPoints().size();
+                }
+            }
         }
         catch (Exception e)
         {
@@ -346,4 +519,454 @@ public class DataManager {
         return data;
 
     }
+    public static List<SolvedExam> getSolvedExams(List<Course> courseList)
+    {
+        List<SolvedExam> data = null;
+
+        try (Session session = getSessionFactory().openSession())
+        {
+            List<String> courseIds = new ArrayList<>();
+
+            for (Course c : courseList) {
+                if(c != null && c.getId() != null) {
+                    courseIds.add(c.getId());
+                }
+            }
+
+            System.out.println("GET_SOLVED_EXAMS courseIds = " + courseIds);
+
+            data = session.createQuery(
+                    "FROM SolvedExam se " +
+                            "WHERE se.examInstance.courseID IN (:courses) " +
+                            "AND NOT EXISTS (" +
+                            "SELECT 1 FROM CheckedExam ce " +
+                            "WHERE ce.solvedExam = se AND ce.isPublished = true" +
+                            ")",
+                    SolvedExam.class)
+                    .setParameter("courses", courseIds)
+                    .getResultList();
+
+            System.out.println("GET_SOLVED_EXAMS found = " + data.size());
+
+            if (data != null)
+            {
+                for (SolvedExam solvedExam: data)
+                {
+                    if (solvedExam.getExamInstance().getQuestions() != null) {
+                        solvedExam.getExamInstance().getQuestions().size();
+                    }
+
+                    if (solvedExam.getExamInstance().getPoints() != null) {
+                        solvedExam.getExamInstance().getPoints().size();
+                    }
+
+                    if (solvedExam.getStudentAnswer() != null) {
+                        solvedExam.getStudentAnswer().size();
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            System.err.println("Error fetching solved exams: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return data;
+    }
+
+    public static CheckedExam findCheckedExamBySolvedExam(SolvedExam solvedExam) {
+        CheckedExam found = null;
+        Session session = null;
+
+        try {
+            session = getSessionFactory().openSession();
+
+            found = session.createQuery(
+                            "FROM CheckedExam c WHERE c.solvedExam.id = :solvedId", CheckedExam.class)
+                    .setParameter("solvedId", solvedExam.getId())
+                    .uniqueResult();
+
+            if (found != null) {
+                SolvedExam se = found.getSolvedExam();
+
+                if (se != null) {
+                    se.getId();
+                    se.getStudentID();
+                    se.getTime();
+
+                    if (se.getStudentAnswer() != null) {
+                        se.getStudentAnswer().size();
+                    }
+
+                    Exam exam = se.getExamInstance();
+
+                    if (exam != null) {
+                        exam.getExamNum();
+                        exam.getCourseID();
+                        exam.getSubjectID();
+
+                        if (exam.getQuestions() != null) {
+                            exam.getQuestions().size();
+
+                            for (Question q : exam.getQuestions()) {
+                                q.getQuestionText();
+
+                                if (q.getOptions() != null) {
+                                    q.getOptions().size();
+                                }
+                            }
+                        }
+
+                        if (exam.getPoints() != null) {
+                            exam.getPoints().size();
+                        }
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error finding CheckedExam: " + e.getMessage());
+            e.printStackTrace();
+
+        } finally {
+            if (session != null) {
+                session.close();
+            }
+        }
+
+        return found;
+    }
+
+    public static boolean saveOrUpdateCheckedExam(CheckedExam checkedExam, String cmd) {
+        Session session = null;
+        boolean success = false;
+
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+
+            CheckedExam found = session.createQuery(
+                            "FROM CheckedExam c WHERE c.solvedExam.id = :solvedId", CheckedExam.class)
+                    .setParameter("solvedId", checkedExam.getSolvedExam().getId())
+                    .uniqueResult();
+
+            if (found == null) {
+                SolvedExam managedSolved = session.get(SolvedExam.class, checkedExam.getSolvedExam().getId());
+
+                if (managedSolved == null) {
+                    session.getTransaction().rollback();
+                    return false;
+                }
+
+                checkedExam.setSolvedExam(managedSolved);
+
+                if ("PUBLISH".equals(cmd)) {
+                    checkedExam.setPublished(true);
+                }
+
+                session.save(checkedExam);
+            }
+            else {
+                found.setGrade(checkedExam.getGrade());
+                found.setExamComments(checkedExam.getExamComments());
+                found.setGradeApproved(checkedExam.isGradeApproved());
+
+                if ("PUBLISH".equals(cmd) || checkedExam.isPublished()) {
+                    found.setPublished(true);
+                } else {
+                    found.setPublished(false);
+                }
+
+                session.update(found);
+            }
+
+            session.getTransaction().commit();
+            success = true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+
+            System.err.println("Failed to save CheckedExam: " + e.getMessage());
+            e.printStackTrace();
+
+        } finally {
+            if (session != null) {
+                session.close();
+            }
+        }
+
+        return success;
+    }
+
+    public static boolean publishApprovedGrades(List<SolvedExam> solvedExams) {
+        Session session = null;
+
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+
+            int publishedCount = 0;
+
+            for (SolvedExam solvedExam : solvedExams) {
+                CheckedExam checkedExam = session.createQuery(
+                                "FROM CheckedExam c WHERE c.solvedExam.id = :solvedId",
+                                CheckedExam.class)
+                        .setParameter("solvedId", solvedExam.getId())
+                        .uniqueResult();
+
+                if (checkedExam != null &&
+                        checkedExam.isGradeApproved() &&
+                        !checkedExam.isPublished()) {
+
+                    checkedExam.setPublished(true);
+                    session.update(checkedExam);
+                    publishedCount++;
+                }
+            }
+
+            session.getTransaction().commit();
+
+            System.out.println("Published approved grades count: " + publishedCount);
+            return true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+
+            System.err.println("Failed to publish approved grades: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+
+        } finally {
+            if (session != null) {
+                session.close();
+            }
+        }
+    }
+
+        public static ActiveExam getActiveExamByActivationCode(String activationCode) {
+            ActiveExam activeExam = null;
+
+            try (Session session = getSessionFactory().openSession()) {
+                LocalDateTime now = LocalDateTime.now();
+
+                activeExam = session.createQuery(
+                                "FROM ActiveExam ae " +
+                                        "WHERE ae.activationCode = :activationCode " +
+                                        "AND ae.startDateTime <= :now " +
+                                        "AND ae.endDateTime >= :now",
+                                ActiveExam.class
+                        )
+                        .setParameter("activationCode", activationCode)
+                        .setParameter("now", now)
+                        .uniqueResult();
+
+                if (activeExam != null && activeExam.getExam() != null) {
+                    if (activeExam.getExam().getQuestions() != null) {
+                        activeExam.getExam().getQuestions().size();
+                    }
+
+                    if (activeExam.getExam().getPoints() != null) {
+                        activeExam.getExam().getPoints().size();
+                    }
+                }
+
+            } catch (Exception e) {
+                System.err.println("Error fetching active exam by activation code: " + e.getMessage());
+                e.printStackTrace();
+            }
+
+            return activeExam;
+        }    
+
+        public static boolean isStudentRegisteredToCourse(int studentId, String courseId) {
+            try (Session session = getSessionFactory().openSession()) {
+                Student student = session.get(Student.class, studentId);
+
+                if (student == null || student.getCourseList() == null) {
+                    return false;
+                }
+
+                for (Course course : student.getCourseList()) {
+                    if (course != null && course.getId().equals(courseId)) {
+                        return true;
+                    }
+                }
+
+            } catch (Exception e) {
+                System.err.println("Error checking student course registration: " + e.getMessage());
+                e.printStackTrace();
+            }
+
+            return false;
+        }
+
+        public static boolean saveSolvedExam(SolvedExam solvedExam) {
+            Session session = null;
+            boolean success = false;
+
+            try {
+                session = getSessionFactory().openSession();
+                session.beginTransaction();
+
+                if (solvedExam == null || solvedExam.getExamInstance() == null) {
+                    session.getTransaction().rollback();
+                    return false;
+                }
+
+                Exam managedExam = session.get(
+                        Exam.class,
+                        solvedExam.getExamInstance().getExamNum()
+                );
+
+                if (managedExam == null) {
+                    session.getTransaction().rollback();
+                    return false;
+                }
+
+                SolvedExam managedSolvedExam = new SolvedExam(
+                        managedExam,
+                        solvedExam.getStudentID(),
+                        new ArrayList<>(solvedExam.getStudentAnswer()),
+                        solvedExam.getTime()
+                );
+
+                int grade = calculateAutoGrade(managedExam, managedSolvedExam.getStudentAnswer());
+
+                managedSolvedExam.setChecked(true);
+
+                session.save(managedSolvedExam);
+
+                CheckedExam checkedExam = new CheckedExam(
+                        managedSolvedExam,
+                        "",
+                        grade
+                );
+
+                checkedExam.setPublished(false);
+                checkedExam.setGradeApproved(false);
+
+                session.save(checkedExam);
+
+                session.getTransaction().commit();
+
+                success = true;
+
+                System.out.println("SolvedExam saved and auto graded successfully. Grade: " + grade);
+
+            } catch (Exception e) {
+                if (session != null && session.getTransaction() != null) {
+                    session.getTransaction().rollback();
+                }
+
+                System.err.println("Failed to save and auto grade SolvedExam: " + e.getMessage());
+                e.printStackTrace();
+
+            } finally {
+                if (session != null) {
+                    session.close();
+                }
+            }
+
+            return success;
+        }
+
+        private static int calculateAutoGrade(Exam exam, List<Integer> studentAnswers) {
+            int grade = 0;
+
+            if (exam == null || exam.getQuestions() == null || exam.getPoints() == null || studentAnswers == null) {
+                return 0;
+            }
+
+            List<Question> questions = exam.getQuestions();
+            List<Integer> points = exam.getPoints();
+
+            int numberOfAnswersToCheck = Math.min(
+                    Math.min(questions.size(), points.size()),
+                    studentAnswers.size()
+            );
+
+            for (int i = 0; i < numberOfAnswersToCheck; i++) {
+                Question question = questions.get(i);
+                Integer studentAnswer = studentAnswers.get(i);
+
+                if (question == null || studentAnswer == null) {
+                    continue;
+                }
+
+                if (studentAnswer == question.getCorrectAnswer()) {
+                    grade += points.get(i);
+                }
+            }
+
+            return grade;
+        }
+        public static List<CheckedExam> getPublishedCheckedExamsForStudent(int studentId) {
+            List<CheckedExam> data = null;
+
+            try (Session session = getSessionFactory().openSession()) {
+
+                String studentIdAsString = String.valueOf(studentId);
+
+                data = session.createQuery(
+                                "FROM CheckedExam c " +
+                                        "WHERE c.isPublished = true " +
+                                        "AND c.solvedExam.studentID = :studentId",
+                                CheckedExam.class)
+                        .setParameter("studentId", studentIdAsString)
+                        .getResultList();
+
+                if (data != null) {
+                    for (CheckedExam checkedExam : data) {
+                        SolvedExam solvedExam = checkedExam.getSolvedExam();
+
+                        if (solvedExam != null) {
+                            solvedExam.getId();
+                            solvedExam.getStudentID();
+                            solvedExam.getTime();
+
+                            if (solvedExam.getStudentAnswer() != null) {
+                                solvedExam.getStudentAnswer().size();
+                            }
+
+                            Exam exam = solvedExam.getExamInstance();
+
+                            if (exam != null) {
+                                exam.getExamNum();
+                                exam.getCourseID();
+                                exam.getSubjectID();
+
+                                if (exam.getQuestions() != null) {
+                                    exam.getQuestions().size();
+
+                                    for (Question q : exam.getQuestions()) {
+                                        q.getQuestionText();
+
+                                        if (q.getOptions() != null) {
+                                            q.getOptions().size();
+                                        }
+                                    }
+                                }
+
+                                if (exam.getPoints() != null) {
+                                    exam.getPoints().size();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                System.out.println("Published checked exams for student " + studentId + ": " + (data == null ? 0 : data.size()));
+
+            } catch (Exception e) {
+                System.err.println("Error fetching published checked exams for student: " + e.getMessage());
+                e.printStackTrace();
+            }
+
+            return data;
+        }
 }

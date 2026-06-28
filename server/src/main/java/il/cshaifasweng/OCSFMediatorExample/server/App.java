@@ -1,11 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.server;
-import il.cshaifasweng.OCSFMediatorExample.entities.Course;
-import il.cshaifasweng.OCSFMediatorExample.entities.Exam;
-import il.cshaifasweng.OCSFMediatorExample.entities.Principal;
-import il.cshaifasweng.OCSFMediatorExample.entities.CourseHead;
-import il.cshaifasweng.OCSFMediatorExample.entities.Question;
-import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
-import il.cshaifasweng.OCSFMediatorExample.entities.Student;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import org.hibernate.Session;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -21,7 +15,7 @@ public class App
 
         try {
             // ==========================================
-            // 1. יצירת קורסים ומורה
+            // 1.  יצירת קורסים, מורה, סטודנט
             // ==========================================
             Course math = new Course("10", "Math", "12");
             Course cs = new Course("11", "Computer Science", "13");
@@ -51,17 +45,25 @@ public class App
             session.save(testTeacher);
             session.save(testTeacher2);
             session.save(principal);
+
             Student testStudent = new Student(987654321, "student", "1234", "Student Test");
+            testStudent.addCourse(math);
             session.save(testStudent);
+
+            Student testStudent2 = new Student(207432592, "niv", "1234", "Niv Sofir");
+            testStudent2.addCourse(cs);
+            session.save(testStudent2);
 
             // ==========================================
             // 2. שאלות - קורס מתמטיקה ("10")
             // ==========================================
             String[] mOpt1 = {"90 degrees", "180 degrees", "270 degrees", "360 degrees"};
-            Question mQ1 = new Question("10", "Geometry", "Easy", "What is the sum of the internal angles in a triangle?", mOpt1, 2, "000");
+            Question mQ1 = new Question("10", "Geometry", "Easy",
+                    "What is the sum of the internal angles in a triangle?", mOpt1, 1, "000");
 
             String[] mOpt2 = {"11", "25", "30", "35"};
-            Question mQ2 = new Question("10", "Algebra", "Easy", "What is 5 * 6?", mOpt2, 3, "001");
+            Question mQ2 = new Question("10", "Algebra", "Easy",
+                    "What is 5 * 6?", mOpt2, 2, "001");
 
             String[] mOpt3 = {"x", "2x", "x^2", "2"};
             Question mQ3 = new Question("10", "Calculus", "Medium", "What is the derivative of x^2?", mOpt3, 2, "002");
@@ -98,6 +100,18 @@ public class App
             mathExam1.setExamStatus(Exam.ExamStatus.APPROVED);
             session.save(mathExam1);
 
+            List<Integer> ans=new ArrayList<>();
+            ans.add(2);
+            ans.add(3);
+            SolvedExam solvedExam1=new SolvedExam(mathExam1, "123", ans, 45);
+            session.save(solvedExam1);
+            List<Integer> ans1=new ArrayList<>();
+            ans1.add(2);
+            ans1.add(1);
+            SolvedExam solvedExam2=new SolvedExam(mathExam1, "124", ans1, 55);
+            session.save(solvedExam2);
+
+
             List<Question> mathExam2Questions = new ArrayList<>(java.util.Arrays.asList(mQ3, mQ4));
             List<Integer> mathExam2Points = new ArrayList<>(java.util.Arrays.asList(40, 60));
             // מבחן 2: ממתין לאישור
@@ -125,6 +139,32 @@ public class App
             // מבחן 2: ממתין לאישור
             Exam csExam2 = new Exam("01", "11", "13", "Focus on complexity", "Pay attention to time", "testTeacher", 180, csExam2Questions, csExam2Points);
             session.save(csExam2);
+
+            // ==========================================
+            // 6. Active Exams - מבחנים פעילים עם קוד ביצוע
+            // ==========================================
+
+            // קוד תקין: הסטודנט רשום לקורס מתמטיקה
+            ActiveExam activeMathExam = new ActiveExam(
+                    "120010",
+                    mathExam1,
+                    mathExam1.getExamTime(),
+                    java.time.LocalDateTime.now().minusMinutes(10),
+                    java.time.LocalDateTime.now().plusHours(2),
+                    "M123"
+            );
+            session.save(activeMathExam);
+
+            // קוד קיים אבל הסטודנט לא רשום לקורס מדעי המחשב
+            ActiveExam activeCsExam = new ActiveExam(
+                    "130011",
+                    csExam1,
+                    csExam1.getExamTime(),
+                    java.time.LocalDateTime.now().minusMinutes(10),
+                    java.time.LocalDateTime.now().plusHours(2),
+                    "C123"
+            );
+            session.save(activeCsExam);
 
             session.getTransaction().commit();
 

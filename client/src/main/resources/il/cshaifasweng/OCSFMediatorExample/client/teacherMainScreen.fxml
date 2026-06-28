@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<BorderPane prefHeight="600.0" prefWidth="850.0" style="-fx-background-color: #f0f2f5; -fx-font-family: 'Arial';" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.teacherMainScreenGUI">
+
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="15.0" style="-fx-background-color: #2c3e50; -fx-padding: 15;">
+            <children>
+                <Label style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;" text="Exam System - Teacher Workspace" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="logoutBtn" onAction="#logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Logout" />
+            </children>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox alignment="CENTER" spacing="15.0">
+            <padding>
+                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+            </padding>
+            <children>
+                <Label text="Welcome, Teacher" textFill="#2c3e50">
+                    <font>
+                        <Font name="System Bold" size="26.0" />
+                    </font>
+                </Label>
+                <Label text="Select an option to get started." textFill="#555555">
+                    <font>
+                        <Font size="16.0" />
+                    </font>
+                </Label>
+                <VBox alignment="CENTER" maxWidth="300.0" spacing="15.0">
+                    <padding>
+                        <Insets top="20.0" />
+                    </padding>
+                    <children>
+                        <Button fx:id="questionBankBtn" maxWidth="Infinity" onAction="#handleQuestionBank" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Question Bank" />
+                        <Button fx:id="examDashBoardBtn" maxWidth="Infinity" onAction="#handleExamDashBoard" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Exam Dashboard" />
+                        <Button fx:id="createBotBtn" maxWidth="Infinity" onAction="#handleCreateBot" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Create Bot" />
+                        <Button fx:id="checkedExamsBtn" maxWidth="Infinity" onAction="#handleCheckedExams" prefHeight="50.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Checked Exams Dashboard" />
+                    </children>
+                </VBox>
+            </children>
+        </VBox>
+    </center>
+
+</BorderPane>

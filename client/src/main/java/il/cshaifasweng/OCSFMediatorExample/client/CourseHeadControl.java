@@ -5,7 +5,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 
 import java.io.IOException;
 
-public class CourseHeadControl {
+public class    CourseHeadControl {
 
     private static CourseHeadControl instance;
 

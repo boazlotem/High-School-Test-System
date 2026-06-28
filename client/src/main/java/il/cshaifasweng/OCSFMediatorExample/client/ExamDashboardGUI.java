@@ -3,7 +3,6 @@ import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -11,129 +10,295 @@ import javafx.scene.layout.HBox;
 import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
-
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ExamDashboardGUI {
+    @FXML private Button backBtn;
+    @FXML private Button viewSpecificBtn;
+    @FXML private Button clearFilterBtn;
+    @FXML private MenuButton newExamButton;
+    @FXML private ComboBox<Course> courseFilterCombo;
+    @FXML private ComboBox<Exam.ExamStatus> statusFilterCombo;
 
-    @FXML
-    private Button logoutBtn;
 
-    @FXML
-    private Button viewSpecificBtn;
+    @FXML private TableView<Exam> examsTable;
+    @FXML private TableColumn<Exam, String> examIdCol;
+    @FXML private TableColumn<Exam, String> courseCol;
+    @FXML private TableColumn<Exam, Integer> durationCol;
+    @FXML private TableColumn<Exam, String> statusCol;
+    @FXML private TableColumn<Exam, String> startDateCol;
+    @FXML private TableColumn<Exam, String> startTimeCol;
+    @FXML private TableColumn<Exam, String> endDateCol;
+    @FXML private TableColumn<Exam, String> endTimeCol;
+    @FXML private TableColumn<Exam, String> examCodeCol;
+    @FXML private TableColumn<Exam, Void> publishCol;
 
-    @FXML
-    private Button clearFilterBtn;
 
-    @FXML
-    private Button publishBtn;
-
-    @FXML
-    private ComboBox<Course> courseFilterCombo;
-
-    @FXML
-    private ComboBox<Exam.ExamStatus> statusFilterCombo;
-
-    @FXML
-    private TableView<Exam> examsTable;
-
-    @FXML
-    private TableColumn<Exam, String> examIdCol;
-
-    @FXML
-    private TableColumn<Exam, String> courseCol;
-
-    @FXML
-    private TableColumn<Exam, Integer> durationCol;
-
-    @FXML
-    private TableColumn<Exam, String> statusCol;
-
-    @FXML
-    private HBox approvedExamActions;
-
-    @FXML
-    private TextField startTimeField;
-
-    @FXML
-    private TextField endTimeField;
-
-    @FXML
-    private TextField examCodeField;
-
-    @FXML
-    private Button publishExamExecutionBtn;
-
-    @FXML
-    private MenuButton newExamButton;
+    private Map<String, String> startDatesMap = new HashMap<>();
+    private Map<String, String> endDatesMap = new HashMap<>();
+    private Map<String, String> startTimesMap = new HashMap<>();
+    private Map<String, String> endTimesMap = new HashMap<>();
+    private Map<String, String> examCodesMap = new HashMap<>();
 
     private static ExamDashboardGUI instance;
 
     @FXML
-    public void initialize()
-    {
-        instance=this;
+    public void initialize() {
+        instance = this;
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+
+        examsTable.setEditable(true);
+
         examIdCol.setCellValueFactory(new PropertyValueFactory<>("examID"));
+
         courseCol.setCellValueFactory(cellData -> {
             String examCourseID = cellData.getValue().getCourseID();
             Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
             if (teacher != null && teacher.getCourseList() != null) {
                 for (Course c : teacher.getCourseList()) {
-                    if (c.getId().equals(examCourseID)) {
-                        return new SimpleStringProperty(c.getCourseName());
-                    }
+                    if (c.getId().equals(examCourseID)) return new SimpleStringProperty(c.getCourseName());
                 }
             }
             return new SimpleStringProperty(examCourseID);
         });
+
         durationCol.setCellValueFactory(new PropertyValueFactory<>("examTime"));
-        statusCol.setCellValueFactory(cellData-> {
-            Exam.ExamStatus status=cellData.getValue().getExamStatus();
-            if(status== Exam.ExamStatus.APPROVED)
+
+        statusCol.setCellValueFactory(cellData -> {
+            Exam.ExamStatus status = cellData.getValue().getExamStatus();
+            if (status == Exam.ExamStatus.APPROVED)
                 return new SimpleStringProperty("Approved");
-            else if(status== Exam.ExamStatus.PENDING)
+            if (status == Exam.ExamStatus.PENDING)
                 return new SimpleStringProperty("Waiting for approval");
-            else
-                return new SimpleStringProperty("Rejected");
+            if( status== Exam.ExamStatus.PUBLISHED)
+                return new SimpleStringProperty("Published");
+            return new SimpleStringProperty("Rejected");
         });
+
+
+
+        setupDateColumns(startDateCol, startDatesMap);
+        setupDateColumns(endDateCol, endDatesMap);
+        setupTimeColumns();
+        setupPublishColumn();
+        setupExamCodeColumn();
+
+
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
-        } else
-        {
+        } else {
             TeacherControl.getInstance().requestExamBank(null, null);
         }
+
         statusFilterCombo.getItems().addAll(Exam.ExamStatus.PENDING, Exam.ExamStatus.APPROVED, Exam.ExamStatus.REJECTED);
         Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
-        if (loggedInTeacher != null)
+        if (loggedInTeacher != null) {
             setCourseFilterComboBox(loggedInTeacher);
-
+        }
     }
 
-    public static ExamDashboardGUI getInstance()
-    {
+    public static ExamDashboardGUI getInstance() {
         return instance;
     }
 
-    public void setCourseFilterComboBox(Teacher teacher)
-    {
-        List<Course> courseList=teacher.getCourseList();
-        courseFilterCombo.setConverter(new StringConverter<Course>() {
+
+
+    private void setupDateColumns(TableColumn<Exam, String> DateCol, Map<String, String> DatesMap) {
+        DateCol.setCellFactory(param -> new TableCell<Exam, String>() {
+            private final DatePicker datePicker = new DatePicker();
+            {
+                datePicker.setMaxWidth(Double.MAX_VALUE);
+                datePicker.setOnAction(event -> {
+                    Exam exam = getTableView().getItems().get(getIndex());
+                    if (datePicker.getValue() != null) DatesMap.put(exam.getExamNum(), datePicker.getValue().toString());
+                });
+            }
             @Override
-            public String toString(Course course) {
-                if(course==null)
-                    return "Select Course...";
-                return course.getCourseName();
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) { setGraphic(null); } else {
+                    Exam exam = getTableView().getItems().get(getIndex());
+                    setStyle("-fx-padding: 0;");
+                    String savedDate = DatesMap.get(exam.getExamNum());
+                    datePicker.setValue(savedDate != null ? LocalDate.parse(savedDate) : null);
+                    datePicker.setDisable(exam.getExamStatus() != Exam.ExamStatus.APPROVED || exam.getExamStatus() == Exam.ExamStatus.PUBLISHED);
+                    setGraphic(datePicker);
+                }
+            }
+        });
+    }
+
+    private void setupTimeColumns()
+    {
+        startTimeCol.setCellFactory(param -> createTimeCell(startTimesMap));
+        endTimeCol.setCellFactory(param -> createTimeCell(endTimesMap));
+    }
+
+    private void setupExamCodeColumn() {
+        examCodeCol.setCellFactory(param -> new TableCell<Exam, String>() {
+            private final TextField textField = new TextField();
+            {
+                textField.textProperty().addListener((obs, oldText, newText) -> {
+                    Exam exam = getTableView().getItems().get(getIndex());
+                    if (exam != null) examCodesMap.put(exam.getExamNum(), newText);
+                });
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || getTableView().getItems().get(getIndex()) == null) {
+                    setGraphic(null);
+                } else {
+                    Exam exam = getTableView().getItems().get(getIndex());
+                    setStyle("-fx-padding: 2;");
+                    textField.setText(examCodesMap.getOrDefault(exam.getExamNum(), ""));
+                    textField.setDisable(exam.getExamStatus() != Exam.ExamStatus.APPROVED || exam.getExamStatus() == Exam.ExamStatus.PUBLISHED);
+                    setGraphic(textField);
+                }
+            }
+        });
+    }
+
+    private TableCell<Exam, String> createTimeCell(Map<String, String> targetMap) {
+        return new TableCell<Exam, String>() {
+            private final ComboBox<String> hourCombo = new ComboBox<>();
+            private final ComboBox<String> minuteCombo = new ComboBox<>();
+            private final Label colonLabel = new Label(":");
+            private final HBox hbox = new HBox(3, hourCombo, colonLabel, minuteCombo);
+            private boolean isUpdating = false;
+
+            {
+                for (int i = 0; i < 24; i++) hourCombo.getItems().add(String.format("%02d", i));
+                for (int i = 0; i < 60; i++) minuteCombo.getItems().add(String.format("%02d", i));
+                hourCombo.setPrefWidth(55);
+                minuteCombo.setPrefWidth(55);
+                hbox.setAlignment(javafx.geometry.Pos.CENTER);
+
+                javafx.event.EventHandler<ActionEvent> updateTimeEvent = event -> {
+                    if (isUpdating) return;
+
+                    int index = getIndex();
+                    if (index < 0 || index >= getTableView().getItems().size()) return;
+
+                    Exam exam = getTableView().getItems().get(index);
+                    if (exam == null) return;
+
+                    String h = hourCombo.getValue();
+                    String m = minuteCombo.getValue();
+
+                    if (h != null && m == null) {
+                        m = "00";
+                        isUpdating = true;
+                        minuteCombo.setValue(m);
+                        isUpdating = false;
+                    }
+
+                    if (h != null && m != null) {
+                        targetMap.put(exam.getExamNum(), h + ":" + m);
+                    } else {
+                        targetMap.remove(exam.getExamNum());
+                    }
+                };
+
+                hourCombo.setOnAction(updateTimeEvent);
+                minuteCombo.setOnAction(updateTimeEvent);
             }
 
             @Override
-            public Course fromString(String s) {
-                return null;
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+
+                isUpdating = true;
+
+                if (empty || getTableView().getItems().get(getIndex()) == null) {
+                    setGraphic(null);
+                } else {
+                    Exam exam = getTableView().getItems().get(getIndex());
+                    setStyle("-fx-padding: 2;");
+
+                    String savedTime = targetMap.get(exam.getExamNum());
+                    if (savedTime != null && savedTime.contains(":")) {
+                        String[] parts = savedTime.split(":");
+                        hourCombo.setValue(parts[0]);
+                        minuteCombo.setValue(parts[1]);
+                    } else {
+                        hourCombo.setValue(null);
+                        minuteCombo.setValue(null);
+                    }
+
+                    hbox.setDisable(exam.getExamStatus() != Exam.ExamStatus.APPROVED || exam.getExamStatus() == Exam.ExamStatus.PUBLISHED);
+                    setGraphic(hbox);
+                }
+
+                isUpdating = false;
             }
+        };
+    }
+
+    private void setupPublishColumn() {
+        publishCol.setCellFactory(param -> new TableCell<Exam, Void>() {
+            private final Button btn = new Button("Publish");
+            {
+                btn.setMaxWidth(Double.MAX_VALUE);
+                btn.setMaxHeight(Double.MAX_VALUE);
+
+
+                btn.setOnAction(event -> {
+                    Exam exam = getTableView().getItems().get(getIndex());
+                    String code = examCodesMap.get(exam.getExamNum());
+                    if(code.length()!=4)
+                        return;
+                    exam.setExamStatus(Exam.ExamStatus.PUBLISHED);
+                    getTableView().refresh();
+                    TeacherControl.getInstance().publishActiveExam(exam, startDatesMap, endDatesMap, startTimesMap, endTimesMap, examCodesMap);
+                });
+            }
+
+            @Override
+            protected void updateItem(Void item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty) {
+                    setGraphic(null);
+                } else {
+                    Exam currentExam = getTableView().getItems().get(getIndex());
+                    setStyle("-fx-padding: 0;");
+
+                    if (currentExam.getExamStatus() == Exam.ExamStatus.PUBLISHED) {
+                        btn.setDisable(true);
+                        btn.setStyle("-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 0;");
+                        btn.setText("Published");
+                    }
+
+                    else if (currentExam.getExamStatus() != Exam.ExamStatus.APPROVED) {
+                        btn.setDisable(true);
+                        btn.setStyle("-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 0;");
+                    } else {
+                        btn.setDisable(false);
+                        btn.setStyle("-fx-background-color: #2980b9; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 0;");
+                    }
+                    setGraphic(btn);
+                }
+            }
+        });
+    }
+
+    public void setCourseFilterComboBox(Teacher teacher) {
+        List<Course> courseList = teacher.getCourseList();
+        courseFilterCombo.setConverter(new StringConverter<Course>() {
+            @Override
+            public String toString(Course course) {
+                if(course == null) return "Select Course...";
+                return course.getCourseName();
+            }
+            @Override
+            public Course fromString(String s) { return null; }
         });
         courseFilterCombo.getItems().clear();
         courseFilterCombo.getItems().addAll(courseList);
@@ -141,28 +306,14 @@ public class ExamDashboardGUI {
 
     @FXML
     void handleFilterChange(ActionEvent event) {
-        if (courseFilterCombo.getValue() == null && statusFilterCombo.getValue()==null)
-        {
-            return;
-        }
+        if (courseFilterCombo.getValue() == null && statusFilterCombo.getValue() == null) return;
+
         List<Course> selectedCourses = new ArrayList<>();
-        if(courseFilterCombo.getValue()!=null)
-        {
-            selectedCourses.add(courseFilterCombo.getValue());
-        }
-        Exam.ExamStatus status=statusFilterCombo.getValue();
+        if(courseFilterCombo.getValue() != null) selectedCourses.add(courseFilterCombo.getValue());
+
+        Exam.ExamStatus status = statusFilterCombo.getValue();
         TeacherControl.getInstance().requestExamBank(selectedCourses, status);
     }
-    @FXML
-    public void setOnMouseClicked(EventHandler onMouseClicked)
-    {
-        Exam selectedExam=examsTable.getSelectionModel().getSelectedItem();
-        if(selectedExam.getExamStatus()== Exam.ExamStatus.APPROVED)
-        {
-            approvedExamActions.setVisible(true);
-        }
-    }
-
 
     @FXML
     void clearFilters(ActionEvent event) {
@@ -191,66 +342,82 @@ public class ExamDashboardGUI {
     public void onExamBankReceived(Message message) {
         String command = message.getCommand();
 
-        if (message.getCommand().equals("EXAM_LIST")) {
+        if (command.equals("EXAM_LIST")) {
             List<Exam> exams = (List<Exam>) message.getData();
             Platform.runLater(() -> {
                 examsTable.getItems().clear();
                 examsTable.getItems().addAll(exams);
             });
-        }
-
-        else if (command.equals("SERVER_ERROR")) {
+        } else if (command.equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
-                javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+                Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while communicating with the server.");
                 alert.setTitle("Server Error");
-                alert.setHeaderText("Server Error");
-                alert.setContentText("An error occurred while communicating with the server.");
                 alert.showAndWait();
             });
         }
     }
 
+    @Subscribe
+    public void onPublishedActiveExamReceived(Message message)
+    {
+        Exam data = (Exam) message.getData();
+        if (message.getCommand().equals("PUBLISH_SUCCESS"))
+        {
+            Platform.runLater(()->{
+                TeacherControl.getInstance().requestExamBank(null, null);
+            });
+
+        }
+        else if (message.getCommand().equals("UPDATE_EXAM_ERROR") || message.getCommand().equals("PUBLISH_FAILED"))
+        {
+            data.setExamStatus(Exam.ExamStatus.APPROVED);
+            Platform.runLater(() -> {
+                examsTable.refresh();
+                Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while communicating with the server.");
+                alert.setTitle("Server Error");
+                alert.showAndWait();
+            });
+
+        }
+    }
 
     @FXML
-    void logout(ActionEvent event) throws IOException {
-        Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
-        if (currentTeacher != null) {
-            // call the logout method in UserControl to update the database
-            UserControl.getInstance().logout(currentTeacher.getUserID());
-            TeacherControl.getInstance().setLoggedInTeacher(null);
-        }
-
+    void back(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
-        App.setRoot("login");
+        App.setRoot("teacherMainScreen");
     }
 
-    @FXML
-    void handleManualCreate(ActionEvent event) {
-        try {
+    @FXML void handleManualCreate(ActionEvent event)
+    {
+        try
+        {
             App.setRoot("createManualExam");
-        } catch (IOException e) {
+        }
+        catch (IOException e)
+        {
             e.printStackTrace();
         }
     }
 
-    @FXML
-    void handleAutoCreate(ActionEvent event) {
-        try {
+    @FXML void handleAutoCreate(ActionEvent event)
+    {
+        try
+        {
             App.setRoot("createAutoExam");
-        } catch (IOException e) {
+        }
+        catch (IOException e)
+        {
             e.printStackTrace();
         }
-
     }
 
     @FXML
     void handleViewExam(ActionEvent event)
     {
-        Exam exam=examsTable.getSelectionModel().getSelectedItem();
-        if(exam==null)
-            return;
+        Exam exam = examsTable.getSelectionModel().getSelectedItem();
+        if(exam == null) return;
         try {
             ViewExamGUI.setSelectedExam(exam);
             App.setRoot("viewExam");
@@ -261,10 +428,9 @@ public class ExamDashboardGUI {
         }
     }
 
-
     @FXML
-    void handlePublishExamExecution(ActionEvent event)
-    {
+    void handleViewActiveExams(ActionEvent event) throws IOException {
+        App.setRoot("activeExams");
 
     }
 }

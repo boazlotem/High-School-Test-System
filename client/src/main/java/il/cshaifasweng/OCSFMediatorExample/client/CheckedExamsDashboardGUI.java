@@ -1,0 +1,220 @@
+package il.cshaifasweng.OCSFMediatorExample.client;
+import il.cshaifasweng.OCSFMediatorExample.entities.*;
+import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.util.StringConverter;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+
+public class CheckedExamsDashboardGUI {
+
+    @FXML
+    private TableView<SolvedExam> solvedExamsTable;
+    @FXML
+    private TableColumn<SolvedExam, String> examNumCol;
+    @FXML
+    private TableColumn<SolvedExam, String> courseCol;
+    @FXML
+    private TableColumn<SolvedExam, String> timeCol;
+    @FXML
+    private ComboBox<Course> courseSelectCombo;
+    @FXML
+    private Button publishAllBtn;
+    @FXML
+    private Button viewExamBtn;
+    @FXML
+    private Button backBtn;
+
+
+        @FXML
+    public void initialize() {
+        System.out.println("CheckedExamsDashboardGUI initialized");
+
+        if (!EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().register(this);
+            System.out.println("CheckedExamsDashboardGUI registered to EventBus");
+        }
+
+        examNumCol.setCellValueFactory(cellData -> {
+            if (cellData.getValue() == null || cellData.getValue().getExamInstance() == null) {
+                return new SimpleStringProperty("N/A");
+            }
+
+            return new SimpleStringProperty(cellData.getValue().getExamInstance().getExamNum());
+        });
+
+        timeCol.setCellValueFactory(cellData -> {
+            if (cellData.getValue() == null) {
+                return new SimpleStringProperty("N/A");
+            }
+
+            return new SimpleStringProperty(String.valueOf(cellData.getValue().getTime()));
+        });
+
+        courseCol.setCellValueFactory(cellData -> {
+            if (cellData.getValue() == null || cellData.getValue().getExamInstance() == null) {
+                return new SimpleStringProperty("N/A");
+            }
+
+            String examCourseID = cellData.getValue().getExamInstance().getCourseID();
+
+            Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+
+            if (teacher != null && teacher.getCourseList() != null) {
+                for (Course c : teacher.getCourseList()) {
+                    if (c.getId().equals(examCourseID)) {
+                        return new SimpleStringProperty(c.getCourseName());
+                    }
+                }
+            }
+
+            return new SimpleStringProperty(examCourseID);
+        });
+
+        Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
+
+        if (teacher == null || teacher.getCourseList() == null) {
+            System.err.println("Logged in teacher or course list is null");
+            return;
+        }
+
+        List<Course> courses = teacher.getCourseList();
+        setupCourseComboBox(courses);
+
+        TeacherControl.getInstance().requestSolvedExamBank(null);
+    }
+
+    private void setupCourseComboBox(List<Course> courses) {
+        courseSelectCombo.setConverter(new StringConverter<Course>() {
+            @Override
+            public String toString(Course course) {
+                return course == null ? "Select course..." : course.getCourseName();
+            }
+
+            @Override
+            public Course fromString(String string) {
+                return null;
+            }
+        });
+        courseSelectCombo.getItems().addAll(courses);
+    }
+
+    @FXML
+    void handleCourseSelection(ActionEvent event) {
+        if (courseSelectCombo.getValue() == null)
+            return;
+
+        List<Course> selectedCourses = new ArrayList<>();
+        if (courseSelectCombo.getValue() != null)
+            selectedCourses.add(courseSelectCombo.getValue());
+
+        TeacherControl.getInstance().requestSolvedExamBank(selectedCourses);
+    }
+
+    @Subscribe
+    public void onSolvedExamReceived(Message message) {
+        System.out.println("CheckedExamsDashboardGUI received command: " + message.getCommand());
+
+        if (message.getCommand().equals("SOLVED_EXAM_LIST")) {
+            List<SolvedExam> solvedExams = (List<SolvedExam>) message.getData();
+
+            System.out.println("Solved exams received in client: " + solvedExams.size());
+
+            Platform.runLater(() -> {
+                solvedExamsTable.getItems().clear();
+                solvedExamsTable.getItems().addAll(solvedExams);
+                solvedExamsTable.refresh();
+
+                System.out.println("Table items after update: " + solvedExamsTable.getItems().size());
+            });
+        }
+
+        else if (message.getCommand().equals("FOUND_CHECKED_EXAM")) {
+            CheckedExam checkedExam = (CheckedExam) message.getData();
+
+            Platform.runLater(() -> {
+                try {
+                    ViewCheckedExamGUI.setSelectedExam(checkedExam);
+
+                    if (EventBus.getDefault().isRegistered(this)) {
+                        EventBus.getDefault().unregister(this);
+                    }
+
+                    App.setRoot("viewCheckedExam");
+
+                } catch (IOException e) {
+                    e.printStackTrace();
+
+                    Alert alert = new Alert(Alert.AlertType.ERROR, "Failed to open checked exam screen.");
+                    alert.setTitle("Navigation Error");
+                    alert.showAndWait();
+                }
+            });
+        }
+
+        else if (message.getCommand().equals("SERVER_ERROR")) {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while communicating with the server.");
+                alert.setTitle("Server Error");
+                alert.showAndWait();
+            });
+        }
+    }
+
+    @FXML
+    void handleViewExam(ActionEvent event) throws IOException {
+        SolvedExam selected = solvedExamsTable.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            Alert alert = new Alert(Alert.AlertType.WARNING, "Please select an exam first.");
+            alert.setTitle("No Exam Selected");
+            alert.showAndWait();
+            return;
+        }
+
+        SimpleClient.getClient().sendToServer(new Message("FIND_CHECKED_EXAM", selected));
+    }
+    private void returnToDashboard()
+    {
+        try {
+            EventBus.getDefault().unregister(this);
+            App.setRoot("teacherMainScreen");
+        }
+        catch (IOException e)
+        {
+            System.err.println("Failed to load teacher dashboard: " + e.getMessage());
+        }
+    }
+
+    @FXML
+    void handleBack(ActionEvent event) throws IOException
+    {
+        returnToDashboard();
+    }
+
+
+    @FXML void clearFilters(ActionEvent event)
+    {
+        courseSelectCombo.setValue(null);
+        TeacherControl.getInstance().requestSolvedExamBank(null);
+    }
+
+    @FXML
+    void handlePublishAllGrades(ActionEvent event) {
+        List<SolvedExam> solvedExams = new ArrayList<>(solvedExamsTable.getItems());
+        try {
+            SimpleClient.getClient().sendToServer(new Message("PUBLISH_ALL_GRADES", solvedExams));
+            TeacherControl.getInstance().requestSolvedExamBank(null);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}

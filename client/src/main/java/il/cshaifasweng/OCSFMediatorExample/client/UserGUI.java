@@ -74,7 +74,7 @@ public class UserGUI {
                         UserControl.getInstance().setLoggedInUser(loggedInUser);
                         TeacherControl.getInstance().setLoggedInTeacher((Teacher) loggedInUser);
                         // also called to initialize functions in TeacherGUI
-                        App.setRoot("examDashBoard");
+                        App.setRoot("teacherMainScreen");
                         EventBus.getDefault().unregister(this);
                     }
                     else if (loggedInUser instanceof Student)
@@ -88,6 +88,7 @@ public class UserGUI {
                     else if (loggedInUser instanceof Principal)
                     {
                         UserControl.getInstance().setLoggedInUser(loggedInUser);
+                        PrincipalControl.getInstance().setLoggedInPrincipal((Principal) loggedInUser);
                         App.setRoot("principalMainScreen");
                         EventBus.getDefault().unregister(this);
                     }

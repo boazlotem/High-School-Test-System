@@ -1,10 +1,16 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 
+import il.cshaifasweng.OCSFMediatorExample.entities.ActiveExam;
+import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.Student;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
 
 import java.io.IOException;
 
@@ -15,6 +21,12 @@ public class StudentGUI {
 
     @FXML
     private Label studentInfoLabel;
+
+    @FXML
+    private TextField examCodeField;
+
+    @FXML
+    private Label examCodeStatusLabel;
 
     @FXML
     private Button enterExamBtn;
@@ -30,6 +42,10 @@ public class StudentGUI {
 
     @FXML
     public void initialize() {
+        if (!EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().register(this);
+        }
+
         Student student = StudentControl.getInstance().getLoggedInStudent();
 
         if (student != null) {
@@ -39,6 +55,8 @@ public class StudentGUI {
             welcomeLabel.setText("Exam System - Student Workspace");
             studentInfoLabel.setText("Welcome, Student");
         }
+
+        examCodeStatusLabel.setText("");
     }
 
     @FXML
@@ -50,21 +68,79 @@ public class StudentGUI {
             StudentControl.getInstance().setLoggedInStudent(null);
         }
 
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+
         App.setRoot("login");
     }
 
     @FXML
     void enterExamCode(ActionEvent event) {
-        System.out.println("Enter Exam Code clicked - not implemented yet.");
+        String activationCode = examCodeField.getText();
+
+        if (activationCode == null || activationCode.trim().isEmpty()) {
+            examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+            examCodeStatusLabel.setText("Please enter an exam code.");
+            return;
+        }
+
+        examCodeStatusLabel.setStyle("-fx-text-fill: #2c3e50; -fx-font-weight: bold;");
+        examCodeStatusLabel.setText("Checking exam code...");
+
+        StudentControl.getInstance().checkExamCode(activationCode.trim());
     }
 
     @FXML
-    void viewResults(ActionEvent event) {
-        System.out.println("My Results clicked - not implemented yet.");
+    void handleMyResults(ActionEvent event) throws IOException {
+        App.setRoot("studentResults");
     }
 
     @FXML
     void openLearningBot(ActionEvent event) {
         System.out.println("Learning Bot clicked - not implemented yet.");
+    }
+
+    @Subscribe
+    public void onStudentServerMessage(Message message) {
+        Platform.runLater(() -> {
+            String command = message.getCommand();
+
+            if (command.equals("EXAM_CODE_VALID")) {
+                ActiveExam activeExam = (ActiveExam) message.getData();
+                StudentControl.getInstance().setSelectedActiveExam(activeExam);
+
+                examCodeStatusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
+                examCodeStatusLabel.setText("Exam found. Opening exam screen...");
+
+                try {
+                    if (EventBus.getDefault().isRegistered(this)) {
+                        EventBus.getDefault().unregister(this);
+                    }
+
+                    App.setRoot("takeExamScreen");
+
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+                    examCodeStatusLabel.setText("Failed to open exam screen.");
+                }
+            }
+
+            else if (command.equals("EXAM_CODE_NOT_FOUND")) {
+                examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+                examCodeStatusLabel.setText("Invalid exam code or exam is not active.");
+            }
+
+            else if (command.equals("STUDENT_NOT_REGISTERED_TO_COURSE")) {
+                examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+                examCodeStatusLabel.setText("You are not registered to the course of this exam.");
+            }
+
+            else if (command.equals("SERVER_ERROR")) {
+                examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+                examCodeStatusLabel.setText("Server error. Please try again.");
+            }
+        });
     }
 }

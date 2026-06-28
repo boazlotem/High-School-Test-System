@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="20.0" style="-fx-background-color: #f0f2f5;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.PrincipalReadDataGUI">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
+
+    <BorderPane style="-fx-background-color: #2c3e50; -fx-padding: 10 15 10 15; -fx-background-radius: 5;">
+        <left>
+            <Label text="Read Data - Read Only" textFill="WHITE">
+                <font>
+                    <Font name="System Bold" size="20.0" />
+                </font>
+            </Label>
+        </left>
+        <right>
+            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #a83232; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+        </right>
+    </BorderPane>
+
+    <TabPane VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE" style="-fx-background-color: white;">
+        <tabs>
+            <Tab text="Questions">
+                <TableView fx:id="questionsTable">
+                    <columns>
+                        <TableColumn fx:id="questionIdCol" prefWidth="90.0" text="ID" />
+                        <TableColumn fx:id="questionCourseCol" prefWidth="150.0" text="Course" />
+                        <TableColumn fx:id="questionTopicCol" prefWidth="140.0" text="Topic" />
+                        <TableColumn fx:id="questionTextCol" prefWidth="260.0" text="Question" />
+                        <TableColumn fx:id="questionDifficultyCol" prefWidth="100.0" text="Difficulty" />
+                    </columns>
+                </TableView>
+            </Tab>
+            <Tab text="Exams">
+                <TableView fx:id="examsTable">
+                    <columns>
+                        <TableColumn fx:id="examNumCol" prefWidth="120.0" text="Exam Num" />
+                        <TableColumn fx:id="examCourseCol" prefWidth="150.0" text="Course" />
+                        <TableColumn fx:id="examTeacherCol" prefWidth="160.0" text="Teacher" />
+                        <TableColumn fx:id="examDurationCol" prefWidth="100.0" text="Duration" />
+                        <TableColumn fx:id="examStatusCol" prefWidth="150.0" text="Status" />
+                    </columns>
+                </TableView>
+            </Tab>
+            <Tab text="Results">
+                <StackPane>
+                    <Label text="Results are not available yet." textFill="#888888">
+                        <font>
+                            <Font size="16.0" />
+                        </font>
+                    </Label>
+                </StackPane>
+            </Tab>
+        </tabs>
+    </TabPane>
+</VBox>
