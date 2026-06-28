@@ -91,4 +91,20 @@ public class StudentControl {
             System.err.println("Error sending solved exam: " + e.getMessage());
         }
     }
+    
+    public void requestStudentResults() {
+    try {
+        if (loggedInStudent == null) {
+            System.err.println("No logged in student found.");
+            return;
+        }
+
+        SimpleClient.getClient().sendToServer(
+                new Message("GET_STUDENT_RESULTS", loggedInStudent.getUserID())
+        );
+
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+}
 }

@@ -79,7 +79,7 @@
                                 text="" />
 
                         <Button fx:id="resultsBtn"
-                                onAction="#viewResults"
+                                onAction="#handleMyResults"
                                 maxWidth="Infinity"
                                 style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 12 20 12 20;"
                                 text="My Results" />

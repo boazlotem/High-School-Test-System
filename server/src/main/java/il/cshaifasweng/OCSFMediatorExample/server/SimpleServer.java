@@ -508,6 +508,24 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					case "GET_STUDENT_RESULTS":
+					{
+						int studentId = (int) message.getData();
+
+						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForStudent(studentId);
+
+						if (checkedExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+						} else {
+							ArrayList<CheckedExam> cleanCheckedExams = getCleanCheckedExamList(checkedExams);
+
+							System.out.println("Sending STUDENT_RESULTS_LIST to client. Size = " + cleanCheckedExams.size());
+
+							client.sendToClient(new Message("STUDENT_RESULTS_LIST", cleanCheckedExams));
+						}
+
+						break;
+					}
 				}
 			}
 			catch (IOException e)
@@ -651,7 +669,25 @@ public class SimpleServer extends AbstractServer
 
 			return cleanCheckedExam;
 		}
+	
+	private ArrayList<CheckedExam> getCleanCheckedExamList(List<CheckedExam> checkedExams) {
+		ArrayList<CheckedExam> cleanCheckedExams = new ArrayList<>();
 
+		if (checkedExams == null) {
+			return cleanCheckedExams;
+		}
+
+		for (CheckedExam checkedExam : checkedExams) {
+			CheckedExam cleanCheckedExam = getCleanCheckedExam(checkedExam);
+
+			if (cleanCheckedExam != null) {
+				cleanCheckedExams.add(cleanCheckedExam);
+			}
+		}
+
+		return cleanCheckedExams;
+	}	
+		
 	private ArrayList<Exam> getCleanExamsList(List<Exam> exams) {
 		ArrayList<Exam> cleanExams=new ArrayList<>();
 		for(Exam exam: exams)

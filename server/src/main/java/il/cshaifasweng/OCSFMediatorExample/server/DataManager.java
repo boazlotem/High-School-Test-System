@@ -735,7 +735,7 @@ public class DataManager {
         }
     }
 
-            public static ActiveExam getActiveExamByActivationCode(String activationCode) {
+        public static ActiveExam getActiveExamByActivationCode(String activationCode) {
             ActiveExam activeExam = null;
 
             try (Session session = getSessionFactory().openSession()) {
@@ -768,7 +768,7 @@ public class DataManager {
             }
 
             return activeExam;
-        }
+        }    
 
         public static boolean isStudentRegisteredToCourse(int studentId, String courseId) {
             try (Session session = getSessionFactory().openSession()) {
@@ -891,5 +891,69 @@ public class DataManager {
             }
 
             return grade;
+        }
+        public static List<CheckedExam> getPublishedCheckedExamsForStudent(int studentId) {
+            List<CheckedExam> data = null;
+
+            try (Session session = getSessionFactory().openSession()) {
+
+                String studentIdAsString = String.valueOf(studentId);
+
+                data = session.createQuery(
+                                "FROM CheckedExam c " +
+                                        "WHERE c.isPublished = true " +
+                                        "AND c.solvedExam.studentID = :studentId",
+                                CheckedExam.class)
+                        .setParameter("studentId", studentIdAsString)
+                        .getResultList();
+
+                if (data != null) {
+                    for (CheckedExam checkedExam : data) {
+                        SolvedExam solvedExam = checkedExam.getSolvedExam();
+
+                        if (solvedExam != null) {
+                            solvedExam.getId();
+                            solvedExam.getStudentID();
+                            solvedExam.getTime();
+
+                            if (solvedExam.getStudentAnswer() != null) {
+                                solvedExam.getStudentAnswer().size();
+                            }
+
+                            Exam exam = solvedExam.getExamInstance();
+
+                            if (exam != null) {
+                                exam.getExamNum();
+                                exam.getCourseID();
+                                exam.getSubjectID();
+
+                                if (exam.getQuestions() != null) {
+                                    exam.getQuestions().size();
+
+                                    for (Question q : exam.getQuestions()) {
+                                        q.getQuestionText();
+
+                                        if (q.getOptions() != null) {
+                                            q.getOptions().size();
+                                        }
+                                    }
+                                }
+
+                                if (exam.getPoints() != null) {
+                                    exam.getPoints().size();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                System.out.println("Published checked exams for student " + studentId + ": " + (data == null ? 0 : data.size()));
+
+            } catch (Exception e) {
+                System.err.println("Error fetching published checked exams for student: " + e.getMessage());
+                e.printStackTrace();
+            }
+
+            return data;
         }
 }
