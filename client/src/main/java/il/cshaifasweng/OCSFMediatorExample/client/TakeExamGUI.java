@@ -46,6 +46,8 @@ public class TakeExamGUI {
     private ActiveExam activeExam;
     private final List<ToggleGroup> answerGroups = new ArrayList<>();
     private long startTimeMillis;
+    private long remainingSeconds;
+    private long totalSeconds;
     private Timeline timerTimeline;
     private boolean submitted = false;
 
@@ -73,11 +75,20 @@ public class TakeExamGUI {
         Exam exam = activeExam.getExam();
 
         examTitleLabel.setText("Exam " + exam.getExamNum());
-        examInfoLabel.setText(
-                "Course: " + exam.getCourseID()
-                        + " | Subject: " + exam.getSubjectID()
-                        + " | Duration: " + activeExam.getRealTime() + " minutes"
-        );
+        if(activeExam.getRealTime()!=exam.getExamTime())
+        {
+            examInfoLabel.setText(
+                    "Course: " + activeExam.getExam().getCourseName()
+                            + " | Subject: " + activeExam.getExam().getSubjectID()
+                            + " | Duration: " + activeExam.getExam().getExamTime() + "(+"+(activeExam.getRealTime()-activeExam.getExam().getExamTime())+") minutes");
+        }
+        else {
+            examInfoLabel.setText(
+                    "Course: " + activeExam.getExam().getCourseName()
+                            + " | Subject: " + exam.getSubjectID()
+                            + " | Duration: " + activeExam.getExam().getExamTime() + " minutes"
+            );
+        }
 
         statusLabel.setText("");
         startTimeMillis = System.currentTimeMillis();
@@ -147,11 +158,11 @@ public class TakeExamGUI {
     }
 
     private void startTimer(int durationMinutes) {
-        final long totalSeconds = durationMinutes * 60L;
+        totalSeconds = durationMinutes * 60L;
 
         timerTimeline = new Timeline(new KeyFrame(Duration.seconds(1), event -> {
             long elapsedSeconds = (System.currentTimeMillis() - startTimeMillis) / 1000;
-            long remainingSeconds = totalSeconds - elapsedSeconds;
+            remainingSeconds = totalSeconds - elapsedSeconds;
 
             if (remainingSeconds <= 0) {
                 timerLabel.setText("Time left: 00:00");
@@ -264,6 +275,27 @@ public class TakeExamGUI {
 
                 statusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
                 statusLabel.setText("Server error. Please try again.");
+            }
+
+            else if(message.getCommand().equals("TIME_EXTENDED"))
+            {
+                Object[] extensionData = (Object[]) message.getData();
+                ActiveExam ae = (ActiveExam) extensionData[0];
+                int minutesToAdd = (int) extensionData[1];
+                if (this.activeExam != null && this.activeExam.getExamNumber().equals(ae.getExamNumber()))
+                {
+                    this.totalSeconds += (minutesToAdd * 60L);
+                    this.activeExam.setRealTime(minutesToAdd);
+                    examInfoLabel.setText(
+                            "Course: " + activeExam.getExam().getCourseName()
+                                    + " | Subject: " + activeExam.getExam().getSubjectID()
+                                    + " | Duration: " + activeExam.getExam().getExamTime() + "(+"+(activeExam.getRealTime()-activeExam.getExam().getExamTime())+") minutes");
+                    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+                    alert.setTitle("Exam Time Extended");
+                    alert.setHeaderText(null);
+                    alert.setContentText("The teacher has added " + minutesToAdd + " minutes to your exam!");
+                    alert.show();
+                }
             }
         });
     }

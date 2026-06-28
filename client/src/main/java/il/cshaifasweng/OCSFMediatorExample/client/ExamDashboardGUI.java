@@ -12,6 +12,8 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -252,12 +254,44 @@ public class ExamDashboardGUI {
 
                 btn.setOnAction(event -> {
                     Exam exam = getTableView().getItems().get(getIndex());
+                    String startDate = startDatesMap.get(exam.getExamNum());
+                    String endDate = endDatesMap.get(exam.getExamNum());
+                    String startTime = startTimesMap.get(exam.getExamNum());
+                    String endTime = endTimesMap.get(exam.getExamNum());
                     String code = examCodesMap.get(exam.getExamNum());
-                    if(code.length()!=4)
+
+                    if (startDate == null || endDate == null || startTime == null || endTime == null || code == null || code.isEmpty()) {
+                        Alert alert = new Alert(Alert.AlertType.WARNING, "Please fill all scheduling fields (Dates, Times, and Code) before publishing.");
+                        alert.show();
                         return;
+                    }
+                    if(code.length()!=4)
+                    {
+                        Alert alert = new Alert(Alert.AlertType.WARNING, "Exam code length must equal to 4!");
+                        alert.show();
+                        return;
+                    }
+                    String[] startParts = startTime.split(":");
+                    String[] endParts = endTime.split(":");
+
+                    LocalDateTime fullStartDateTime = LocalDateTime.of(
+                            LocalDate.parse(startDate),
+                            LocalTime.of(Integer.parseInt(startParts[0]), Integer.parseInt(startParts[1]))
+                    );
+
+                    LocalDateTime fullEndDateTime = LocalDateTime.of(
+                            LocalDate.parse(endDate),
+                            LocalTime.of(Integer.parseInt(endParts[0]), Integer.parseInt(endParts[1]))
+                    );
+                    if(fullStartDateTime.isAfter(fullEndDateTime))
+                    {
+                        Alert alert = new Alert(Alert.AlertType.WARNING, "Start time and date must be before end time and date!");
+                        alert.show();
+                        return;
+                    }
                     exam.setExamStatus(Exam.ExamStatus.PUBLISHED);
                     getTableView().refresh();
-                    TeacherControl.getInstance().publishActiveExam(exam, startDatesMap, endDatesMap, startTimesMap, endTimesMap, examCodesMap);
+                    TeacherControl.getInstance().publishActiveExam(exam, fullStartDateTime, fullEndDateTime, code);
                 });
             }
 
