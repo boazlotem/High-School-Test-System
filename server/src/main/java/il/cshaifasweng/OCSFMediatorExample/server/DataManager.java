@@ -628,31 +628,49 @@ public class DataManager {
     public static boolean saveOrUpdateCheckedExam(CheckedExam checkedExam, String cmd) {
         Session session = null;
         boolean success = false;
-        CheckedExam found=null;
+
         try {
             session = getSessionFactory().openSession();
             session.beginTransaction();
-            found = session.createQuery(
+
+            CheckedExam found = session.createQuery(
                             "FROM CheckedExam c WHERE c.solvedExam.id = :solvedId", CheckedExam.class)
                     .setParameter("solvedId", checkedExam.getSolvedExam().getId())
                     .uniqueResult();
-            if(found==null)
-            {
+
+            if (found == null) {
                 SolvedExam managedSolved = session.get(SolvedExam.class, checkedExam.getSolvedExam().getId());
+
+                if (managedSolved == null) {
+                    session.getTransaction().rollback();
+                    return false;
+                }
+
                 checkedExam.setSolvedExam(managedSolved);
+
+                if ("PUBLISH".equals(cmd)) {
+                    checkedExam.setPublished(true);
+                }
+
                 session.save(checkedExam);
             }
             else {
                 found.setGrade(checkedExam.getGrade());
                 found.setExamComments(checkedExam.getExamComments());
-                if(cmd.equals("PUBLISH"))
-                {
+                found.setGradeApproved(checkedExam.isGradeApproved());
+
+                if ("PUBLISH".equals(cmd) || checkedExam.isPublished()) {
                     found.setPublished(true);
+                } else {
+                    found.setPublished(false);
                 }
+
                 session.update(found);
             }
+
             session.getTransaction().commit();
             success = true;
+
         } catch (Exception e) {
             if (session != null && session.getTransaction() != null) {
                 session.getTransaction().rollback();
@@ -660,12 +678,61 @@ public class DataManager {
 
             System.err.println("Failed to save CheckedExam: " + e.getMessage());
             e.printStackTrace();
+
         } finally {
             if (session != null) {
                 session.close();
             }
         }
+
         return success;
+    }
+
+    public static boolean publishApprovedGrades(List<SolvedExam> solvedExams) {
+        Session session = null;
+
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+
+            int publishedCount = 0;
+
+            for (SolvedExam solvedExam : solvedExams) {
+                CheckedExam checkedExam = session.createQuery(
+                                "FROM CheckedExam c WHERE c.solvedExam.id = :solvedId",
+                                CheckedExam.class)
+                        .setParameter("solvedId", solvedExam.getId())
+                        .uniqueResult();
+
+                if (checkedExam != null &&
+                        checkedExam.isGradeApproved() &&
+                        !checkedExam.isPublished()) {
+
+                    checkedExam.setPublished(true);
+                    session.update(checkedExam);
+                    publishedCount++;
+                }
+            }
+
+            session.getTransaction().commit();
+
+            System.out.println("Published approved grades count: " + publishedCount);
+            return true;
+
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+
+            System.err.println("Failed to publish approved grades: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+
+        } finally {
+            if (session != null) {
+                session.close();
+            }
+        }
     }
 
             public static ActiveExam getActiveExamByActivationCode(String activationCode) {
@@ -768,6 +835,7 @@ public class DataManager {
                 );
 
                 checkedExam.setPublished(false);
+                checkedExam.setGradeApproved(false);
 
                 session.save(checkedExam);
 

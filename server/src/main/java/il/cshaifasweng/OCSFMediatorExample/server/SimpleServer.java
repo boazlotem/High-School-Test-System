@@ -439,29 +439,15 @@ public class SimpleServer extends AbstractServer
 					case "PUBLISH_ALL_GRADES":
 					{
 						List<SolvedExam> list = (List<SolvedExam>) message.getData();
-						boolean allSaved = true;
 
-						for (SolvedExam solved : list) {
-							int grade = 0;
-							List<Question> questions = solved.getExamInstance().getQuestions();
-							List<Integer> points = solved.getExamInstance().getPoints();
-							List<Integer> answers = solved.getStudentAnswer();
-							for(int i = 0; i < answers.size(); i++) {
-								if(questions.get(i).getCorrectAnswer() == answers.get(i)) {
-									grade += points.get(i);
-								}
-							}
-							CheckedExam checked = new CheckedExam(solved, "", grade);
-							checked.setPublished(true);
-							if (!DataManager.saveOrUpdateCheckedExam(checked, "PUBLISH")) {
-								allSaved = false;
-							}
+						boolean success = DataManager.publishApprovedGrades(list);
+
+						if (success) {
+							client.sendToClient(new Message("PUBLISH_ALL_SUCCESS"));
+						} else {
+							client.sendToClient(new Message("PUBLISH_ALL_FAILED"));
 						}
 
-						if (allSaved)
-							client.sendToClient(new Message("PUBLISH_ALL_SUCCESS"));
-						else
-							client.sendToClient(new Message("PUBLISH_ALL_FAILED"));
 						break;
 					}
 					case "CHECK_EXAM_CODE":
@@ -659,6 +645,8 @@ public class SimpleServer extends AbstractServer
 					checkedExam.getGrade()
 			);
 
+			cleanCheckedExam.setId(checkedExam.getId());
+			cleanCheckedExam.setGradeApproved(checkedExam.isGradeApproved());
 			cleanCheckedExam.setPublished(checkedExam.isPublished());
 
 			return cleanCheckedExam;

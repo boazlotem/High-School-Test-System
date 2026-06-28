@@ -16,6 +16,7 @@ public class CheckedExam implements Serializable
     @JoinColumn(name = "solvedExam_id")
     private SolvedExam solvedExam;
     private boolean isPublished;
+    private boolean isGradeApproved;
 
     public CheckedExam()
     {
@@ -27,6 +28,15 @@ public class CheckedExam implements Serializable
         this.examComments=examComments;
         this.grade=grade;
         this.isPublished=false;
+        this.isGradeApproved = false;
+    }
+
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+    this.id = id;
     }
 
     public int getGrade() {
@@ -59,5 +69,13 @@ public class CheckedExam implements Serializable
 
     public void setPublished(boolean published) {
         isPublished = published;
+    }
+
+    public boolean isGradeApproved() {
+    return isGradeApproved;
+    }
+
+    public void setGradeApproved(boolean gradeApproved) {
+        isGradeApproved = gradeApproved;
     }
 }
