@@ -532,6 +532,9 @@ public class SimpleServer extends AbstractServer
 						}
 						else {
 							client.sendToClient(new Message("REPORT_RESULT", reportResult));
+						}
+						break;
+					}
 					case "GET_STUDENT_RESULTS":
 					{
 						int studentId = (int) message.getData();

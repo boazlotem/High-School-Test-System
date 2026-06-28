@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 
 public class DataManager {
     private static SessionFactory sessionFactory;
@@ -404,9 +405,9 @@ public class DataManager {
         } finally
         {
             if (session != null) session.close();
-
-            return courseID;
         }
+            return courseID;
+        
 
     }
 
@@ -431,9 +432,9 @@ public class DataManager {
         } finally
         {
             if (session != null) session.close();
-
-            return courseID;
         }
+            return courseID;
+        
 
     }
 
