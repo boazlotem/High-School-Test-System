@@ -39,6 +39,7 @@ public class SimpleServer extends AbstractServer
 								// update the user's login status in the database to true (logged in)
 								DataManager.updateUserLoginStatus(user.getUserID(), true);
 								if (user instanceof Teacher) {
+									client.setInfo("user", user);
 									Teacher safeTeacher = getCleanTeacher((Teacher) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeTeacher));
 								}
@@ -130,6 +131,8 @@ public class SimpleServer extends AbstractServer
 						if(success)
 						{
 							client.sendToClient(new Message("EXAM_SAVE_SUCCESS"));
+							newExamCreated(newExam.getSubjectID());
+							newExamCreatedForTeachers(newExam.getCourseID());
 						}
 						else
 						{
@@ -162,11 +165,11 @@ public class SimpleServer extends AbstractServer
 							break;
 						}
 						String examNum = (String) message.getData();
-						boolean approved = DataManager.approveExam(examNum, ((CourseHead) approveRequester).getSubject());
-						if (approved)
+						String approveCourseID = DataManager.approveExam(examNum, ((CourseHead) approveRequester).getSubject());
+						if (approveCourseID != null)
 						{
 							client.sendToClient(new Message("EXAM_APPROVE_SUCCESS"));
-							ExamStatusChanged();
+							ExamStatusChanged(approveCourseID);
 						}
 						else
 						{
@@ -186,11 +189,11 @@ public class SimpleServer extends AbstractServer
 						Object[] disapproveArr = (Object[]) message.getData();
 						String disapproveExamNum = (String) disapproveArr[0];
 						String reason = (String) disapproveArr[1];
-						boolean disapproved = DataManager.disapproveExam(disapproveExamNum, reason, ((CourseHead) disapproveRequester).getSubject());
-						if (disapproved)
+						String disapproveCourseID = DataManager.disapproveExam(disapproveExamNum, reason, ((CourseHead) disapproveRequester).getSubject());
+						if (disapproveCourseID != null)
 						{
 							client.sendToClient(new Message("EXAM_DISAPPROVE_SUCCESS"));
-							ExamStatusChanged();
+							ExamStatusChanged(disapproveCourseID);
 						}
 						else
 						{
@@ -704,6 +707,8 @@ public class SimpleServer extends AbstractServer
 			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints);
 			cleanExam.setExamStatus(exam.getExamStatus());
 			cleanExam.setRejectionReason(exam.getRejectionReason());
+			cleanExam.setCreatedAt(exam.getCreatedAt());
+			cleanExam.setCourseName(exam.getCourseName());
 			cleanExams.add(cleanExam);
 		}
 		return cleanExams;
@@ -759,18 +764,52 @@ public class SimpleServer extends AbstractServer
 		return cleanQuestions;
 	}
 
-	private synchronized void ExamStatusChanged() {
+	private synchronized void ExamStatusChanged(String courseID) {
+		notifyTeachersOfCourse(courseID, "EXAM_STATUS_UPDATED");
+	}
+
+	private synchronized void newExamCreated(String subjectID) {
 		Thread[] connections = getClientConnections();
-		if (connections == null) return;
+		if (connections == null || subjectID == null) return;
+		for (Thread t : connections) {
+			if (t instanceof ConnectionToClient) {
+				ConnectionToClient conn = (ConnectionToClient) t;
+				Object user = conn.getInfo("user");
+				if (user instanceof CourseHead) {
+					CourseHead courseHead = (CourseHead) user;
+					if (subjectID.equals(courseHead.getSubject())) {
+						try {
+							conn.sendToClient(new Message("NEW_EXAM_PENDING", null));
+						} catch (IOException e) {
+							System.err.println("Error sending new exam notification: " + e.getMessage());
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private synchronized void newExamCreatedForTeachers(String courseID) {
+		notifyTeachersOfCourse(courseID, "NEW_EXAM_IN_COURSE");
+	}
+
+	private synchronized void notifyTeachersOfCourse(String courseID, String command) {
+		Thread[] connections = getClientConnections();
+		if (courseID == null) return;
 		for (Thread t : connections) {
 			if (t instanceof ConnectionToClient) {
 				ConnectionToClient conn = (ConnectionToClient) t;
 				Object user = conn.getInfo("user");
 				if (user instanceof Teacher) {
-					try {
-						conn.sendToClient(new Message("EXAM_STATUS_UPDATED", null));
-					} catch (IOException e) {
-						System.err.println("Error broadcasting exam status update: " + e.getMessage());
+					Teacher teacher = (Teacher) user;
+					boolean teachesThisCourse = teacher.getCourseList() != null &&
+						teacher.getCourseList().stream().anyMatch(c -> courseID.equals(c.getId()));
+					if (teachesThisCourse) {
+						try {
+							conn.sendToClient(new Message(command, null));
+						} catch (IOException e) {
+							System.err.println("Error notifying teacher: " + e.getMessage());
+						}
 					}
 				}
 			}

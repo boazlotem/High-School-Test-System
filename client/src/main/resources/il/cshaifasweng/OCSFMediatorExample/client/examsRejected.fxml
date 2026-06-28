@@ -23,7 +23,7 @@
             <columns>
                 <TableColumn fx:id="examIdCol" text="Exam ID" style="-fx-alignment: CENTER;" />
                 <TableColumn fx:id="courseCol" text="Course" style="-fx-alignment: CENTER;" />
-                <TableColumn fx:id="subjectCol" text="Subject ID" style="-fx-alignment: CENTER;" />
+                <TableColumn fx:id="subjectCol" text="Teacher" style="-fx-alignment: CENTER;" />
                 <TableColumn fx:id="statusCol" text="Status" style="-fx-alignment: CENTER;" />
                 <TableColumn fx:id="rejectionReasonCol" text="Rejection Reason" style="-fx-alignment: CENTER;" />
             </columns>

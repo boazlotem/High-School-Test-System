@@ -9,7 +9,9 @@ import org.hibernate.service.ServiceRegistry;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class DataManager {
     private static SessionFactory sessionFactory;
@@ -402,8 +404,8 @@ public class DataManager {
         return data;
     }
 
-    public static boolean approveExam(String examNum, String requesterSubject) {
-        boolean isApproved = false;
+    public static String approveExam(String examNum, String requesterSubject) {
+        String courseID = null;
         Session session = null;
         try {
             session = getSessionFactory().openSession();
@@ -413,7 +415,7 @@ public class DataManager {
                 exam.setExamStatus(Exam.ExamStatus.APPROVED);
                 session.update(exam);
                 session.getTransaction().commit();
-                isApproved = true;
+                courseID = exam.getCourseID();
             }
         } catch (Exception e) {
             if (session != null && session.getTransaction() != null) {
@@ -422,12 +424,14 @@ public class DataManager {
         } finally
         {
             if (session != null) session.close();
+
+            return courseID;
         }
         return isApproved;
     }
 
-    public static boolean disapproveExam(String examNum, String reason, String requesterSubject) {
-        boolean isDisapproved = false;
+    public static String disapproveExam(String examNum, String reason, String requesterSubject) {
+        String courseID = null;
         Session session = null;
         try {
             session = getSessionFactory().openSession();
@@ -438,7 +442,7 @@ public class DataManager {
                 exam.setRejectionReason(reason);
                 session.update(exam);
                 session.getTransaction().commit();
-                isDisapproved = true;
+                courseID = exam.getCourseID();
             }
         } catch (Exception e) {
             if (session != null && session.getTransaction() != null) {
@@ -447,6 +451,8 @@ public class DataManager {
         } finally
         {
             if (session != null) session.close();
+
+            return courseID;
         }
         return isDisapproved;
     }
@@ -457,7 +463,7 @@ public class DataManager {
         try (Session session = getSessionFactory().openSession())
         {
             data = session.createQuery(
-                    "FROM Exam ex WHERE ex.subjectID = :subject AND ex.examStatus = :status", Exam.class)
+                    "FROM Exam ex WHERE ex.subjectID = :subject AND ex.examStatus = :status ORDER BY ex.createdAt ASC", Exam.class)
                     .setParameter("subject", subject)
                     .setParameter("status", status)
                     .getResultList();
@@ -467,6 +473,13 @@ public class DataManager {
                     if (ex.getQuestions() != null) ex.getQuestions().size();
                     if (ex.getPoints() != null) ex.getPoints().size();
                 }
+                Map<String, String> courseNameMap = new HashMap<>();
+                List<Course> courses = session.createQuery(
+                        "FROM Course c WHERE c.subject = :subject", Course.class)
+                        .setParameter("subject", subject)
+                        .getResultList();
+                for (Course c : courses) courseNameMap.put(c.getId(), c.getCourseName());
+                for (Exam ex : data) ex.setCourseName(courseNameMap.getOrDefault(ex.getCourseID(), ex.getCourseID()));
             }
         }
         catch (Exception e)

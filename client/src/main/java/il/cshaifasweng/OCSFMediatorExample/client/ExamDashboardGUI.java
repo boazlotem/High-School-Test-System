@@ -323,9 +323,18 @@ public class ExamDashboardGUI {
     }
 
     @Subscribe
-    public void onExamStatusUpdated(Message message) {
-        if (message.getCommand().equals("EXAM_STATUS_UPDATED")) {
-            Platform.runLater(() -> TeacherControl.getInstance().requestExamBank(null, null));
+    public void onExamListChanged(Message message) {
+        String cmd = message.getCommand();
+        if (cmd.equals("EXAM_STATUS_UPDATED") || cmd.equals("NEW_EXAM_IN_COURSE")) {
+            Platform.runLater(() -> {
+                List<Course> selectedCourses = null;
+                if (courseFilterCombo.getValue() != null) {
+                    selectedCourses = new ArrayList<>();
+                    selectedCourses.add(courseFilterCombo.getValue());
+                }
+                Exam.ExamStatus status = statusFilterCombo.getValue();
+                TeacherControl.getInstance().requestExamBank(selectedCourses, status);
+            });
         }
     }
 
