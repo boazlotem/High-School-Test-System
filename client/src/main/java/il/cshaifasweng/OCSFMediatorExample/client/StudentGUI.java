@@ -97,8 +97,11 @@ public class StudentGUI {
     }
 
     @FXML
-    void openLearningBot(ActionEvent event) {
-        System.out.println("Learning Bot clicked - not implemented yet.");
+    void openLearningBot(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("studentBotSelection");
     }
 
     @Subscribe
