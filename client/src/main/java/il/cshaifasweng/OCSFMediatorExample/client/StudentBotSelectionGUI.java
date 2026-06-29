@@ -4,6 +4,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Bot;
 import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.Student;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -16,6 +17,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
 import java.io.IOException;
+import java.util.List;
 
 public class StudentBotSelectionGUI {
 
@@ -42,10 +44,10 @@ public class StudentBotSelectionGUI {
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
-
         setupBotsTable();
 
-        // The list of bots for the student's courses will be populated later.
+        // Load the bots for the courses this student is enrolled in.
+        StudentControl.getInstance().requestBots();
     }
 
     private void setupBotsTable() {
@@ -75,7 +77,13 @@ public class StudentBotSelectionGUI {
 
     @Subscribe
     public void onServerMessage(Message message) {
-        // Will handle the bots list response later.
+        String command = message.getCommand();
+        if ("BOTS_LIST".equals(command)) {
+            List<Bot> bots = (List<Bot>) message.getData();
+            Platform.runLater(() -> botsTable.getItems().setAll(bots));
+        } else if ("SERVER_ERROR".equals(command)) {
+            Platform.runLater(() -> showAlert("A server error occurred. Please try again."));
+        }
     }
 
     private void showAlert(String message) {
