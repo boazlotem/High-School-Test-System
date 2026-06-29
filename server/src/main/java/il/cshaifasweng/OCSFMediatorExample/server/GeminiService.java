@@ -47,6 +47,9 @@ public class GeminiService {
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                     .build();
 
+            //  This single HTTP_CLIENT.send(...) call does the following:
+            //  - Sends the request (the request object built on lines 42–48, which contains the URL, headers, and the POST body).
+            //  - Receives the reply, it blocks until Gemini responds, then stores the whole response (status code + body) in the response variable.
             HttpResponse<String> response =
                     HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
 

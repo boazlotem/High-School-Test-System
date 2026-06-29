@@ -355,10 +355,14 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "CHAT_MESSAGE":
+					case "CHAT_MESSAGE": // For chatting with the bot
 					{
+						// Getting the request object from BotChatScreenGUI
 						ChatRequest req = (ChatRequest) message.getData();
+						// Sending the request to the GeminiService class (The only class that talks to Gemini)
+						// for processing the data, sending it to Gemini and receiving the reply
 						String reply = GeminiService.ask(req.getCourseID(), req.getUserText());
+						// Wrapping the reply in a ChatResponse object and sending it to the client (SimpleClient -> BotChatScreenGUI - onServerMessage)
 						ChatResponse response = new ChatResponse(req.getBotID(), reply);
 						client.sendToClient(new Message("CHAT_REPLY", response));
 						break;
