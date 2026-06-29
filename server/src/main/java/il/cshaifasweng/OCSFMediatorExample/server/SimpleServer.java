@@ -54,6 +54,7 @@ public class SimpleServer extends AbstractServer
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeCourseHead));
 								}
 								else if (user instanceof Student) {
+									client.setInfo("user", user);  
 									Student safeStudent = getCleanStudent((Student) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeStudent));
 								}
@@ -428,7 +429,13 @@ public class SimpleServer extends AbstractServer
 					}
 					case "SUBMIT_SOLVED_EXAM":
 					{
+						User submitter = (User) client.getInfo("user");
+						if (!(submitter instanceof Student)) {
+							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
+							break;
+						}
 						SolvedExam solvedExam = (SolvedExam) message.getData();
+						solvedExam.setStudentID(String.valueOf(submitter.getUserID()));
 
 						boolean success = DataManager.saveSolvedExam(solvedExam);
 
@@ -537,7 +544,12 @@ public class SimpleServer extends AbstractServer
 					}
 					case "GET_STUDENT_RESULTS":
 					{
-						int studentId = (int) message.getData();
+						User loggedIn = (User) client.getInfo("user");
+						if (!(loggedIn instanceof Student)) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+							break;
+						}
+						int studentId = loggedIn.getUserID();
 
 						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForStudent(studentId);
 
