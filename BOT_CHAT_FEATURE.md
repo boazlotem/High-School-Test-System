@@ -5,8 +5,8 @@
 > what exists today, how every piece fits together, why each decision was made, what is
 > **temporary**, and what is planned for the **future**.
 >
-> **Last updated:** 2026-06-26
-> **Branch:** `studybot2`
+> **Last updated:** 2026-06-30
+> **Branch:** `BotChatHistory` (built on the merged `studybot3` work)
 
 ---
 
@@ -24,21 +24,25 @@ In one sentence:
 
 ---
 
-## 2. Current status & scope (READ THIS FIRST — it is temporary)
+## 2. Current status & scope (READ THIS FIRST — it is still evolving)
 
-The current implementation is an **early, intentionally limited milestone**. Specifically:
+The implementation has grown past the original prove-the-round-trip milestone. **Chat is
+now a student activity** reached from a dedicated student screen; the teacher screen is
+back to pure bot management. Current state:
 
-| Aspect | Current state (temporary) | Planned future |
+| Aspect | Current state | Planned future |
 |---|---|---|
-| **Who can chat** | Only a **teacher**, from the bot-creation/management screen | **Any student** who logs in will be able to open an existing bot and talk to it |
-| **Memory** | **None** — every message is standalone; the bot does not remember earlier turns | Full conversation history sent with each request |
+| **Who can chat** | A **student**, from the new **Student Bot Selection** screen (`Learning Bot` button on the student dashboard). The teacher's Chat button was **removed** — teachers only manage bots. | Refine which bots a student may see (e.g. only active bots), server-side enforcement |
+| **Which bots are listed** | For a student: the bots whose course is one the student is **enrolled in** (resolved from the student's `courseList`). For a teacher: the bots for the teacher's own courses. | (as above) |
+| **Bot management** | Teachers can **create** and **delete** bots from the Bot Creation screen. Delete is wired end-to-end (no confirmation dialog — deletes immediately). | "Add Material" still stubbed; bot status still always `true`/unenforced |
+| **Memory** | **None** — every message is standalone; the bot does not remember earlier turns | Full conversation history sent with each request (this branch's focus) |
 | **Course material** | **None** — the bot answers from general knowledge with a generic per-course prompt | Teacher-supplied course material ("Add Material") fed into the prompt |
 | **Persistence of chat** | **None** — messages live only in the open window | Optional: persist conversations so students can resume |
-| **Entry point** | The green **Chat** button on the teacher's Bot Creation screen | A student-facing screen listing bots they can chat with |
 
-**Why it is built this way for now:** the goal of this milestone was to prove the full
-round-trip works (UI → server → real Gemini → UI) with the smallest possible surface area.
-Everything else is layered on top once that foundation is verified. See
+**Why it is built this way for now:** the original milestone proved the full round-trip
+(UI → server → real Gemini → UI). On top of that verified foundation we have since added
+**student access** (the major direction) and **bot deletion**. The next planned work is
+**conversation history** (this branch, `BotChatHistory`). See
 [Section 9 — Future Work](#9-future-work--roadmap).
 
 ---
@@ -70,7 +74,8 @@ Key mechanisms reused by this feature:
      in `Platform.runLater(...)` because EventBus callbacks run off the JavaFX UI thread.
 
 4. **Singletons.** `SimpleClient.getClient()` (the single TCP connection),
-   `TeacherControl.getInstance()` (tracks the logged-in teacher and initiates requests).
+   `TeacherControl.getInstance()` (tracks the logged-in teacher and initiates requests),
+   `StudentControl.getInstance()` (tracks the logged-in student and initiates requests).
 
 ---
 
@@ -78,18 +83,30 @@ Key mechanisms reused by this feature:
 
 ### 4.1 Opening the chat window
 
-1. The teacher is on the **Bot Creation screen** (`botCreationScreen.fxml` /
-   `BotCreationScreenGUI.java`). A table lists existing bots.
-2. The teacher **selects a bot row** and clicks the green **Chat** button.
-3. `BotCreationScreenGUI.handleChat()` runs:
+1. A **student** logs in and, from the **Student dashboard** (`studentScreen.fxml` /
+   `StudentGUI.java`), clicks the purple **Learning Bot** button. `StudentGUI.openLearningBot()`
+   unregisters from the EventBus and navigates (via `App.setRoot("studentBotSelection")`) to
+   the **Student Bot Selection screen** (`studentBotSelection.fxml` /
+   `StudentBotSelectionGUI.java`).
+2. That screen's `initialize()` calls `StudentControl.getInstance().requestBots()`, which
+   sends `GET_BOTS` with the student's `courseList`. The server replies `BOTS_LIST`, and the
+   screen fills a table with the bots for the student's enrolled courses.
+3. The student **selects a bot row** and clicks the green **Chat** button.
+4. `StudentBotSelectionGUI.handleChat()` runs (logic identical to the teacher's old handler —
+   the chat window is user-agnostic):
    - Reads the selected `Bot` from the table. If none is selected → shows a warning and stops.
    - Loads `botChatScreen.fxml`, gets its controller (`BotChatScreenGUI`), and calls
      `chatController.setBot(selectedBot)` to tell the chat window **which bot** it represents.
    - Opens the chat as a **new pop-up window** (`javafx.stage.Stage`) — this is different
      from the rest of the app, which swaps the single scene CHANGE_ME via `App.setRoot(...)`.
-     A pop-up is used so the chat "appears as a box" on top of the management screen.
+     A pop-up is used so the chat "appears as a box" on top of the selection screen.
    - Registers `chatStage.setOnCloseRequest(e -> chatController.cleanup())` so the window
      unsubscribes from the EventBus when closed.
+
+> **Historical note:** chat used to open from the teacher's Bot Creation screen
+> (`BotCreationScreenGUI.handleChat`). That button and handler were removed; the exact
+> open-logic was moved verbatim to `StudentBotSelectionGUI` since `BotChatScreenGUI` only
+> needs a `Bot`.
 
 ### 4.2 Sending a message (client → server → Gemini)
 
@@ -168,15 +185,29 @@ BotCreationScreenGUI.handleChat() ── opens ──▶ BotChatScreenGUI (new S
 
 ---
 
-## 5. New commands (the chat protocol)
+## 5. Commands (the bot protocol)
+
+**Chat:**
 
 | Direction | Command | Payload (`data`) | Meaning |
 |---|---|---|---|
 | Client → Server | `CHAT_MESSAGE` | `ChatRequest` | "User sent this message to this bot." |
 | Server → Client | `CHAT_REPLY` | `ChatResponse` | "Here is the bot's answer for that bot." |
 
-These sit alongside the pre-existing bot commands (`CREATE_BOT` / `BOT_CREATED` /
-`BOT_EXISTS`, and `GET_BOTS` / `BOTS_LIST`).
+**Bot management / listing** (used by both the teacher screen and the student screen):
+
+| Direction | Command | Payload (`data`) | Meaning |
+|---|---|---|---|
+| Client → Server | `CREATE_BOT` | `Bot` | "Create this bot." |
+| Server → Client | `BOT_CREATED` / `BOT_EXISTS` | `Bot` / – | Created (row added) / a bot already exists for that course |
+| Client → Server | `DELETE_BOT` | `int botID` | "Delete this bot." (**NEW**) |
+| Server → Client | `BOT_DELETED` | `int botID` | "Deleted; remove this row." (**NEW**) |
+| Client → Server | `GET_BOTS` | `List<Course>` | "List the bots for these courses." |
+| Server → Client | `BOTS_LIST` | `List<Bot>` | The bots for those courses. |
+
+`GET_BOTS` is **role-agnostic** — the teacher sends its own `courseList`, the student sends
+the student's `courseList`; the same server case answers both. `SERVER_ERROR` (pre-existing)
+is reused as the failure response for `DELETE_BOT` and `GET_BOTS`.
 
 ---
 
@@ -213,19 +244,44 @@ The mirror payload for `CHAT_REPLY`. Fields:
 
 ### 6.2 `client` module (JavaFX GUI)
 
-#### `botCreationScreen.fxml` — **MODIFIED**
-The teacher's bot management screen. **Added** a green **Chat** button to the bottom bar
-(next to the existing, still-unwired "Delete Bot" and "Add Material" buttons), wired to
-`onAction="#handleChat"`.
+#### `studentScreen.fxml` / `StudentGUI.java` — **MODIFIED**
+The student dashboard. A purple **Learning Bot** button (`botBtn`, `onAction="#openLearningBot"`)
+is the entry point to chat. `StudentGUI.openLearningBot()` unregisters from the EventBus and
+`App.setRoot("studentBotSelection")`.
 
-#### `BotCreationScreenGUI.java` — **MODIFIED**
-Controller for the screen above. Pre-existing responsibilities: populate the course
-dropdown, create bots (`CREATE_BOT`), and list existing bots (`GET_BOTS` → `BOTS_LIST`).
-**Added** for this feature:
-- `@FXML Button chatBtn;`
+#### `studentBotSelection.fxml` — **NEW**
+The student's bot-picker screen (a `BorderPane`, mirroring the Bot Creation screen's style):
+- **top:** dark header + red **Back** button (`#back`).
+- **center:** a `TableView<Bot>` (`botsTable`) with columns **Bot Name / Course / Status**.
+- **bottom:** a green **Chat** button (`chatBtn`, `onAction="#handleChat"`).
+
+#### `StudentBotSelectionGUI.java` — **NEW**
+Controller for the screen above:
+- `initialize()` — registers on the EventBus, sets up the table columns (resolving
+  `botCourse` ID → course name from the logged-in student's `courseList`), then calls
+  `StudentControl.getInstance().requestBots()`.
+- `onServerMessage(Message)` `@Subscribe` — on `BOTS_LIST`, fills the table
+  (`Platform.runLater`); on `SERVER_ERROR`, shows an alert.
 - `handleChat(ActionEvent)` — validates a bot is selected, loads `botChatScreen.fxml`,
   injects the selected bot via `setBot(...)`, opens it in a new `Stage`, and wires
-  `setOnCloseRequest` to `cleanup()`.
+  `setOnCloseRequest` to `cleanup()`. **(This is the chat entry point, moved here from the
+  teacher screen.)**
+- `back(ActionEvent)` — unregisters from the EventBus and `App.setRoot("studentScreen")`.
+
+#### `botCreationScreen.fxml` — **MODIFIED**
+The teacher's bot management screen. The **Delete Bot** button is now wired
+(`onAction="#handleDeleteBot"`). The **Chat** button was **removed** (chat is a student
+activity now). "Add Material" remains stubbed.
+
+#### `BotCreationScreenGUI.java` — **MODIFIED**
+Controller for the screen above. Populates the course dropdown, creates bots (`CREATE_BOT`),
+and lists existing bots (`GET_BOTS` → `BOTS_LIST`). Current bot actions:
+- `handleDeleteBot(ActionEvent)` — validates a bot is selected, then calls
+  `TeacherControl.getInstance().deleteBot(botID)` **immediately** (no confirmation dialog).
+- `onServerMessage` handles `BOT_DELETED` by removing the matching row locally
+  (`removeIf(b -> b.getBotID() == deletedId)`), alongside the existing `BOTS_LIST` /
+  `BOT_CREATED` / `BOT_EXISTS` / `SERVER_ERROR` cases.
+- The old `handleChat` method and `chatBtn` field were **removed**.
 
 #### `botChatScreen.fxml` — **NEW**
 The chat window layout (a `BorderPane`, ~420×500):
@@ -248,11 +304,17 @@ Controller for the chat window:
 - `addMessage(String, boolean)` — creates a styled bubble: right-aligned blue for the user,
   left-aligned grey for the bot; appends it and auto-scrolls to the newest message.
 
-#### `TeacherControl.java` (pre-existing, relevant context)
-Client-side singleton that initiates server requests for the teacher. Already contains
-`createBot(Bot)` (sends `CREATE_BOT`) and `requestBots(List<Course>)` (sends `GET_BOTS`).
-The chat feature does **not** route through `TeacherControl` — `BotChatScreenGUI` talks to
-`SimpleClient` directly. (A future refactor could centralize this; see roadmap.)
+#### `TeacherControl.java` — **MODIFIED**
+Client-side singleton that initiates server requests for the teacher. Contains
+`createBot(Bot)` (sends `CREATE_BOT`), `requestBots(List<Course>)` (sends `GET_BOTS`), and
+now **`deleteBot(int botID)`** (sends `DELETE_BOT`). The chat window itself does **not**
+route through `TeacherControl` — `BotChatScreenGUI` talks to `SimpleClient` directly.
+
+#### `StudentControl.java` — **MODIFIED**
+Client-side singleton that initiates server requests for the student (tracks the logged-in
+student, exam-code checking, results, …). **Added** `requestBots()`, which sends `GET_BOTS`
+with the logged-in student's `courseList` (`Student.courseList` is `FetchType.EAGER`, so it
+is safe to read after login). The student chat window also talks to `SimpleClient` directly.
 
 ### 6.3 `server` module
 
@@ -270,6 +332,19 @@ case "CHAT_MESSAGE":
 ```
 No new imports were needed (`ChatRequest`/`ChatResponse` come in via the existing
 `entities.*` wildcard import; `GeminiService` is in the same package).
+
+Also added `case "DELETE_BOT"` next to the existing `CREATE_BOT` / `GET_BOTS` cases:
+```java
+case "DELETE_BOT":
+{
+    int botID = (int) message.getData();
+    if (DataManager.deleteBot(botID))
+        client.sendToClient(new Message("BOT_DELETED", botID));
+    else
+        client.sendToClient(new Message("SERVER_ERROR", null));
+    break;
+}
+```
 
 > **Threading note:** `GeminiService.ask(...)` blocks for a few seconds while Gemini
 > responds. OCSF handles each connected client on its own thread, so this does **not**
@@ -306,10 +381,12 @@ Internals:
 - `extractReply(...)` — navigates `candidates[0].content.parts[0].text`. Handles empty
   `candidates` (usually a safety-filter block) and parse errors with fallback messages.
 
-#### `DataManager.java` (pre-existing, relevant context)
-Owns the Hibernate `SessionFactory`. Bot-related methods already exist:
-`botExistsForCourse(courseID)`, `saveNewBot(bot)`, `getBots(courseList)`. The chat feature
-does **not** touch the database (no chat persistence yet).
+#### `DataManager.java` — **MODIFIED**
+Owns the Hibernate `SessionFactory`. Bot-related methods: `botExistsForCourse(courseID)`,
+`saveNewBot(bot)`, `getBots(courseList)`, and now **`deleteBot(int botID)`** — an HQL
+`DELETE FROM Bot b WHERE b.botID = :id` wrapped in a transaction (mirrors `saveNewBot`'s
+session/commit/rollback style), returning `true` if a row was removed. The chat feature
+itself still does **not** touch the database (no chat persistence yet).
 
 ### 6.4 Build & config files
 
@@ -381,23 +458,20 @@ alone calls Gemini. The `.gitignore` entry is the safeguard against accidental c
 The items below were discussed and are the planned continuation. They are listed roughly in
 recommended order.
 
-### 9.0 Verify the current milestone (gate before building more)
-Build (`mvn install`), put the key in `gemini.properties`, run server + client, and confirm
-a real Gemini reply appears. Most likely issues to catch early: serialization mismatches,
-the EventBus reply not reaching the window, or a request-shape error.
+### 9.0 Verify the round-trip — ✅ DONE
+The full UI → server → real Gemini → UI round-trip was confirmed working.
 
-### 9.1 Student access (the major direction of the feature)
-**Today the chat is reachable only by a teacher** from the bot-management screen. In the
-future, **any student who logs in will be able to open an existing bot and chat with it.**
-This entails:
-- A **student-facing screen** that lists the bots available to that student (e.g. bots for
-  the student's courses, and/or bots whose `botStatus` is active).
-- An entry point ("Chat") on that screen that opens the **same `BotChatScreenGUI`** window
-  (the chat window itself is user-agnostic — it only needs a `Bot`, so it can be reused).
-- A decision on **which bots a student may see** (likely by course enrollment and/or active
-  status), enforced on the server.
+### 9.1 Student access — ✅ DONE (with refinements left)
+A student now logs in, clicks **Learning Bot**, sees the bots for their enrolled courses on
+the **Student Bot Selection** screen, picks one, and clicks **Chat** to open the (reused,
+user-agnostic) `BotChatScreenGUI`. The chat entry point was **moved off** the teacher screen.
+**Still open / refinements:**
+- **Which bots a student may see** is currently driven by the client-sent `courseList` (the
+  same role-agnostic `GET_BOTS` the teacher uses). Hardening to enforce enrollment
+  **server-side** (via `client.getInfo("user")`) is deferred.
+- Optionally filter to **active** bots once `botStatus` gains a meaning (see 9.5).
 
-### 9.2 Conversation history (memory)
+### 9.2 Conversation history (memory) — ⏳ CURRENT (branch `BotChatHistory`)
 Currently each message is standalone, so the bot cannot follow up ("give me an example" has
 no context). Plan:
 - Extend `ChatRequest` to carry the prior turns (or keep history client-side per window and
@@ -424,8 +498,11 @@ which the bot answers from. Plan:
 - Distinct styling for error/fallback bubbles.
 
 ### 9.5 Finish bot management (independent of chat)
-- **Delete Bot** button: add a `DELETE_BOT` command + `DataManager.deleteBot` + table
-  refresh (and decide whether deleting a bot also deletes its material/history).
+- **Delete Bot** — ✅ DONE. `DELETE_BOT` → `BOT_DELETED` command pair, `DataManager.deleteBot`,
+  `TeacherControl.deleteBot`, and local row removal in `BotCreationScreenGUI`. Deletes
+  immediately (no confirmation dialog, by request). There is no material/history to cascade
+  yet; revisit if/when those are added.
+- **Add Material** — still stubbed (see 9.3).
 - **Bot status meaning:** `botStatus` is always `true` and unenforced. Decide what
   "inactive" means (e.g. students cannot chat with an inactive bot) and add a toggle.
 
@@ -460,10 +537,17 @@ which the bot answers from. Plan:
 | `ChatResponse.java` | entities | NEW | Wire payload: bot reply → client |
 | `botChatScreen.fxml` | client | NEW | Chat window layout |
 | `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render) |
-| `botCreationScreen.fxml` | client | MODIFIED | Added the **Chat** button |
-| `BotCreationScreenGUI.java` | client | MODIFIED | Added `handleChat` to open the chat window |
+| `studentBotSelection.fxml` | client | NEW | Student's bot-picker screen (table + Chat) |
+| `StudentBotSelectionGUI.java` | client | NEW | Lists bots for the student's courses; opens chat |
+| `studentScreen.fxml` | client | MODIFIED | **Learning Bot** button → bot selection screen |
+| `StudentGUI.java` | client | MODIFIED | `openLearningBot()` navigates to the selection screen |
+| `StudentControl.java` | client | MODIFIED | Added `requestBots()` (sends `GET_BOTS`) |
+| `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot**; **removed** the Chat button |
+| `BotCreationScreenGUI.java` | client | MODIFIED | Added `handleDeleteBot` + `BOT_DELETED`; **removed** `handleChat` |
+| `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (sends `DELETE_BOT`) |
 | `GeminiService.java` | server | NEW | Calls Gemini; builds/parses JSON; loads the key |
-| `SimpleServer.java` | server | MODIFIED | Added `CHAT_MESSAGE` → `CHAT_REPLY` handling |
+| `SimpleServer.java` | server | MODIFIED | Added `CHAT_MESSAGE` → `CHAT_REPLY` and `DELETE_BOT` → `BOT_DELETED` |
+| `DataManager.java` | server | MODIFIED | Added `deleteBot(int)` (HQL delete) |
 | `pom.xml` (server) | server | MODIFIED | Added Gson dependency |
 | `gemini.properties` | server | NEW (git-ignored) | Stores the API key |
 | `.gitignore` | CHANGE_ME | MODIFIED | Ignores `gemini.properties` |
