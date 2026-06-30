@@ -26,6 +26,7 @@ public class Student extends User implements Serializable {
         super(userID, userName, password, personalName);
     }
 
+
     public List<Course> getCourseList() {
         return courseList;
     }

@@ -46,11 +46,11 @@ public class App
             session.save(testTeacher2);
             session.save(principal);
 
-            Student testStudent = new Student(987654321, "student", "1234", "Student Test");
+            Student testStudent = new Student(0, "student", "1234", "Student Test");
             testStudent.addCourse(math);
             session.save(testStudent);
 
-            Student testStudent1 = new Student(987654311, "student1", "1234", "Student Test");
+            Student testStudent1 = new Student(1, "student1", "1234", "Student Test1");
             testStudent1.addCourse(math);
             session.save(testStudent1);
 

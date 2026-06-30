@@ -92,6 +92,19 @@ public class StudentControl {
         }
     }
     
+    public void requestBots() {
+        if (loggedInStudent == null) {
+            System.err.println("No logged in student found.");
+            return;
+        }
+        try {
+            Message message = new Message("GET_BOTS", loggedInStudent.getCourseList());
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending bots request: " + e.getMessage());
+        }
+    }
+
     public void requestStudentResults() {
     try {
         if (loggedInStudent == null) {
