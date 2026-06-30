@@ -15,6 +15,7 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -53,6 +54,7 @@ public class PrincipalStatisticsGUI
     @FXML private TableColumn<Map<String, Object>, Number> meanCol;
     @FXML private TableColumn<Map<String, Object>, Number> medianCol;
     @FXML private TableColumn<Map<String, Object>, Number> countCol;
+    @FXML private VBox filtersVBox;
 
     // Distribution columns are rebuilt per result (the bands are data-driven); track them to clear.
     private final List<TableColumn<Map<String, Object>, ?>> distributionColumns = new ArrayList<>();
@@ -61,72 +63,17 @@ public class PrincipalStatisticsGUI
     private final ObservableList<Teacher> allTeachers = FXCollections.observableArrayList();
     private final ObservableList<Course> allCourses = FXCollections.observableArrayList();
     private final ObservableList<Student> allStudents = FXCollections.observableArrayList();
+    private static User loggedInUser;
+
+
 
     @FXML
     public void initialize()
     {
-        if (!EventBus.getDefault().isRegistered(this)) {
+        if (!EventBus.getDefault().isRegistered(this))
+        {
             EventBus.getDefault().register(this);
         }
-
-        reportTypeCombo.setItems(FXCollections.observableArrayList(ReportType.values()));
-
-        courseCombo.setConverter(new StringConverter<Course>() {
-            @Override
-            public String toString(Course course) {
-                return course == null ? "" : course.getCourseName() + " (" + course.getId() + ")";
-            }
-            @Override
-            public Course fromString(String s) {
-                if (s == null || s.isEmpty()) return null;
-                // חיפוש הקורס ברשימה לפי הטקסט שלו
-                for (Course c : allCourses) {
-                    if (toString(c).equals(s)) return c;
-                }
-                return null;
-            }
-        });
-
-        teacherCombo.setConverter(new StringConverter<Teacher>() {
-            @Override
-            public String toString(Teacher teacher) {
-                if (teacher == null) return "";
-                String name = teacher.getPersonalName();
-                return (name == null || name.isEmpty() ? "Teacher" : name) + " (" + teacher.getUserID() + ")";
-            }
-            @Override
-            public Teacher fromString(String s) {
-                if (s == null || s.isEmpty()) return null;
-                // חיפוש המורה ברשימה לפי הטקסט המדויק שמוצג
-                for (Teacher t : allTeachers) {
-                    if (toString(t).equals(s)) return t;
-                }
-                return null;
-            }
-        });
-
-        studentCombo.setConverter(new StringConverter<Student>() {
-            @Override
-            public String toString(Student student) {
-                if (student == null) return "";
-                String name = student.getPersonalName();
-                return (name == null || name.isEmpty() ? "Student" : name) + " (" + student.getUserID() + ")";
-            }
-            @Override
-            public Student fromString(String s) {
-                if (s == null || s.isEmpty()) return null;
-                // חיפוש התלמיד ברשימה לפי הטקסט
-                for (Student st : allStudents) {
-                    if (toString(st).equals(s)) return st;
-                }
-                return null;
-            }
-        });
-
-        // Type-ahead safe functions
-        setupTypeAhead(teacherCombo, allTeachers, teacher -> teacherCombo.getConverter().toString(teacher));
-        setupTypeAhead(courseCombo, allCourses, course -> courseCombo.getConverter().toString(course));
-        setupTypeAhead(studentCombo, allStudents, student -> studentCombo.getConverter().toString(student));
 
         groupCol.setCellValueFactory(cd -> new SimpleStringProperty((String) cd.getValue().get("label")));
 
@@ -145,19 +92,98 @@ public class PrincipalStatisticsGUI
             return new SimpleIntegerProperty(stats.getCount());
         });
 
-        // Show only the filters the chosen report needs.
-        reportTypeCombo.valueProperty().addListener((obs, oldType, newType) -> updateVisibleFilters(newType));
 
-        // Hide every filter until a report type is picked.
-        setRowVisible(teacherRow, false);
-        setRowVisible(courseRow, false);
-        setRowVisible(studentRow, false);
+        if (loggedInUser instanceof Teacher)
+        {
 
-        if (SimpleClient.getClient() == null) {
-            System.err.println("Client is NOT connected to server!");
-        } else {
-            PrincipalControl.getInstance().requestReportFilterOptions();
+            if (filtersVBox != null)
+            {
+                filtersVBox.setVisible(false);
+                filtersVBox.setManaged(false);
+            }
+
+            statusLabel.setText("Loading your statistics...");
+            PrincipalControl.getInstance().requestReport(ReportType.teacherReport.toString(), (Teacher) loggedInUser);
+
         }
+
+        else
+        {
+            reportTypeCombo.setItems(FXCollections.observableArrayList(ReportType.values()));
+
+            courseCombo.setConverter(new StringConverter<Course>() {
+                @Override
+                public String toString(Course course) {
+                    return course == null ? "" : course.getCourseName() + " (" + course.getId() + ")";
+                }
+                @Override
+                public Course fromString(String s) {
+                    if (s == null || s.isEmpty()) return null;
+                    for (Course c : allCourses) {
+                        if (toString(c).equals(s)) return c;
+                    }
+                    return null;
+                }
+            });
+
+            teacherCombo.setConverter(new StringConverter<Teacher>() {
+                @Override
+                public String toString(Teacher teacher) {
+                    if (teacher == null) return "";
+                    String name = teacher.getPersonalName();
+                    return (name == null || name.isEmpty() ? "Teacher" : name) + " (" + teacher.getUserID() + ")";
+                }
+                @Override
+                public Teacher fromString(String s) {
+                    if (s == null || s.isEmpty()) return null;
+                    for (Teacher t : allTeachers) {
+                        if (toString(t).equals(s)) return t;
+                    }
+                    return null;
+                }
+            });
+
+            studentCombo.setConverter(new StringConverter<Student>() {
+                @Override
+                public String toString(Student student) {
+                    if (student == null) return "";
+                    String name = student.getPersonalName();
+                    return (name == null || name.isEmpty() ? "Student" : name) + " (" + student.getUserID() + ")";
+                }
+                @Override
+                public Student fromString(String s) {
+                    if (s == null || s.isEmpty()) return null;
+                    for (Student st : allStudents) {
+                        if (toString(st).equals(s)) return st;
+                    }
+                    return null;
+                }
+            });
+
+
+            setupTypeAhead(teacherCombo, allTeachers, teacher -> teacherCombo.getConverter().toString(teacher));
+            setupTypeAhead(courseCombo, allCourses, course -> courseCombo.getConverter().toString(course));
+            setupTypeAhead(studentCombo, allStudents, student -> studentCombo.getConverter().toString(student));
+
+
+            reportTypeCombo.valueProperty().addListener((obs, oldType, newType) -> updateVisibleFilters(newType));
+
+
+            setRowVisible(teacherRow, false);
+            setRowVisible(courseRow, false);
+            setRowVisible(studentRow, false);
+
+            if (SimpleClient.getClient() == null) {
+                System.err.println("Client is NOT connected to server!");
+            } else {
+                PrincipalControl.getInstance().requestReportFilterOptions();
+            }
+        }
+    }
+
+    public static void setLoggedInUser(User user)
+    {
+        loggedInUser = user;
     }
 
     // Reveals the filter rows required by the selected report type and hides the rest.
@@ -317,9 +343,18 @@ void handleGenerate(ActionEvent event)
     @FXML
     void back(ActionEvent event) throws IOException
     {
-        if (EventBus.getDefault().isRegistered(this)) {
+        if (EventBus.getDefault().isRegistered(this))
+        {
             EventBus.getDefault().unregister(this);
         }
-        App.setRoot("principalMainScreen");
+        if(loggedInUser instanceof Principal) {
+            loggedInUser = null;
+            App.setRoot("principalMainScreen");
+        }
+        else if(loggedInUser instanceof Teacher)
+        {
+            loggedInUser=null;
+            App.setRoot("examDashBoard");
+        }
     }
 }

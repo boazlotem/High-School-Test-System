@@ -45,6 +45,7 @@ public class PrincipalGUI
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
+        PrincipalStatisticsGUI.setLoggedInUser(PrincipalControl.getInstance().getLoggedInPrincipal());
         App.setRoot("principalStatisticsScreen");
     }
 
