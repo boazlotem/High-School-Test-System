@@ -57,7 +57,7 @@ public class TakeExamGUI {
             EventBus.getDefault().register(this);
         }
 
-        backBtn.setDisable(false);
+        hideBackButton();
 
         activeExam = StudentControl.getInstance().getSelectedActiveExam();
 
@@ -65,6 +65,7 @@ public class TakeExamGUI {
             statusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
             statusLabel.setText("No active exam was selected.");
             submitBtn.setDisable(true);
+            showBackButton();
             return;
         }
 
@@ -261,7 +262,7 @@ public class TakeExamGUI {
                 StudentControl.getInstance().getLoggedInStudent().setInExam(false);
 
 
-                backBtn.setDisable(false);
+                showBackButton();
             }
 
             else if (message.getCommand().equals("EXAM_ALREADY_SUBMITTED")) {
@@ -339,6 +340,22 @@ public class TakeExamGUI {
 
         } catch (IOException e) {
             e.printStackTrace();
+        }
+    }
+
+    private void hideBackButton() {
+        if (backBtn != null) {
+            backBtn.setVisible(false);
+            backBtn.setManaged(false);
+            backBtn.setDisable(true);
+        }
+    }
+
+    private void showBackButton() {
+        if (backBtn != null) {
+            backBtn.setVisible(true);
+            backBtn.setManaged(true);
+            backBtn.setDisable(false);
         }
     }
 }
