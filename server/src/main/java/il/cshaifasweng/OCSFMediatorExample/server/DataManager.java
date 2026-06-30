@@ -841,6 +841,24 @@ public class DataManager {
                     return false;
                 }
 
+                Long existingSubmissionCount = session.createQuery(
+                                "SELECT COUNT(se) FROM SolvedExam se " +
+                                        "WHERE se.studentID = :studentId " +
+                                        "AND se.examInstance.examNum = :examNum",
+                                Long.class)
+                        .setParameter("studentId", solvedExam.getStudentID())
+                        .setParameter("examNum", managedExam.getExamNum())
+                        .uniqueResult();
+
+                if (existingSubmissionCount != null && existingSubmissionCount > 0) {
+                    session.getTransaction().rollback();
+                    System.out.println("Duplicate submission blocked. Student ID: "
+                            + solvedExam.getStudentID()
+                            + ", Exam: "
+                            + managedExam.getExamNum());
+                    return false;
+                }
+
                 SolvedExam managedSolvedExam = new SolvedExam(
                         managedExam,
                         solvedExam.getStudentID(),
@@ -1021,6 +1039,29 @@ public class DataManager {
             return null;
         }
         return gradesByExam;
+    }
+
+    public static boolean hasStudentSubmittedExam(int studentId, String examNum) {
+        try (Session session = getSessionFactory().openSession()) {
+
+            String studentIdAsString = String.valueOf(studentId);
+
+            Long count = session.createQuery(
+                            "SELECT COUNT(se) FROM SolvedExam se " +
+                                    "WHERE se.studentID = :studentId " +
+                                    "AND se.examInstance.examNum = :examNum",
+                            Long.class)
+                    .setParameter("studentId", studentIdAsString)
+                    .setParameter("examNum", examNum)
+                    .uniqueResult();
+
+            return count != null && count > 0;
+
+        } catch (Exception e) {
+            System.err.println("Error checking duplicate solved exam: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
     }
 
     /**

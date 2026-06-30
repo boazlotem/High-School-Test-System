@@ -140,6 +140,13 @@ public class StudentGUI {
                 examCodeStatusLabel.setText("You are not registered to the course of this exam.");
             }
 
+            else if (command.equals("EXAM_ALREADY_SUBMITTED")) {
+                Platform.runLater(() -> {
+                    examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+                    examCodeStatusLabel.setText("You have already submitted this exam and cannot take it again.");
+                });
+            }
+
             else if (command.equals("SERVER_ERROR")) {
                 examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
                 examCodeStatusLabel.setText("Server error. Please try again.");
