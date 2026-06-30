@@ -41,9 +41,10 @@ back to pure bot management. Current state:
 
 **Why it is built this way for now:** the original milestone proved the full round-trip
 (UI → server → real Gemini → UI). On top of that verified foundation we have since added
-**student access** (the major direction) and **bot deletion**. The next planned work is
-**conversation history** (this branch, `BotChatHistory`). See
-[Section 9 — Future Work](#9-future-work--roadmap).
+**student access** (the major direction), **bot deletion**, and — on this branch
+(`BotChatHistory`) — **persistent conversation history** so the bot has memory across turns,
+window re-opens, and logins. The next planned work is **"Add Material"** (real course
+content). See [Section 9 — Future Work](#9-future-work--roadmap).
 
 ---
 
@@ -102,6 +103,11 @@ Key mechanisms reused by this feature:
      A pop-up is used so the chat "appears as a box" on top of the selection screen.
    - Registers `chatStage.setOnCloseRequest(e -> chatController.cleanup())` so the window
      unsubscribes from the EventBus when closed.
+5. Inside `setBot(...)`, the window immediately sends `Message("GET_CHAT_HISTORY", botID)` to
+   the server. The server looks up this student's saved conversation with that bot and replies
+   `CHAT_HISTORY` (a `List<ChatMessage>`). `onServerMessage` renders those saved turns as
+   bubbles (blue user / grey bot, in order) **before** any new message — so reopening a chat,
+   or logging out and back in, shows the previous conversation. (Details in §4.2/§4.3.)
 
 > **Historical note:** chat used to open from the teacher's Bot Creation screen
 > (`BotCreationScreenGUI.handleChat`). That button and handler were removed; the exact
@@ -110,19 +116,28 @@ Key mechanisms reused by this feature:
 
 ### 4.2 Sending a message (client → server → Gemini)
 
-4. In the chat window, the user types text and presses **Enter** or clicks **Send**.
-5. `BotChatScreenGUI.handleSend()` runs:
+6. In the chat window, the user types text and presses **Enter** or clicks **Send**.
+7. `BotChatScreenGUI.handleSend()` runs:
    - Ignores empty input.
    - Immediately renders the user's text as a **right-aligned blue bubble** (local echo).
    - Builds a `ChatRequest(botID, courseID, userText)` and sends it to the server:
      `SimpleClient.getClient().sendToServer(new Message("CHAT_MESSAGE", request))`.
-6. On the server, `SimpleServer` matches `case "CHAT_MESSAGE"`:
+8. On the server, `SimpleServer` matches `case "CHAT_MESSAGE"`:
    - Casts `message.getData()` back to `ChatRequest`.
-   - Calls `GeminiService.ask(req.getCourseID(), req.getUserText())`.
-7. `GeminiService.ask(...)`:
+   - Resolves **who is chatting** from `client.getInfo("user")` (server-side truth, set at
+     login) and takes their `getUserID()` as `studentID`. If no user is attached, replies
+     `SERVER_ERROR` and stops.
+   - Loads this student's prior turns with this bot:
+     `List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID)`.
+   - Calls `GeminiService.ask(req.getCourseID(), req.getUserText(), history)`.
+   - **Persists both turns** so the conversation survives: saves a `ChatMessage` with role
+     `"user"` (the question) and another with role `"model"` (the reply).
+9. `GeminiService.ask(...)`:
    - Loads the API key (see [Section 7](#7-api-key-configuration)).
-   - Builds the Gemini request JSON (a generic study-assistant system prompt + the single
-     user message).
+   - Builds the Gemini request JSON: a generic study-assistant system prompt, then the
+     **whole conversation** in `contents` — every prior turn (each `ChatMessage`'s `role` +
+     `content`) followed by the newest user message last. This replayed history is what gives
+     the bot memory (e.g. "give me an example" now resolves against the previous answer).
    - Sends an HTTPS POST to the Gemini endpoint using the JDK's built-in `HttpClient`.
    - Parses the reply text out of the JSON response.
    - **Always returns a String** — a real answer, or a safe fallback message if anything
@@ -130,14 +145,15 @@ Key mechanisms reused by this feature:
 
 ### 4.3 Returning the reply (server → client → UI)
 
-8. Back in `SimpleServer`, the returned text is wrapped:
-   `ChatResponse response = new ChatResponse(req.getBotID(), reply);` and sent to **that
-   client only**: `client.sendToClient(new Message("CHAT_REPLY", response))`.
-   - The `botID` is copied from request into response on purpose — see step 10.
-9. On the client, `SimpleClient` receives `CHAT_REPLY` and posts it on the EventBus.
-10. `BotChatScreenGUI.onServerMessage(...)` (a `@Subscribe` method) receives it:
-    - Ignores anything that is not `"CHAT_REPLY"`.
-    - Casts the data to `ChatResponse`.
+10. Back in `SimpleServer` (after the two `ChatMessage` rows are saved), the returned text is
+    wrapped: `ChatResponse response = new ChatResponse(req.getBotID(), reply);` and sent to
+    **that client only**: `client.sendToClient(new Message("CHAT_REPLY", response))`.
+    - The `botID` is copied from request into response on purpose — see step 12.
+11. On the client, `SimpleClient` receives `CHAT_REPLY` and posts it on the EventBus.
+12. `BotChatScreenGUI.onServerMessage(...)` (a `@Subscribe` method) receives it:
+    - Handles two commands: `CHAT_HISTORY` (the saved thread, on open — see §4.1 step 5) and
+      `CHAT_REPLY` (a new answer); ignores everything else.
+    - For `CHAT_REPLY`, casts the data to `ChatResponse`.
     - **Filters by `botID`**: because the EventBus broadcasts to *every* open chat window,
       each window only reacts to the reply whose `botID` matches its own bot. This is what
       keeps replies from landing in the wrong window when multiple chats are open.
@@ -145,42 +161,49 @@ Key mechanisms reused by this feature:
 
 ### 4.4 Closing the window
 
-11. Closing the chat window triggers `cleanup()`, which unregisters it from the EventBus so
-    it stops receiving messages.
+13. Closing the chat window triggers `cleanup()`, which unregisters it from the EventBus so
+    it stops receiving messages. The conversation is **not** lost — it is already saved in the
+    `chat_messages` table and will be reloaded next time the student opens this bot's chat.
 
 ### 4.5 ASCII diagram
 
 ```
-[Teacher selects bot + clicks Chat]
+[Student selects bot + clicks Chat]
         │
         ▼
-BotCreationScreenGUI.handleChat() ── opens ──▶ BotChatScreenGUI (new Stage)
-                                                      │ user types + Send
-                                                      ▼
-                              Message("CHAT_MESSAGE", ChatRequest{botID,courseID,text})
-                                                      │  (OCSF / TCP)
-                                                      ▼
-                              SimpleServer  case "CHAT_MESSAGE"
+StudentBotSelectionGUI.handleChat() ── opens ──▶ BotChatScreenGUI (new Stage)
                                                       │
+                       ┌──────────────────────────────┤ setBot(bot)
+                       │ ON OPEN                       │ THEN, per message:
+                       ▼                               ▼
+   Message("GET_CHAT_HISTORY", botID)     Message("CHAT_MESSAGE", ChatRequest{botID,courseID,text})
+                       │  (OCSF / TCP)                 │  (OCSF / TCP)
+                       ▼                               ▼
+   SimpleServer case "GET_CHAT_HISTORY"   SimpleServer case "CHAT_MESSAGE"
+                       │                               │  studentID = getInfo("user").getUserID()
+                       ▼                               ▼
+   DataManager.getChatHistory(botID,sid)  history = DataManager.getChatHistory(botID, studentID)
+                       │  List<ChatMessage>            │
+                       ▼                               ▼
+   Message("CHAT_HISTORY", list)          GeminiService.ask(courseID, text, history)
+                       │                               │  builds contents[] = history + new turn
+                       │                               │  HTTPS POST (Gson JSON)
+                       │                               ▼
+                       │                  Google Gemini  generateContent
+                       │                               │  JSON reply
+                       │                               ▼
+                       │                  extractReply(...) ──▶ "answer text"
+                       │                               │
+                       │                  DataManager.saveChatMessage(user turn)
+                       │                  DataManager.saveChatMessage(model turn)   ──▶ chat_messages table
+                       │                               │
+                       │                  Message("CHAT_REPLY", ChatResponse{botID, answer})
+                       │                               │  (back to THIS client only)
+                       ▼                               ▼
+              SimpleClient ──▶ EventBus.post(...) ──▶ BotChatScreenGUI.onServerMessage()
+                                                      │  (filter by botID, Platform.runLater)
                                                       ▼
-                              GeminiService.ask(courseID, text)
-                                                      │  HTTPS POST (Gson JSON)
-                                                      ▼
-                              Google Gemini  generateContent
-                                                      │  JSON reply
-                                                      ▼
-                              extractReply(...) ──▶ "answer text"
-                                                      │
-                              Message("CHAT_REPLY", ChatResponse{botID, answer})
-                                                      │  (back to THIS client only)
-                                                      ▼
-                              SimpleClient ──▶ EventBus.post(...)
-                                                      │
-                                                      ▼
-                              BotChatScreenGUI.onServerMessage()  (filter by botID)
-                                                      │  Platform.runLater
-                                                      ▼
-                              grey bot bubble appears in the chat
+                         CHAT_HISTORY → replay saved bubbles;  CHAT_REPLY → grey bot bubble
 ```
 
 ---
@@ -498,7 +521,10 @@ alone calls Gemini. The `.gitignore` entry is the safeguard against accidental c
   }
   ```
   Note Gemini uses the role name **`model`** (not "assistant"). The newest user message is
-  the last entry. (Today `contents` holds only the single latest message — no history yet.)
+  the last entry. `contents` now holds the **full prior conversation** (each saved
+  `ChatMessage` mapped to a `{role, parts}` entry) followed by the newest user message — this
+  is what gives the bot memory. The stored role strings (`"user"`/`"model"`) are passed
+  through unchanged because they already match Gemini's vocabulary.
 - **Response body shape:** the answer is at `candidates[0].content.parts[0].text`. An empty
   `candidates` array usually means the prompt was blocked by a safety filter (check
   `promptFeedback` if needed).
@@ -567,7 +593,15 @@ which the bot answers from. Plan:
 ### 9.6 Robustness (only as needed)
 - Move the blocking Gemini call onto an executor if concurrency grows.
 - Input length caps / basic rate limiting to protect the API quota.
-- Optional: persist chat history so students can resume past conversations.
+- **History cap** (carried over from 9.2): the full conversation is currently sent to Gemini
+  on every message, which grows the request (and token cost) without bound on long chats.
+  Decide a strategy — e.g. send only the last *N* turns, or trim oldest turns to a
+  character/token budget — and apply it in the `CHAT_MESSAGE` handler before calling
+  `GeminiService.ask`. (Storage is unaffected; this only limits what is replayed to Gemini.)
+- Chat persistence so students can resume past conversations — ✅ DONE (see 9.2). Note that
+  `hbm2ddl.auto=create` recreates the schema on every **server restart**, so persisted chats
+  reset when the server restarts; switching to `hbm2ddl.auto=update` would make them durable
+  across restarts (deferred — it is a project-wide DB setting, not chat-specific).
 
 ---
 
