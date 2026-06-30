@@ -426,6 +426,8 @@ public class ExamDashboardGUI {
     @FXML
     public void handleReports(ActionEvent event){
         try {
+            Message message=new Message("GET_TEACHER_CHECKED_EXAMS_RESULTS_LIST", TeacherControl.getInstance().getLoggedInTeacher().getUserID());
+            SimpleClient.getClient().sendToServer(message);
             App.setRoot("teacherCheckedExamsResults");
         }
         catch (Exception e) {

@@ -46,6 +46,7 @@ public class SimpleServer extends AbstractServer
 									client.sendToClient(new Message("LOGIN_SUCCESS", safeTeacher));
 								}
 								else if (user instanceof Principal) {
+									client.setInfo("user", user);
 									Principal safePrincipal = getCleanPrincipal((Principal) user);
 									client.sendToClient(new Message("LOGIN_SUCCESS", safePrincipal));
 								}
@@ -90,6 +91,7 @@ public class SimpleServer extends AbstractServer
 						if (success)
 						{
 							client.sendToClient(new Message("UPDATE_SUCCESS"));
+							notifyPrincipal();
 						}
 						else
 						{
@@ -120,6 +122,7 @@ public class SimpleServer extends AbstractServer
 						if(success)
 						{
 							client.sendToClient(new Message("SAVE_SUCCESS"));
+							notifyPrincipal();
 						}
 						else
 						{
@@ -135,7 +138,8 @@ public class SimpleServer extends AbstractServer
 						{
 							client.sendToClient(new Message("EXAM_SAVE_SUCCESS"));
 							newExamCreated(newExam.getSubjectID());
-							newExamCreatedForTeachers(newExam.getCourseID());
+							notifyTeachersOfCourse(newExam.getCourseID(), "NEW_EXAM_IN_COURSE");
+							notifyPrincipal();
 						}
 						else
 						{
@@ -172,7 +176,8 @@ public class SimpleServer extends AbstractServer
 						if (approveCourseID != null)
 						{
 							client.sendToClient(new Message("EXAM_APPROVE_SUCCESS"));
-							ExamStatusChanged(approveCourseID);
+							notifyTeachersOfCourse(approveCourseID, "EXAM_STATUS_UPDATED");
+							notifyPrincipal();
 						}
 						else
 						{
@@ -196,7 +201,8 @@ public class SimpleServer extends AbstractServer
 						if (disapproveCourseID != null)
 						{
 							client.sendToClient(new Message("EXAM_DISAPPROVE_SUCCESS"));
-							ExamStatusChanged(disapproveCourseID);
+							notifyTeachersOfCourse(disapproveCourseID, "EXAM_STATUS_UPDATED");
+							notifyPrincipal();
 						}
 						else
 						{
@@ -496,7 +502,7 @@ public class SimpleServer extends AbstractServer
 
 						if (success) {
 							client.sendToClient(new Message("PUBLISH_ALL_SUCCESS"));
-
+							notifyPrincipal();
 							notifyTeachersOfSolvedExamCourses(list, "CHECKED_EXAMS_UPDATED");
 							StudentResultsUpdated();
 
@@ -658,6 +664,20 @@ public class SimpleServer extends AbstractServer
 
 						Object[] responseData = {gradesByExam, filterObj};
 						client.sendToClient(new Message("DATA", responseData));
+						break;
+					}
+					case "GET_TEACHER_CHECKED_EXAMS_RESULTS_LIST":
+					{
+						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForTeacher((int) message.getData());
+						if (checkedExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+						} else {
+							ArrayList<CheckedExam> cleanCheckedExams = getCleanCheckedExamList(checkedExams);
+
+							System.out.println("Sending TEACHER_CHECKED_EXAMS_LIST to client. Size = " + cleanCheckedExams.size());
+
+							client.sendToClient(new Message("CHECKED_EXAMS_RESULTS_LIST", cleanCheckedExams));
+						}
 						break;
 					}
 				}
@@ -896,10 +916,6 @@ public class SimpleServer extends AbstractServer
 		return cleanQuestions;
 	}
 
-	private synchronized void ExamStatusChanged(String courseID) {
-		notifyTeachersOfCourse(courseID, "EXAM_STATUS_UPDATED");
-	}
-
 	private synchronized void newExamCreated(String subjectID) {
 		Thread[] connections = getClientConnections();
 		if (connections == null || subjectID == null) return;
@@ -947,6 +963,26 @@ public class SimpleServer extends AbstractServer
 			}
 		}
 	}
+
+	private synchronized void notifyPrincipal() {
+		Thread[] connections = getClientConnections();
+		for (Thread t : connections) {
+			if (t instanceof ConnectionToClient) {
+				ConnectionToClient conn = (ConnectionToClient) t;
+				Object user = conn.getInfo("user");
+				if (user instanceof Principal) {
+					Principal principal = (Principal) user;
+					try {
+						conn.sendToClient(new Message("UPDATE_PRINCIPAL_SCREEN", null));
+					} catch (IOException e) {
+						System.err.println("Error notifying teacher: " + e.getMessage());
+					}
+
+				}
+			}
+		}
+	}
+
 	private synchronized void notifyTeachersOfSolvedExamCourses(List<SolvedExam> solvedExams, String command) {
 		if (solvedExams == null) {
 			return;

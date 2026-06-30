@@ -1197,6 +1197,70 @@ public class DataManager {
 
             return data;
         }
+    public static List<CheckedExam> getPublishedCheckedExamsForTeacher(int teacherID) {
+        List<CheckedExam> data = null;
+
+        try (Session session = getSessionFactory().openSession()) {
+
+            String teacherIdAsString = String.valueOf(teacherID);
+
+            data = session.createQuery(
+                            "FROM CheckedExam c " +
+                                    "WHERE c.isPublished = true " +
+                                    "AND c.solvedExam.examInstance.teacherID = :teacherId",
+                            CheckedExam.class)
+                    .setParameter("teacherId", teacherIdAsString)
+                    .getResultList();
+
+            if (data != null) {
+                for (CheckedExam checkedExam : data) {
+                    SolvedExam solvedExam = checkedExam.getSolvedExam();
+
+                    if (solvedExam != null) {
+                        solvedExam.getId();
+                        solvedExam.getStudentID();
+                        solvedExam.getTime();
+
+                        if (solvedExam.getStudentAnswer() != null) {
+                            solvedExam.getStudentAnswer().size();
+                        }
+
+                        Exam exam = solvedExam.getExamInstance();
+
+                        if (exam != null) {
+                            exam.getExamNum();
+                            exam.getCourseID();
+                            exam.getSubjectID();
+
+                            if (exam.getQuestions() != null) {
+                                exam.getQuestions().size();
+
+                                for (Question q : exam.getQuestions()) {
+                                    q.getQuestionText();
+
+                                    if (q.getOptions() != null) {
+                                        q.getOptions().size();
+                                    }
+                                }
+                            }
+
+                            if (exam.getPoints() != null) {
+                                exam.getPoints().size();
+                            }
+                        }
+                    }
+                }
+            }
+
+            System.out.println("Published checked exams for teacher " + teacherID + ": " + (data == null ? 0 : data.size()));
+
+        } catch (Exception e) {
+            System.err.println("Error fetching published checked exams for student: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return data;
+    }
         public static  boolean extendActiveExamTime(ActiveExam activeExam)
         {
             boolean isUpdated = false;
