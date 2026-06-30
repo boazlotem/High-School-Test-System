@@ -1,6 +1,7 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.Bot;
+import il.cshaifasweng.OCSFMediatorExample.entities.ChatMessage;
 import il.cshaifasweng.OCSFMediatorExample.entities.ChatRequest;
 import il.cshaifasweng.OCSFMediatorExample.entities.ChatResponse;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
@@ -18,6 +19,7 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
 import java.io.IOException;
+import java.util.List;
 
 public class BotChatScreenGUI {
 
@@ -45,11 +47,17 @@ public class BotChatScreenGUI {
         }
     }
 
-    // Called by the opener (BotCreationScreenGUI) to tell the chat which bot it talks to.
+    // Called by the opener (StudentBotSelectionGUI) to tell the chat which bot it talks to.
     public void setBot(Bot bot) {
         this.bot = bot;
         if (bot != null) {
             headerLabel.setText("Chat with " + bot.getBotName());
+            // Load any saved conversation with this bot so it survives close/reopen and logout.
+            try {
+                SimpleClient.getClient().sendToServer(new Message("GET_CHAT_HISTORY", bot.getBotID()));
+            } catch (IOException e) {
+                System.err.println("Could not request chat history: " + e.getMessage());
+            }
         }
     }
 
@@ -78,6 +86,20 @@ public class BotChatScreenGUI {
     // Receives the response from Gemini
     @Subscribe
     public void onServerMessage(Message message) {
+        // The saved conversation, sent when the window opens. Render it before any new replies.
+        if ("CHAT_HISTORY".equals(message.getCommand())) {
+            @SuppressWarnings("unchecked")
+            List<ChatMessage> history = (List<ChatMessage>) message.getData();
+            Platform.runLater(() -> {
+                for (ChatMessage m : history) {
+                    // The EventBus broadcasts to every open chat window; keep only this bot's turns.
+                    if (bot != null && m.getBotID() == bot.getBotID()) {
+                        addMessage(m.getContent(), "user".equals(m.getRole()));
+                    }
+                }
+            });
+            return;
+        }
         if (!"CHAT_REPLY".equals(message.getCommand())) {
             return;
         }

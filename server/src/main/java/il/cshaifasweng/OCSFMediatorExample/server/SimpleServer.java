@@ -359,12 +359,35 @@ public class SimpleServer extends AbstractServer
 					{
 						// Getting the request object from BotChatScreenGUI
 						ChatRequest req = (ChatRequest) message.getData();
-						// Sending the request to the GeminiService class (The only class that talks to Gemini)
-						// for processing the data, sending it to Gemini and receiving the reply
-						String reply = GeminiService.ask(req.getCourseID(), req.getUserText());
+						// The chatter's identity is server-side truth, never trusted from the payload.
+						User chatter = (User) client.getInfo("user");
+						if (chatter == null) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+							break;
+						}
+						int studentID = chatter.getUserID();
+						// Load this student's prior turns with this bot so the reply has memory.
+						List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
+						// Send the conversation to GeminiService (the only class that talks to Gemini).
+						String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history);
+						// Persist both the user's message and the bot's reply so the conversation survives.
+						DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "user", req.getUserText()));
+						DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "model", reply));
 						// Wrapping the reply in a ChatResponse object and sending it to the client (SimpleClient -> BotChatScreenGUI - onServerMessage)
 						ChatResponse response = new ChatResponse(req.getBotID(), reply);
 						client.sendToClient(new Message("CHAT_REPLY", response));
+						break;
+					}
+					case "GET_CHAT_HISTORY": // Replay a student's saved conversation with a bot
+					{
+						int botID = (int) message.getData();
+						User historyRequester = (User) client.getInfo("user");
+						if (historyRequester == null) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+							break;
+						}
+						List<ChatMessage> hist = DataManager.getChatHistory(botID, historyRequester.getUserID());
+						client.sendToClient(new Message("CHAT_HISTORY", new ArrayList<>(hist)));
 						break;
 					}
 					case "DELETE_BOT":

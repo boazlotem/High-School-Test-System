@@ -35,9 +35,9 @@ back to pure bot management. Current state:
 | **Who can chat** | A **student**, from the new **Student Bot Selection** screen (`Learning Bot` button on the student dashboard). The teacher's Chat button was **removed** — teachers only manage bots. | Refine which bots a student may see (e.g. only active bots), server-side enforcement |
 | **Which bots are listed** | For a student: the bots whose course is one the student is **enrolled in** (resolved from the student's `courseList`). For a teacher: the bots for the teacher's own courses. | (as above) |
 | **Bot management** | Teachers can **create** and **delete** bots from the Bot Creation screen. Delete is wired end-to-end (no confirmation dialog — deletes immediately). | "Add Material" still stubbed; bot status still always `true`/unenforced |
-| **Memory** | **None** — every message is standalone; the bot does not remember earlier turns | Full conversation history sent with each request (this branch's focus) |
+| **Memory** | **Persistent.** Each student↔bot conversation is saved in the DB (`chat_messages`) and replayed into the prompt, so the bot remembers earlier turns. History survives closing the window and logging out/in. | Optional refinements (history cap, summarisation for very long chats) |
 | **Course material** | **None** — the bot answers from general knowledge with a generic per-course prompt | Teacher-supplied course material ("Add Material") fed into the prompt |
-| **Persistence of chat** | **None** — messages live only in the open window | Optional: persist conversations so students can resume |
+| **Persistence of chat** | **Yes** — every turn is stored in the `chat_messages` table, keyed by `(botID, studentID)`; reopening the chat (even after logout) reloads the full thread | Optional: per-conversation clearing / multiple threads per bot |
 
 **Why it is built this way for now:** the original milestone proved the full round-trip
 (UI → server → real Gemini → UI). On top of that verified foundation we have since added
@@ -193,6 +193,11 @@ BotCreationScreenGUI.handleChat() ── opens ──▶ BotChatScreenGUI (new S
 |---|---|---|---|
 | Client → Server | `CHAT_MESSAGE` | `ChatRequest` | "User sent this message to this bot." |
 | Server → Client | `CHAT_REPLY` | `ChatResponse` | "Here is the bot's answer for that bot." |
+| Client → Server | `GET_CHAT_HISTORY` | `int botID` | "Give me my saved conversation with this bot." (**NEW**) |
+| Server → Client | `CHAT_HISTORY` | `List<ChatMessage>` | The student's persisted turns with that bot, oldest first. (**NEW**) |
+
+The student is identified **server-side** from `client.getInfo("user")` (never the client
+payload), so history is always scoped to `(botID, the logged-in student)`.
 
 **Bot management / listing** (used by both the teacher screen and the student screen):
 
@@ -241,6 +246,20 @@ constructor, and getters/setters, matching the style of `Bot.java`.
 The mirror payload for `CHAT_REPLY`. Fields:
 - `botID` (`int`) — lets each open chat window decide whether the reply is meant for it
 - `replyText` (`String`) — the bot's answer (or a safe fallback message)
+
+#### `ChatMessage.java` — **NEW**
+A JPA `@Entity` (`@Table(name = "chat_messages")`) **and** a wire payload (it travels in
+`CHAT_HISTORY`, so it is `Serializable`). One row = one persisted chat turn. Fields:
+- `id` (`int`, auto-generated primary key) — also gives stable chronological ordering
+- `botID` (`int`) — which bot the turn belongs to
+- `studentID` (`int`) — the chatter's `User.getUserID()`
+- `role` (`String`) — Gemini's role names verbatim: `"user"` or `"model"`
+- `content` (`String`, mapped `TEXT`) — the message text (replies can be long)
+- `timestamp` (`long`) — creation time (`System.currentTimeMillis()`), ordering/display aid
+
+A **conversation** is simply all rows sharing the same `(botID, studentID)`, ordered by `id`.
+There is one shared `chat_messages` table — students/bots are separated by these columns,
+never by separate tables.
 
 ### 6.2 `client` module (JavaFX GUI)
 
@@ -295,11 +314,13 @@ The chat window layout (a `BorderPane`, ~420×500):
 #### `BotChatScreenGUI.java` — **NEW**
 Controller for the chat window:
 - `initialize()` — registers this controller on the EventBus (so it can receive replies).
-- `setBot(Bot)` — stores which bot this window talks to and sets the header text.
+- `setBot(Bot)` — stores which bot this window talks to, sets the header text, and sends
+  `GET_CHAT_HISTORY` (the bot's `botID`) so any saved conversation is reloaded on open.
 - `handleSend(ActionEvent)` — local-echoes the user's bubble, builds a `ChatRequest`, sends
   `CHAT_MESSAGE`. On a send failure, shows a "(Could not reach the server.)" bubble.
-- `onServerMessage(Message)` `@Subscribe` — handles `CHAT_REPLY`, filters by `botID`,
-  renders the bot bubble with `Platform.runLater`.
+- `onServerMessage(Message)` `@Subscribe` — handles `CHAT_HISTORY` (renders each saved turn,
+  filtered by `botID`, blue for `"user"` / grey for `"model"`) and `CHAT_REPLY` (filters by
+  `botID`, renders the bot bubble), both via `Platform.runLater`.
 - `cleanup()` — unregisters from the EventBus (called on window close).
 - `addMessage(String, boolean)` — creates a styled bubble: right-aligned blue for the user,
   left-aligned grey for the bot; appends it and auto-scrolls to the newest message.
@@ -319,19 +340,38 @@ is safe to read after login). The student chat window also talks to `SimpleClien
 ### 6.3 `server` module
 
 #### `SimpleServer.java` — **MODIFIED**
-Added `case "CHAT_MESSAGE"` to the dispatch switch:
+`case "CHAT_MESSAGE"` now identifies the student server-side, loads prior turns, asks Gemini
+**with** that history, and persists both the user message and the reply:
 ```java
 case "CHAT_MESSAGE":
 {
     ChatRequest req = (ChatRequest) message.getData();
-    String reply = GeminiService.ask(req.getCourseID(), req.getUserText());
+    User chatter = (User) client.getInfo("user");
+    if (chatter == null) { client.sendToClient(new Message("SERVER_ERROR")); break; }
+    int studentID = chatter.getUserID();
+    List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
+    String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history);
+    DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "user", req.getUserText()));
+    DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "model", reply));
     ChatResponse response = new ChatResponse(req.getBotID(), reply);
     client.sendToClient(new Message("CHAT_REPLY", response));
     break;
 }
 ```
-No new imports were needed (`ChatRequest`/`ChatResponse` come in via the existing
-`entities.*` wildcard import; `GeminiService` is in the same package).
+And a new `case "GET_CHAT_HISTORY"` replays a student's saved thread for one bot:
+```java
+case "GET_CHAT_HISTORY":
+{
+    int botID = (int) message.getData();
+    User historyRequester = (User) client.getInfo("user");
+    if (historyRequester == null) { client.sendToClient(new Message("SERVER_ERROR")); break; }
+    List<ChatMessage> hist = DataManager.getChatHistory(botID, historyRequester.getUserID());
+    client.sendToClient(new Message("CHAT_HISTORY", new ArrayList<>(hist)));
+    break;
+}
+```
+No new imports were needed (`ChatRequest`/`ChatResponse`/`ChatMessage`/`User` come in via the
+existing `entities.*` wildcard import; `GeminiService` is in the same package).
 
 Also added `case "DELETE_BOT"` next to the existing `CREATE_BOT` / `GET_BOTS` cases:
 ```java
@@ -352,8 +392,10 @@ case "DELETE_BOT":
 > waits, which is acceptable for a question/answer interaction. If high concurrency becomes
 > a concern, move the call onto an executor (see roadmap).
 
-#### `GeminiService.java` — **NEW**
-The only class that talks to Gemini. Public API: `static String ask(String courseID, String userText)`.
+#### `GeminiService.java` — **NEW / MODIFIED**
+The only class that talks to Gemini. Public API:
+`static String ask(String courseID, String userText, List<ChatMessage> history)` — `history`
+is the prior turns of this conversation (oldest first), **not** including `userText`.
 Internals:
 - **Constants:** `MODEL` (currently `gemini-2.5-flash`) and `ENDPOINT`
   (`https://generativelanguage.googleapis.com/v1beta/models/<MODEL>:generateContent`).
@@ -369,24 +411,34 @@ Internals:
 - `loadApiKey()` — checks **in order**: (1) `GEMINI_API_KEY` environment variable,
   (2) an external `gemini.properties` in the working directory, (3) the bundled
   `gemini.properties` on the classpath. Returns `null` if none provide it.
-- `buildRequestBody(...)` — uses Gson to construct:
+- `buildRequestBody(...)` — uses Gson to construct the body, now **including the history**:
+  it loops each prior `ChatMessage` into `contents` (passing the stored `role` straight
+  through — `"user"`/`"model"` already match Gemini) and appends the newest user message last:
   ```json
   {
     "system_instruction": { "parts": [{ "text": "You are a helpful study assistant for the course \"<courseID>\". ..." }] },
-    "contents": [ { "role": "user", "parts": [{ "text": "<userText>" }] } ]
+    "contents": [
+      { "role": "user",  "parts": [{ "text": "<earlier question>" }] },
+      { "role": "model", "parts": [{ "text": "<earlier answer>" }] },
+      { "role": "user",  "parts": [{ "text": "<newest userText>" }] }
+    ]
   }
   ```
-  Gson is used (instead of string concatenation) so quotes/newlines in the user's text are
-  escaped correctly.
+  A small `buildTurn(role, text)` helper builds each entry. Gson is used (instead of string
+  concatenation) so quotes/newlines in the text are escaped correctly.
 - `extractReply(...)` — navigates `candidates[0].content.parts[0].text`. Handles empty
   `candidates` (usually a safety-filter block) and parse errors with fallback messages.
 
 #### `DataManager.java` — **MODIFIED**
 Owns the Hibernate `SessionFactory`. Bot-related methods: `botExistsForCourse(courseID)`,
-`saveNewBot(bot)`, `getBots(courseList)`, and now **`deleteBot(int botID)`** — an HQL
-`DELETE FROM Bot b WHERE b.botID = :id` wrapped in a transaction (mirrors `saveNewBot`'s
-session/commit/rollback style), returning `true` if a row was removed. The chat feature
-itself still does **not** touch the database (no chat persistence yet).
+`saveNewBot(bot)`, `getBots(courseList)`, and **`deleteBot(int botID)`**. It also registers
+the new entity (`configuration.addAnnotatedClass(ChatMessage.class)` in `getSessionFactory()`).
+Chat persistence adds two methods:
+- **`saveChatMessage(ChatMessage msg)`** — `session.save(msg)` in a transaction (mirrors
+  `saveNewBot`'s commit/rollback style); returns `true` on success.
+- **`getChatHistory(int botID, int studentID)`** — HQL
+  `FROM ChatMessage m WHERE m.botID = :b AND m.studentID = :s ORDER BY m.id`, returning the
+  conversation oldest-first.
 
 ### 6.4 Build & config files
 
@@ -471,15 +523,21 @@ user-agnostic) `BotChatScreenGUI`. The chat entry point was **moved off** the te
   **server-side** (via `client.getInfo("user")`) is deferred.
 - Optionally filter to **active** bots once `botStatus` gains a meaning (see 9.5).
 
-### 9.2 Conversation history (memory) — ⏳ CURRENT (branch `BotChatHistory`)
-Currently each message is standalone, so the bot cannot follow up ("give me an example" has
-no context). Plan:
-- Extend `ChatRequest` to carry the prior turns (or keep history client-side per window and
-  send the full transcript each time).
-- `GeminiService.buildRequestBody` loops the history into `contents` with alternating
-  `user`/`model` roles.
-- Decision: keep history on the **client** (each window already has its messages — simplest)
-  vs. on the **server** per session (`client.setInfo`).
+### 9.2 Conversation history (memory) — ✅ DONE (branch `BotChatHistory`)
+The bot now remembers the conversation, and history **persists** across closing the window
+and logging out/in. **Decision taken:** history lives in the **database** (source of truth),
+so the **server owns it** — the client just displays what the server returns.
+- New `ChatMessage` entity → one shared `chat_messages` table, keyed by `(botID, studentID)`.
+- `DataManager.saveChatMessage(...)` / `getChatHistory(botID, studentID)` persist and reload turns.
+- `CHAT_MESSAGE` now: identify the student via `client.getInfo("user")` → load prior turns →
+  `GeminiService.ask(courseID, userText, history)` → save **both** the user turn and the reply.
+- `GeminiService.buildRequestBody` loops `history` into `contents` (alternating `user`/`model`)
+  before appending the newest user message.
+- New `GET_CHAT_HISTORY` → `CHAT_HISTORY` pair: the chat window requests its saved thread in
+  `setBot(...)` and renders it on open.
+
+**Still open / refinement:** a **history cap** (how many past turns to send to Gemini) is not
+yet applied — the full thread is sent each time. To be decided (see 9.6).
 
 ### 9.3 "Add Material" (make it a real study bot)
 Wire the currently-stubbed **Add Material** button so teachers can attach course content,
@@ -535,6 +593,7 @@ which the bot answers from. Plan:
 |---|---|---|---|
 | `ChatRequest.java` | entities | NEW | Wire payload: user message → server |
 | `ChatResponse.java` | entities | NEW | Wire payload: bot reply → client |
+| `ChatMessage.java` | entities | NEW | JPA entity + wire payload: one persisted chat turn |
 | `botChatScreen.fxml` | client | NEW | Chat window layout |
 | `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render) |
 | `studentBotSelection.fxml` | client | NEW | Student's bot-picker screen (table + Chat) |
@@ -545,9 +604,9 @@ which the bot answers from. Plan:
 | `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot**; **removed** the Chat button |
 | `BotCreationScreenGUI.java` | client | MODIFIED | Added `handleDeleteBot` + `BOT_DELETED`; **removed** `handleChat` |
 | `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (sends `DELETE_BOT`) |
-| `GeminiService.java` | server | NEW | Calls Gemini; builds/parses JSON; loads the key |
-| `SimpleServer.java` | server | MODIFIED | Added `CHAT_MESSAGE` → `CHAT_REPLY` and `DELETE_BOT` → `BOT_DELETED` |
-| `DataManager.java` | server | MODIFIED | Added `deleteBot(int)` (HQL delete) |
+| `GeminiService.java` | server | NEW/MOD | Calls Gemini; now takes history and replays it into `contents` |
+| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` loads/persists history; added `GET_CHAT_HISTORY` → `CHAT_HISTORY`; `DELETE_BOT` → `BOT_DELETED` |
+| `DataManager.java` | server | MODIFIED | Added `deleteBot(int)`, `saveChatMessage`, `getChatHistory`; registered `ChatMessage` |
 | `pom.xml` (server) | server | MODIFIED | Added Gson dependency |
 | `gemini.properties` | server | NEW (git-ignored) | Stores the API key |
 | `.gitignore` | CHANGE_ME | MODIFIED | Ignores `gemini.properties` |

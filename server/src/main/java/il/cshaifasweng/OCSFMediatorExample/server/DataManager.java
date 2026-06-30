@@ -62,6 +62,7 @@ public class DataManager {
             configuration.addAnnotatedClass(Bot.class);
             configuration.addAnnotatedClass(SolvedExam.class);
             configuration.addAnnotatedClass(CheckedExam.class);
+            configuration.addAnnotatedClass(ChatMessage.class);
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())
@@ -240,6 +241,41 @@ public class DataManager {
         } finally {
             if (session != null) session.close();
         }
+    }
+
+    // Persists one chat turn (user or model). Mirrors saveNewBot's session/transaction style.
+    public static boolean saveChatMessage(ChatMessage msg) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.save(msg);
+            session.getTransaction().commit();
+            return true;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return false;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
+    // Returns this student's full conversation with one bot, oldest first.
+    public static List<ChatMessage> getChatHistory(int botID, int studentID) {
+        List<ChatMessage> data = new ArrayList<>();
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery(
+                            "FROM ChatMessage m WHERE m.botID = :b AND m.studentID = :s ORDER BY m.id",
+                            ChatMessage.class)
+                    .setParameter("b", botID)
+                    .setParameter("s", studentID)
+                    .getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching chat history: " + e.getMessage());
+        }
+        return data;
     }
 
     public static List<Bot> getBots(List<Course> courseList) {
