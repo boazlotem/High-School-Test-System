@@ -32,6 +32,9 @@
                 <Button fx:id="backBtn"
                         text="Back"
                         onAction="#backToDashboard"
+                        visible="false"
+                        managed="false"
+                        disable="true"
                         style="-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
             </children>
         </HBox>
