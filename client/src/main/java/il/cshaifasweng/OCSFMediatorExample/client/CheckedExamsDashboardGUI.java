@@ -174,12 +174,48 @@ public class CheckedExamsDashboardGUI {
             });
         }
 
+        else if (message.getCommand().equals("CHECKED_EXAMS_UPDATED")) {
+            Platform.runLater(() -> {
+                System.out.println("Checked exams updated. Reloading checked exams dashboard...");
+                reloadSolvedExamsTable();
+            });
+        }
+
+        else if (message.getCommand().equals("PUBLISH_ALL_SUCCESS")) {
+            Platform.runLater(() -> {
+                System.out.println("Grades published successfully. Reloading checked exams dashboard...");
+                reloadSolvedExamsTable();
+            });
+        }
+
+        else if (message.getCommand().equals("PUBLISH_ALL_FAILED")) {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setTitle("Publish Failed");
+                alert.setHeaderText(null);
+                alert.setContentText("Failed to publish grades.");
+                alert.showAndWait();
+            });
+        }
+
         else if (message.getCommand().equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.ERROR, "An error occurred while communicating with the server.");
                 alert.setTitle("Server Error");
                 alert.showAndWait();
             });
+        }
+    }
+
+    private void reloadSolvedExamsTable() {
+        Course selectedCourse = courseSelectCombo.getValue();
+
+        if (selectedCourse != null) {
+            List<Course> selectedCourses = new ArrayList<>();
+            selectedCourses.add(selectedCourse);
+            TeacherControl.getInstance().requestSolvedExamBank(selectedCourses);
+        } else {
+            TeacherControl.getInstance().requestSolvedExamBank(null);
         }
     }
 
@@ -226,7 +262,6 @@ public class CheckedExamsDashboardGUI {
         List<SolvedExam> solvedExams = new ArrayList<>(solvedExamsTable.getItems());
         try {
             SimpleClient.getClient().sendToServer(new Message("PUBLISH_ALL_GRADES", solvedExams));
-            TeacherControl.getInstance().requestSolvedExamBank(null);
         } catch (IOException e) {
             e.printStackTrace();
         }
