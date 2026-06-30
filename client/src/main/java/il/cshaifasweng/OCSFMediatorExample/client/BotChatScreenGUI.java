@@ -18,7 +18,6 @@ import javafx.scene.layout.VBox;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
-import java.io.IOException;
 import java.util.List;
 
 public class BotChatScreenGUI {
@@ -48,19 +47,17 @@ public class BotChatScreenGUI {
     }
 
     // Called by the opener (StudentBotSelectionGUI) to tell the chat which bot it talks to.
+    // Sends a chat history request to the server, receives it in the onServerMessage method.
     public void setBot(Bot bot) {
         this.bot = bot;
         if (bot != null) {
             headerLabel.setText("Chat with " + bot.getBotName());
             // Load any saved conversation with this bot so it survives close/reopen and logout.
-            try {
-                SimpleClient.getClient().sendToServer(new Message("GET_CHAT_HISTORY", bot.getBotID()));
-            } catch (IOException e) {
-                System.err.println("Could not request chat history: " + e.getMessage());
-            }
+            StudentControl.getInstance().requestChatHistory(bot.getBotID());
         }
     }
 
+    // Called when the user presses the button to send a message to the chat
     @FXML
     void handleSend(ActionEvent event) {
         String text = inputField.getText();
@@ -70,16 +67,12 @@ public class BotChatScreenGUI {
         if (bot == null || SimpleClient.getClient() == null) {
             return;
         }
-
+        // Adds a blue chat bubble for the user's text
         addMessage(text.trim(), true);
         inputField.clear();
 
-        try {
-            ChatRequest request = new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim());
-            SimpleClient.getClient().sendToServer(new Message("CHAT_MESSAGE", request));
-        } catch (IOException e) {
-            addMessage("(Could not reach the server.)", false);
-        }
+        ChatRequest request = new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim());
+        StudentControl.getInstance().sendChatMessage(request);
     }
 
 

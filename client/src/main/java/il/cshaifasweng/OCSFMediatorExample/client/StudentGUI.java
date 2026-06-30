@@ -96,6 +96,8 @@ public class StudentGUI {
         App.setRoot("studentResults");
     }
 
+    // When the "Learning Bot" button is pressed,
+    // unregisters from the EventBus and navigates to the "StudentBotSelectionGUI" screen.
     @FXML
     void openLearningBot(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {

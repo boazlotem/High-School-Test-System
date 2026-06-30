@@ -48,12 +48,13 @@ public class StudentBotSelectionGUI {
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+        // Configures how each of the three columns in the bots TableView pulls its display text out of a Bot object.
         setupBotsTable();
-
         // Load the bots for the courses this student is enrolled in.
         StudentControl.getInstance().requestBots();
     }
 
+    // Setting up the empty bots table.
     private void setupBotsTable() {
         botNameCol.setCellValueFactory(new PropertyValueFactory<>("botName"));
 
@@ -76,6 +77,7 @@ public class StudentBotSelectionGUI {
 
     @FXML
     void handleChat(ActionEvent event) {
+        // Getting the bot from the selected row
         Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
         if (selectedBot == null) {
             showAlert("Please select a bot to chat with.");
@@ -83,14 +85,18 @@ public class StudentBotSelectionGUI {
         }
 
         try {
+            // Loads botChatScreen.fxml and gets its controller (BotChatScreenGUI),
             FXMLLoader loader = new FXMLLoader(getClass().getResource("botChatScreen.fxml"));
             Parent CHANGE_ME = loader.load();
             BotChatScreenGUI chatController = loader.getController();
+            // Calls setBot to tell the chat window which bot it represents.
             chatController.setBot(selectedBot);
 
+            // Opens the chat as a new pop-up window
             Stage chatStage = new Stage();
             chatStage.setTitle("Chat - " + selectedBot.getBotName());
             chatStage.setScene(new Scene(CHANGE_ME));
+            // The window unsubscribes from the EventBus when closed.
             chatStage.setOnCloseRequest(e -> chatController.cleanup());
             chatStage.show();
         } catch (IOException e) {
@@ -98,10 +104,12 @@ public class StudentBotSelectionGUI {
         }
     }
 
+    // Getting a response from the server containing the bot list for the student
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
         if ("BOTS_LIST".equals(command)) {
+            // populating the list with the bots received from the database
             List<Bot> bots = (List<Bot>) message.getData();
             Platform.runLater(() -> botsTable.getItems().setAll(bots));
         } else if ("SERVER_ERROR".equals(command)) {

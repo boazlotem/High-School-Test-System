@@ -403,9 +403,11 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "GET_BOTS":
+					case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
 					{
 						List<Course> botCourseList = (List<Course>) message.getData();
+
+						// Getting a list of bots for the course list
 						List<Bot> bots = DataManager.getBots(botCourseList);
 						if (bots == null)
 						{

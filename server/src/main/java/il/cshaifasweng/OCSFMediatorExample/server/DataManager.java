@@ -278,6 +278,7 @@ public class DataManager {
         return data;
     }
 
+    // Getting all the bots for a specific course list
     public static List<Bot> getBots(List<Course> courseList) {
         List<Bot> data = null;
         try (Session session = getSessionFactory().openSession()) {
