@@ -86,7 +86,7 @@ public class StudentPreExamIdentityGUI {
 
         enteredId = enteredId.trim();
 
-        String expectedId = loggedInStudent.getIdentityNumber();
+        String expectedId = String.valueOf(loggedInStudent.getUserID());
 
         if (expectedId == null || expectedId.trim().isEmpty()) {
             showError("No identity number is configured for this student.");
