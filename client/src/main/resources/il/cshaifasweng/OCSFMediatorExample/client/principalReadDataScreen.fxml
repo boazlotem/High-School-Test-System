@@ -32,7 +32,7 @@
         </right>
     </BorderPane>
 
-    <TabPane VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE" style="-fx-background-color: white;">
+    <TabPane fx:id="mainTabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE" style="-fx-background-color: white;">
         <tabs>
             <Tab text="Questions">
                 <VBox spacing="10.0">

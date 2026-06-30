@@ -423,7 +423,18 @@ public class ExamDashboardGUI {
         App.setRoot("teacherMainScreen");
     }
 
-    @FXML void handleManualCreate(ActionEvent event)
+    @FXML
+    public void handleReports(ActionEvent event){
+        try {
+            App.setRoot("teacherCheckedExamsResults");
+        }
+        catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    void handleManualCreate(ActionEvent event)
     {
         try
         {

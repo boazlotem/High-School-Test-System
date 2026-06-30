@@ -38,6 +38,7 @@
                 <Button fx:id="viewSpecificBtn" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px;" text="View Exam Details" />
 
                 <Button fx:id="viewActiveExamsBtn" onAction="#handleViewActiveExams" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="View Active Exams" />
+                <Button fx:id="reportsBtn" onAction="#handleReports" style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="Reports &amp; Grades" />
             </children>
         </HBox>
 
