@@ -1,5 +1,4 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
-
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -16,12 +15,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
-
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeSet;
+import java.util.*;
 
 public class PrincipalReadDataGUI
 {
@@ -301,8 +296,7 @@ public class PrincipalReadDataGUI
 
     // Handles server responses: fills the course-name map, populates the questions/exams tables, or shows a server error.
     @Subscribe
-    public void onServerMessage(Message message)
-    {
+    public void onServerMessage(Message message) {
         String command = message.getCommand();
 
         if (command.equals("ALL_COURSES_LIST")) {
@@ -319,22 +313,19 @@ public class PrincipalReadDataGUI
                 populateQuestionFilters();
                 populateExamFilters();
             });
-        }
-        else if (command.equals("ALL_QUESTIONS_LIST")) {
+        } else if (command.equals("ALL_QUESTIONS_LIST")) {
             List<Question> questions = (List<Question>) message.getData();
             Platform.runLater(() -> {
                 allQuestions.setAll(questions);
                 populateQuestionFilters();
             });
-        }
-        else if (command.equals("ALL_EXAMS_LIST")) {
+        } else if (command.equals("ALL_EXAMS_LIST")) {
             List<Exam> exams = (List<Exam>) message.getData();
             Platform.runLater(() -> {
                 allExams.setAll(exams);
                 populateExamFilters();
             });
-        }
-        else if (command.equals("SERVER_ERROR")) {
+        } else if (command.equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
                 javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
                 alert.setTitle("Server Error");
@@ -342,8 +333,15 @@ public class PrincipalReadDataGUI
                 alert.setContentText("An error occurred while communicating with the server.");
                 alert.showAndWait();
             });
+        } else if (command.equals("UPDATE_PRINCIPAL_SCREEN")) {
+            Platform.runLater(() -> {
+                System.out.println("checkcheck");
+                PrincipalControl.getInstance().requestAllExams();
+                PrincipalControl.getInstance().requestAllQuestions();
+            });
         }
     }
+
 
     // Opens the read-only question view (with the correct answer marked) for the selected question.
     @FXML

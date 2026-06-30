@@ -81,8 +81,12 @@ public class TeacherCheckedExamsResultsGUI {
     }
 
     @FXML
-    void handleStatistics(ActionEvent event) {
-        // TODO: open the teacher statistics screen (not implemented yet).
+    void handleStatistics(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        PrincipalStatisticsGUI.setLoggedInUser(TeacherControl.getInstance().getLoggedInTeacher());
+        App.setRoot("principalStatisticsScreen");
     }
 
     @FXML

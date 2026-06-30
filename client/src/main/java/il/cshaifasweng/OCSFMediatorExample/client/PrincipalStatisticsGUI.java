@@ -101,8 +101,6 @@ public class PrincipalStatisticsGUI
                 filtersVBox.setVisible(false);
                 filtersVBox.setManaged(false);
             }
-
-            statusLabel.setText("Loading your statistics...");
             PrincipalControl.getInstance().requestReport(ReportType.teacherReport.toString(), (Teacher) loggedInUser);
 
         }

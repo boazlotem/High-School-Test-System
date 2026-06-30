@@ -15,7 +15,7 @@
             <children>
                 <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="My Checked Exams" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #FF2800;" text="Back" textFill="#222020" />
+                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold;" text="Back" />
             </children>
         </HBox>
 
