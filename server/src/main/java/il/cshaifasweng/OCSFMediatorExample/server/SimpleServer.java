@@ -461,6 +461,16 @@ public class SimpleServer extends AbstractServer
 
 						if (solvedExam.getExamInstance() != null) {
 							courseId = solvedExam.getExamInstance().getCourseID();
+
+							boolean alreadySubmitted = DataManager.hasStudentSubmittedExam(
+									submitter.getUserID(),
+									solvedExam.getExamInstance().getExamNum()
+							);
+
+							if (alreadySubmitted) {
+								client.sendToClient(new Message("EXAM_ALREADY_SUBMITTED"));
+								break;
+							}
 						}
 
 						boolean success = DataManager.saveSolvedExam(solvedExam);
@@ -516,6 +526,16 @@ public class SimpleServer extends AbstractServer
 
 						if (!isRegistered) {
 							client.sendToClient(new Message("STUDENT_NOT_REGISTERED_TO_COURSE"));
+							break;
+						}
+
+						boolean alreadySubmitted = DataManager.hasStudentSubmittedExam(
+								studentId,
+								activeExam.getExam().getExamNum()
+						);
+
+						if (alreadySubmitted) {
+							client.sendToClient(new Message("EXAM_ALREADY_SUBMITTED"));
 							break;
 						}
 

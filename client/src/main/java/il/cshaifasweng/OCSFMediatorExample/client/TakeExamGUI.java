@@ -264,6 +264,22 @@ public class TakeExamGUI {
                 backBtn.setDisable(false);
             }
 
+            else if (message.getCommand().equals("EXAM_ALREADY_SUBMITTED")) {
+                Platform.runLater(() -> {
+                    Alert alert = new Alert(Alert.AlertType.ERROR);
+                    alert.setTitle("Submission Blocked");
+                    alert.setHeaderText(null);
+                    alert.setContentText("This exam was already submitted. You cannot submit it again.");
+                    alert.showAndWait();
+
+                    try {
+                        App.setRoot("studentScreen");
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+            }
+
             else if (command.equals("SUBMIT_SOLVED_EXAM_FAILED")) {
                 submitted = false;
                 submitBtn.setDisable(false);
@@ -272,6 +288,7 @@ public class TakeExamGUI {
                 statusLabel.setText("Failed to submit exam. Please try again.");
             }
 
+            
             else if (command.equals("SERVER_ERROR")) {
                 submitted = false;
                 submitBtn.setDisable(false);
