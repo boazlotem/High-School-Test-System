@@ -117,6 +117,13 @@ public class StudentResultsGUI {
             });
         }
 
+        else if (message.getCommand().equals("STUDENT_RESULTS_UPDATED")) {
+            Platform.runLater(() -> {
+                System.out.println("Student results updated. Reloading My Results...");
+                StudentControl.getInstance().requestStudentResults();
+            });
+        }
+
         else if (message.getCommand().equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.ERROR);

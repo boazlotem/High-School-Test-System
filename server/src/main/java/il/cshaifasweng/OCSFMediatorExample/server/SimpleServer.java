@@ -7,6 +7,8 @@ import il.cshaifasweng.OCSFMediatorExample.server.statistics.StatisticsManager;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.SubscribedClient;
 
@@ -447,17 +449,30 @@ public class SimpleServer extends AbstractServer
 					case "SUBMIT_SOLVED_EXAM":
 					{
 						User submitter = (User) client.getInfo("user");
+
 						if (!(submitter instanceof Student)) {
 							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
 							break;
 						}
+
 						SolvedExam solvedExam = (SolvedExam) message.getData();
 						solvedExam.setStudentID(String.valueOf(submitter.getUserID()));
+
+						String courseId = null;
+
+						if (solvedExam.getExamInstance() != null) {
+							courseId = solvedExam.getExamInstance().getCourseID();
+						}
 
 						boolean success = DataManager.saveSolvedExam(solvedExam);
 
 						if (success) {
 							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_SUCCESS"));
+
+							if (courseId != null) {
+								notifyTeachersOfCourse(courseId, "CHECKED_EXAMS_UPDATED");
+							}
+
 						} else {
 							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
 						}
@@ -472,6 +487,10 @@ public class SimpleServer extends AbstractServer
 
 						if (success) {
 							client.sendToClient(new Message("PUBLISH_ALL_SUCCESS"));
+
+							notifyTeachersOfSolvedExamCourses(list, "CHECKED_EXAMS_UPDATED");
+							StudentResultsUpdated();
+
 						} else {
 							client.sendToClient(new Message("PUBLISH_ALL_FAILED"));
 						}
@@ -878,6 +897,49 @@ public class SimpleServer extends AbstractServer
 						} catch (IOException e) {
 							System.err.println("Error notifying teacher: " + e.getMessage());
 						}
+					}
+				}
+			}
+		}
+	}
+	private synchronized void notifyTeachersOfSolvedExamCourses(List<SolvedExam> solvedExams, String command) {
+		if (solvedExams == null) {
+			return;
+		}
+
+		Set<String> courseIds = new HashSet<>();
+
+		for (SolvedExam solvedExam : solvedExams) {
+			if (solvedExam != null &&
+					solvedExam.getExamInstance() != null &&
+					solvedExam.getExamInstance().getCourseID() != null) {
+
+				courseIds.add(solvedExam.getExamInstance().getCourseID());
+			}
+		}
+
+		for (String courseId : courseIds) {
+			notifyTeachersOfCourse(courseId, command);
+		}
+	}
+
+	private synchronized void StudentResultsUpdated() {
+		Thread[] connections = getClientConnections();
+
+		if (connections == null) {
+			return;
+		}
+
+		for (Thread t : connections) {
+			if (t instanceof ConnectionToClient) {
+				ConnectionToClient conn = (ConnectionToClient) t;
+				Object user = conn.getInfo("user");
+
+				if (user instanceof Student) {
+					try {
+						conn.sendToClient(new Message("STUDENT_RESULTS_UPDATED"));
+					} catch (IOException e) {
+						System.err.println("Error notifying student about results update: " + e.getMessage());
 					}
 				}
 			}
