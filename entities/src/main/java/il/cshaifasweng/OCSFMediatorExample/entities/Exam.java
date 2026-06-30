@@ -18,6 +18,8 @@ public class Exam implements Serializable
     private String teacherNotes;
     private String studentNotes;
     private String teacherName;
+    private String teacherID;
+
     @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     private List<Question> questions;
     @ElementCollection
@@ -32,12 +34,13 @@ public class Exam implements Serializable
 
     }
 
-    public Exam(String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
+    public Exam(String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherID, String teacherName, int examTime, List<Question> questions, List
             <Integer> points, String courseName)
     {
         this.courseID=courseID;
         this.subjectID=subjectID;
         this.examTime=examTime;
+        this.teacherID=teacherID;
         this.teacherName=teacherName;
         this.teacherNotes=teacherNotes;
         this.studentNotes=studentNotes;
@@ -48,7 +51,7 @@ public class Exam implements Serializable
         this.createdAt=LocalDateTime.now();
         this.courseName=courseName;
     }
-    public Exam(String examID, String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherName, int examTime, List<Question> questions, List
+    public Exam(String examID, String courseID, String subjectID, String teacherNotes, String studentNotes, String teacherID, String teacherName, int examTime, List<Question> questions, List
             <Integer> points, String courseName)
     {
         this.examNum = subjectID + courseID + examID;
@@ -56,6 +59,7 @@ public class Exam implements Serializable
         this.courseID=courseID;
         this.subjectID=subjectID;
         this.examTime=examTime;
+        this.teacherID=teacherID;
         this.teacherName=teacherName;
         this.teacherNotes=teacherNotes;
         this.studentNotes=studentNotes;
@@ -89,6 +93,11 @@ public class Exam implements Serializable
 
     public String getStudentNotes() {
         return studentNotes;
+    }
+
+    public String getTeacherID()
+    {
+        return teacherID;
     }
 
     public String getTeacherName() {
@@ -139,6 +148,11 @@ public class Exam implements Serializable
 
     public void setCourseID(String courseID) {
         this.courseID = courseID;
+    }
+
+    public void setTeacherID(String teacherID)
+    {
+        this.teacherID=teacherID;
     }
 
     public void setTeacherName(String teacherName) {

@@ -14,7 +14,8 @@ public class ReportResult implements Serializable
     private static final long serialVersionUID = 1L;
 
     private String title;
-    private List<ReportGroup> groups = new ArrayList<>();
+    private List<GradeStatistics> stats = new ArrayList<>();
+    private List<String> label=new ArrayList<>();
 
     public ReportResult()
     {
@@ -25,12 +26,15 @@ public class ReportResult implements Serializable
         this.title = title;
     }
 
-    public ReportResult(String title, List<ReportGroup> groups)
+    public ReportResult(String title, List<GradeStatistics> stats, List<String> label)
     {
         this.title = title;
-        if (groups != null) {
-            this.groups = groups;
+        if (stats != null && label!=null)
+        {
+            this.stats = stats;
+            this.label=label;
         }
+
     }
 
     public String getTitle() {
@@ -41,15 +45,31 @@ public class ReportResult implements Serializable
         this.title = title;
     }
 
-    public List<ReportGroup> getGroups() {
-        return groups;
+    public List<GradeStatistics> getStatsList() {
+        return stats;
     }
 
-    public void setGroups(List<ReportGroup> groups) {
-        this.groups = groups;
+    public GradeStatistics getStats(int i) {
+        return stats.get(i);
     }
 
-    public void addGroup(ReportGroup group) {
-        this.groups.add(group);
+    public String getLabel(int i) {
+        return label.get(i);
+    }
+
+    public void setStats(List<GradeStatistics> stats) {
+        this.stats = stats;
+    }
+
+    public void setLabel(List<String> label) {
+        this.label = label;
+    }
+    public void addStats(GradeStatistics stat)
+    {
+        stats.add(stat);
+    }
+    public void addLabel(String labels)
+    {
+        label.add(labels);
     }
 }
