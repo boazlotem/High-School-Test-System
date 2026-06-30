@@ -544,6 +544,18 @@ public class DataManager {
                     if (solvedExam.getStudentAnswer() != null) {
                         solvedExam.getStudentAnswer().size();
                     }
+
+                    CheckedExam checkedExam = session.createQuery(
+                                    "FROM CheckedExam c WHERE c.solvedExam.id = :solvedId",
+                                    CheckedExam.class)
+                            .setParameter("solvedId", solvedExam.getId())
+                            .uniqueResult();
+
+                    if (checkedExam != null) {
+                        solvedExam.setGradeApproved(checkedExam.isGradeApproved());
+                    } else {
+                        solvedExam.setGradeApproved(false);
+                    }
                 }
             }
         }

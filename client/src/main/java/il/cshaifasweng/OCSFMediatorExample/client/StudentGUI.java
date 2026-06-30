@@ -118,7 +118,7 @@ public class StudentGUI {
                         EventBus.getDefault().unregister(this);
                     }
 
-                    App.setRoot("takeExamScreen");
+                    App.setRoot("studentPreExamIdentityScreen");
 
                 } catch (IOException e) {
                     e.printStackTrace();

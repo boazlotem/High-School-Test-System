@@ -681,6 +681,7 @@ public class SimpleServer extends AbstractServer
 
 			cleanSolvedExam.setId(solvedExam.getId());
 			cleanSolvedExam.setChecked(solvedExam.isChecked());
+			cleanSolvedExam.setGradeApproved(solvedExam.isGradeApproved());
 
 			cleanSolvedExams.add(cleanSolvedExam);
 		}
@@ -780,6 +781,7 @@ public class SimpleServer extends AbstractServer
 				dbStudent.getPersonalName()
 		);
 
+		safeStudent.setIdentityNumber(dbStudent.getIdentityNumber());
 		safeStudent.setIsLoggedIn(true);
 
 		if (dbStudent.getCourseList() != null)

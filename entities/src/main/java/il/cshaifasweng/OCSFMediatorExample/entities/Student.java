@@ -10,6 +10,7 @@ import java.util.List;
 public class Student extends User implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private String identityNumber;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
@@ -26,12 +27,25 @@ public class Student extends User implements Serializable {
         super(userID, userName, password, personalName);
     }
 
+    public Student(int userID, String userName, String password, String personalName, String identityNumber) {
+    super(userID, userName, password, personalName);
+    this.identityNumber = identityNumber;
+    }
+
     public List<Course> getCourseList() {
         return courseList;
     }
 
     public void setCourseList(List<Course> courseList) {
         this.courseList = courseList;
+    }
+
+    public String getIdentityNumber() {
+        return identityNumber;
+    }
+
+    public void setIdentityNumber(String identityNumber) {
+        this.identityNumber = identityNumber;
     }
 
     public void addCourse(Course course) {

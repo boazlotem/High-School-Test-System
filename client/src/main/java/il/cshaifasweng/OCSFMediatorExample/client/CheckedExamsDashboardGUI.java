@@ -25,6 +25,8 @@ public class CheckedExamsDashboardGUI {
     @FXML
     private TableColumn<SolvedExam, String> timeCol;
     @FXML
+    private TableColumn<SolvedExam, String> gradeStatusCol;
+    @FXML
     private ComboBox<Course> courseSelectCombo;
     @FXML
     private Button publishAllBtn;
@@ -77,6 +79,18 @@ public class CheckedExamsDashboardGUI {
             }
 
             return new SimpleStringProperty(examCourseID);
+        });
+
+        gradeStatusCol.setCellValueFactory(cellData -> {
+        if (cellData.getValue() == null) {
+            return new SimpleStringProperty("N/A");
+        }
+
+        if (cellData.getValue().isGradeApproved()) {
+            return new SimpleStringProperty("✓ Approved");
+        }
+
+        return new SimpleStringProperty("Pending Approval");
         });
 
         Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
