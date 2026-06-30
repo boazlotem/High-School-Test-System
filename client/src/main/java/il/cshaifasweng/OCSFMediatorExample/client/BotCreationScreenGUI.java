@@ -8,9 +8,6 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -18,7 +15,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
-import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -45,9 +41,6 @@ public class BotCreationScreenGUI {
 
     @FXML
     private Button addMaterialBtn;
-
-    @FXML
-    private Button chatBtn;
 
     @FXML
     private TableView<Bot> botsTable;
@@ -141,33 +134,25 @@ public class BotCreationScreenGUI {
     }
 
     @FXML
-    void handleChat(ActionEvent event) {
+    void handleDeleteBot(ActionEvent event) {
         Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
         if (selectedBot == null) {
-            showAlert("Please select a bot to chat with.");
+            showAlert("Please select a bot to delete.");
             return;
         }
 
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("botChatScreen.fxml"));
-            Parent CHANGE_ME = loader.load();
-            BotChatScreenGUI chatController = loader.getController();
-            chatController.setBot(selectedBot);
-
-            Stage chatStage = new Stage();
-            chatStage.setTitle("Chat - " + selectedBot.getBotName());
-            chatStage.setScene(new Scene(CHANGE_ME));
-            chatStage.setOnCloseRequest(e -> chatController.cleanup());
-            chatStage.show();
-        } catch (IOException e) {
-            showAlert("Could not open the chat window.");
-        }
+        TeacherControl.getInstance().deleteBot(selectedBot.getBotID());
     }
 
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
         switch (command) {
+            case "BOT_DELETED":
+                int deletedId = (int) message.getData();
+                Platform.runLater(() ->
+                        botsTable.getItems().removeIf(b -> b.getBotID() == deletedId));
+                break;
             case "BOTS_LIST":
                 List<Bot> bots = (List<Bot>) message.getData();
                 Platform.runLater(() -> {

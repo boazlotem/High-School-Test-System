@@ -74,16 +74,23 @@ public class BotChatScreenGUI {
         }
     }
 
+
+    // Receives the response from Gemini
     @Subscribe
     public void onServerMessage(Message message) {
         if (!"CHAT_REPLY".equals(message.getCommand())) {
             return;
         }
+        // Casts the data to ChatResponse
         ChatResponse response = (ChatResponse) message.getData();
-        // The EventBus broadcasts to every open chat window; only react to our bot's reply.
+
+        // because the EventBus broadcasts to every open chat window,
+        // each window only reacts to the reply whose botID matches its own bot.
+        // This is what keeps replies from landing in the wrong window when multiple chats are open
         if (bot == null || response.getBotID() != bot.getBotID()) {
             return;
         }
+        // Calling addMessage with "false" so the chat bubble will be left-aligned and gray
         Platform.runLater(() -> addMessage(response.getReplyText(), false));
     }
 
@@ -94,7 +101,7 @@ public class BotChatScreenGUI {
         }
     }
 
-    // Adds a chat bubble. fromUser = true → right-aligned blue; false → left-aligned grey.
+    // Adds a chat bubble. fromUser = true → right-aligned blue; false → left-aligned gray.
     private void addMessage(String text, boolean fromUser) {
         Label bubble = new Label(text);
         bubble.setWrapText(true);

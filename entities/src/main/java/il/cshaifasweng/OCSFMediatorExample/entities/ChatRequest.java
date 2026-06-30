@@ -7,7 +7,7 @@ public class ChatRequest implements Serializable
 {
     private static final long serialVersionUID = 1L;
 
-    private int botID;
+    private int botID; // So we will know which bot is being chatted with
     private String courseID;
     private String userText;
 
