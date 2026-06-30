@@ -10,7 +10,9 @@ import java.util.List;
 public class Student extends User implements Serializable {
 
     private static final long serialVersionUID = 1L;
-
+    Boolean inExam;
+    @OneToOne(fetch = FetchType.EAGER)
+    ActiveExam activeExam;
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "course_student",
@@ -24,11 +26,21 @@ public class Student extends User implements Serializable {
 
     public Student(int userID, String userName, String password, String personalName) {
         super(userID, userName, password, personalName);
+        inExam=false;
     }
-
 
     public List<Course> getCourseList() {
         return courseList;
+    }
+
+    public Boolean getInExam()
+    {
+        return inExam;
+    }
+
+    public ActiveExam getActiveExam()
+    {
+        return activeExam;
     }
 
     public void setCourseList(List<Course> courseList) {
@@ -39,5 +51,14 @@ public class Student extends User implements Serializable {
         if (course != null && !this.courseList.contains(course)) {
             this.courseList.add(course);
         }
+    }
+    public void setInExam(Boolean value)
+    {
+        inExam=value;
+    }
+
+    public void setActiveExam(ActiveExam activeExam)
+    {
+        this.activeExam = activeExam;
     }
 }

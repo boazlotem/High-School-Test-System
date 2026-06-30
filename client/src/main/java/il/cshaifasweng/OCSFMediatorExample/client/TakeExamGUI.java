@@ -257,6 +257,9 @@ public class TakeExamGUI {
             if (command.equals("SUBMIT_SOLVED_EXAM_SUCCESS")) {
                 statusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
                 statusLabel.setText("Exam submitted successfully.");
+                StudentControl.getInstance().getLoggedInStudent().setActiveExam(null);
+                StudentControl.getInstance().getLoggedInStudent().setInExam(false);
+
 
                 backBtn.setDisable(false);
             }

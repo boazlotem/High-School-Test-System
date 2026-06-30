@@ -100,6 +100,8 @@ public class StudentPreExamIdentityGUI {
         }
 
         try {
+            loggedInStudent.setInExam(true);
+            loggedInStudent.setActiveExam(activeExam);
             App.setRoot("takeExamScreen");
         } catch (IOException e) {
             e.printStackTrace();
