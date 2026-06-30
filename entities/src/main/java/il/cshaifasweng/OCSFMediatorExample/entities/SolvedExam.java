@@ -19,6 +19,8 @@ public class SolvedExam implements Serializable
     private List<Integer> studentAnswer;
     private int time;
     private boolean isChecked;
+    @Transient
+    private boolean gradeApproved;
 
     public SolvedExam()
     {
@@ -80,5 +82,13 @@ public class SolvedExam implements Serializable
 
     public void setId(int id) {
         this.id = id;
+    }
+
+    public boolean isGradeApproved() {
+    return gradeApproved;
+    }
+
+    public void setGradeApproved(boolean gradeApproved) {
+        this.gradeApproved = gradeApproved;
     }
 }
