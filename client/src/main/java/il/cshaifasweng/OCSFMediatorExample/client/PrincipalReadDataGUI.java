@@ -10,6 +10,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -25,6 +26,12 @@ import java.util.TreeSet;
 public class PrincipalReadDataGUI
 {
     @FXML private Button backBtn;
+
+    @FXML private TabPane mainTabPane;
+
+    // Which tab to show when this screen is (re)built; remembered so returning from a view screen
+    // lands on the tab the user was on (e.g. Exams) instead of resetting to the first tab.
+    private static int selectedTabIndex = 0;
 
     @FXML private TableView<Question> questionsTable;
     @FXML private TableColumn<Question, String> questionIdCol;
@@ -58,6 +65,20 @@ public class PrincipalReadDataGUI
     // "Show everything" sentinel used as the first entry of every filter combo box.
     private static final String ALL = "All";
 
+    // Remembered filter selections so returning from a view screen keeps the user's filters
+    // instead of resetting them all to "All" when the screen is rebuilt.
+    private static String savedTopic = ALL;
+    private static String savedCourse = ALL;
+    private static String savedDifficulty = ALL;
+    private static String savedExamCourse = ALL;
+    private static String savedExamTeacher = ALL;
+
+    // One-shot guards: the remembered selections are restored on the first populate where their
+    // values actually exist in the combo options (the data arrives in several messages, so the
+    // first populate can run before the relevant list is loaded).
+    private boolean questionFiltersRestored = false;
+    private boolean examFiltersRestored = false;
+
     // Master list of every question; the table is backed by a filtered view of this list.
     private final ObservableList<Question> allQuestions = FXCollections.observableArrayList();
     private FilteredList<Question> filteredQuestions;
@@ -73,6 +94,9 @@ public class PrincipalReadDataGUI
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+
+        // Restore the tab the user was on (e.g. Exams) when returning from a view screen.
+        mainTabPane.getSelectionModel().select(selectedTabIndex);
 
         // Read-only tables: no editing, no row actions.
         questionsTable.setEditable(false);
@@ -146,6 +170,8 @@ public class PrincipalReadDataGUI
         rebuildFilterOptions(topicFilter, topics);
         rebuildFilterOptions(courseFilter, courses);
         rebuildFilterOptions(difficultyFilter, difficulties);
+
+        restoreQuestionFiltersIfNeeded();
     }
 
     // Replaces a combo box's options with "All" plus the given values, preserving the current selection when possible.
@@ -157,6 +183,37 @@ public class PrincipalReadDataGUI
         options.addAll(values);
         combo.setItems(options);
         combo.setValue(options.contains(previous) ? previous : ALL);
+    }
+
+    // Restores the remembered question-filter selections once their values are present in the
+    // combo options. Runs only once: the data arrives in several messages, so this is retried on
+    // each populate until every non-"All" saved value is available, then it stops forcing.
+    private void restoreQuestionFiltersIfNeeded()
+    {
+        if (questionFiltersRestored) return;
+
+        boolean allAvailable =
+                isFilterValueAvailable(topicFilter, savedTopic)
+                && isFilterValueAvailable(courseFilter, savedCourse)
+                && isFilterValueAvailable(difficultyFilter, savedDifficulty);
+
+        applyRememberedValue(topicFilter, savedTopic);
+        applyRememberedValue(courseFilter, savedCourse);
+        applyRememberedValue(difficultyFilter, savedDifficulty);
+
+        if (allAvailable) questionFiltersRestored = true;
+    }
+
+    // True if the remembered value is "All" (always available) or present in the combo's options.
+    private boolean isFilterValueAvailable(ComboBox<String> combo, String value)
+    {
+        return ALL.equals(value) || combo.getItems().contains(value);
+    }
+
+    // Sets the combo to the remembered value if it is currently available, otherwise leaves it as-is.
+    private void applyRememberedValue(ComboBox<String> combo, String value)
+    {
+        if (isFilterValueAvailable(combo, value)) combo.setValue(value);
     }
 
     // Applies the three combo-box selections as a combined predicate on the questions table.
@@ -199,6 +256,24 @@ public class PrincipalReadDataGUI
 
         rebuildFilterOptions(examCourseFilter, courses);
         rebuildFilterOptions(examTeacherFilter, teachers);
+
+        restoreExamFiltersIfNeeded();
+    }
+
+    // Restores the remembered exam-filter selections once their values are present in the combo
+    // options. Like the question version, runs only once after the data has finished loading.
+    private void restoreExamFiltersIfNeeded()
+    {
+        if (examFiltersRestored) return;
+
+        boolean allAvailable =
+                isFilterValueAvailable(examCourseFilter, savedExamCourse)
+                && isFilterValueAvailable(examTeacherFilter, savedExamTeacher);
+
+        applyRememberedValue(examCourseFilter, savedExamCourse);
+        applyRememberedValue(examTeacherFilter, savedExamTeacher);
+
+        if (allAvailable) examFiltersRestored = true;
     }
 
     // Applies the two combo-box selections as a combined predicate on the exams table.
@@ -280,7 +355,9 @@ public class PrincipalReadDataGUI
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
-        // Return here when the view screen's Back button is pressed.
+        // Remember the current filters/tab so returning here restores them.
+        saveFilterSelections();
+        selectedTabIndex = 0;
         ViewQuestionGUI.returnScreen = "principalReadDataScreen";
         App.setRoot("viewQuestionScreen");
         ViewQuestionGUI.getInstance().loadQuestion(selected);
@@ -296,7 +373,9 @@ public class PrincipalReadDataGUI
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
-        // Return here when the view screen's Back button is pressed.
+        // Remember the current filters/tab so returning here restores them.
+        saveFilterSelections();
+        selectedTabIndex = 1;
         ViewExamGUI.returnScreen = "principalReadDataScreen";
         ViewExamGUI.setSelectedExam(selected);
         // The principal isn't a teacher, so supply the course name from our own resolved map.
@@ -311,6 +390,29 @@ public class PrincipalReadDataGUI
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
+        // Leaving the screen entirely: next entry should start fresh (Questions tab, no filters).
+        selectedTabIndex = 0;
+        resetFilterSelections();
         App.setRoot("principalMainScreen");
+    }
+
+    // Snapshots the current filter selections so they can be restored when the screen is rebuilt.
+    private void saveFilterSelections()
+    {
+        savedTopic = topicFilter.getValue();
+        savedCourse = courseFilter.getValue();
+        savedDifficulty = difficultyFilter.getValue();
+        savedExamCourse = examCourseFilter.getValue();
+        savedExamTeacher = examTeacherFilter.getValue();
+    }
+
+    // Clears the remembered filter selections back to "All".
+    private static void resetFilterSelections()
+    {
+        savedTopic = ALL;
+        savedCourse = ALL;
+        savedDifficulty = ALL;
+        savedExamCourse = ALL;
+        savedExamTeacher = ALL;
     }
 }
