@@ -1,6 +1,7 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.Bot;
+import il.cshaifasweng.OCSFMediatorExample.entities.ChatMessage;
 import il.cshaifasweng.OCSFMediatorExample.entities.ChatRequest;
 import il.cshaifasweng.OCSFMediatorExample.entities.ChatResponse;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
@@ -17,7 +18,7 @@ import javafx.scene.layout.VBox;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
-import java.io.IOException;
+import java.util.List;
 
 public class BotChatScreenGUI {
 
@@ -45,14 +46,18 @@ public class BotChatScreenGUI {
         }
     }
 
-    // Called by the opener (BotCreationScreenGUI) to tell the chat which bot it talks to.
+    // Called by the opener (StudentBotSelectionGUI) to tell the chat which bot it talks to.
+    // Sends a chat history request to the server, receives it in the onServerMessage method.
     public void setBot(Bot bot) {
         this.bot = bot;
         if (bot != null) {
             headerLabel.setText("Chat with " + bot.getBotName());
+            // Load any saved conversation with this bot so it survives close/reopen and logout.
+            StudentControl.getInstance().requestChatHistory(bot.getBotID());
         }
     }
 
+    // Called when the user presses the button to send a message to the chat
     @FXML
     void handleSend(ActionEvent event) {
         String text = inputField.getText();
@@ -62,22 +67,32 @@ public class BotChatScreenGUI {
         if (bot == null || SimpleClient.getClient() == null) {
             return;
         }
-
+        // Adds a blue chat bubble for the user's text
         addMessage(text.trim(), true);
         inputField.clear();
 
-        try {
-            ChatRequest request = new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim());
-            SimpleClient.getClient().sendToServer(new Message("CHAT_MESSAGE", request));
-        } catch (IOException e) {
-            addMessage("(Could not reach the server.)", false);
-        }
+        ChatRequest request = new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim());
+        StudentControl.getInstance().sendChatMessage(request);
     }
 
 
     // Receives the response from Gemini
     @Subscribe
     public void onServerMessage(Message message) {
+        // The saved conversation, sent when the window opens. Render it before any new replies.
+        if ("CHAT_HISTORY".equals(message.getCommand())) {
+            @SuppressWarnings("unchecked")
+            List<ChatMessage> history = (List<ChatMessage>) message.getData();
+            Platform.runLater(() -> {
+                for (ChatMessage m : history) {
+                    // The EventBus broadcasts to every open chat window; keep only this bot's turns.
+                    if (bot != null && m.getBotID() == bot.getBotID()) {
+                        addMessage(m.getContent(), "user".equals(m.getRole()));
+                    }
+                }
+            });
+            return;
+        }
         if (!"CHAT_REPLY".equals(message.getCommand())) {
             return;
         }

@@ -12,7 +12,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.Properties;
+
+import il.cshaifasweng.OCSFMediatorExample.entities.ChatMessage;
 
 // Talks to the Google Gemini API. Given a user's message, returns the bot's reply as plain text.
 // All HTTP/JSON details are hidden here; callers just use GeminiService.ask(...).
@@ -28,7 +31,8 @@ public class GeminiService {
     private static final Gson GSON = new Gson();
 
     // Always returns a String: either the real answer or a safe fallback message.
-    public static String ask(String courseID, String userText) {
+    // history = the prior turns of this conversation (oldest first), NOT including userText.
+    public static String ask(String courseID, String userText, List<ChatMessage> history) {
         String apiKey = loadApiKey();
         if (apiKey == null || apiKey.trim().isEmpty() || apiKey.startsWith("PUT-YOUR")) {
             System.err.println("Gemini API key is not configured "
@@ -37,7 +41,7 @@ public class GeminiService {
         }
 
         try {
-            String requestBody = buildRequestBody(courseID, userText);
+            String requestBody = buildRequestBody(courseID, userText, history);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(ENDPOINT))
@@ -109,7 +113,7 @@ public class GeminiService {
     }
 
     // Builds the JSON body Gemini expects. Gson escapes the user's text correctly.
-    private static String buildRequestBody(String courseID, String userText) {
+    private static String buildRequestBody(String courseID, String userText, List<ChatMessage> history) {
         String systemPrompt = "You are a helpful study assistant for the course \"" + courseID
                 + "\". Answer students' questions clearly and concisely to help them learn.";
 
@@ -120,21 +124,36 @@ public class GeminiService {
         JsonObject systemInstruction = new JsonObject();
         systemInstruction.add("parts", systemParts);
 
-        JsonObject userPart = new JsonObject();
-        userPart.addProperty("text", userText);
-        JsonArray userParts = new JsonArray();
-        userParts.add(userPart);
-        JsonObject userContent = new JsonObject();
-        userContent.addProperty("role", "user");
-        userContent.add("parts", userParts);
         JsonArray contents = new JsonArray();
-        contents.add(userContent);
+
+        // Replay prior turns first so the bot has conversational memory. The stored role
+        // names ("user"/"model") are exactly what Gemini expects, so pass them through.
+        if (history != null) {
+            for (ChatMessage msg : history) {
+                contents.add(buildTurn(msg.getRole(), msg.getContent()));
+            }
+        }
+
+        // The newest user message goes last.
+        contents.add(buildTurn("user", userText));
 
         JsonObject CHANGE_ME = new JsonObject();
         CHANGE_ME.add("system_instruction", systemInstruction);
         CHANGE_ME.add("contents", contents);
 
         return GSON.toJson(CHANGE_ME);
+    }
+
+    // Builds one Gemini content entry: { "role": <role>, "parts": [{ "text": <text> }] }.
+    private static JsonObject buildTurn(String role, String text) {
+        JsonObject part = new JsonObject();
+        part.addProperty("text", text);
+        JsonArray parts = new JsonArray();
+        parts.add(part);
+        JsonObject turn = new JsonObject();
+        turn.addProperty("role", role);
+        turn.add("parts", parts);
+        return turn;
     }
 
     // Pulls candidates[0].content.parts[0].text out of the response.

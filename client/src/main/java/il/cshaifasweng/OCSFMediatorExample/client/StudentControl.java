@@ -1,6 +1,7 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.ActiveExam;
+import il.cshaifasweng.OCSFMediatorExample.entities.ChatRequest;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.SolvedExam;
 import il.cshaifasweng.OCSFMediatorExample.entities.Student;
@@ -91,7 +92,9 @@ public class StudentControl {
             System.err.println("Error sending solved exam: " + e.getMessage());
         }
     }
-    
+
+    // Sends a message to the server asking for the bots with the "GET_BOTS" command
+    // and the students course list (to showcase the student's available bots in the StudentBotSelectionGUI screen).
     public void requestBots() {
         if (loggedInStudent == null) {
             System.err.println("No logged in student found.");
@@ -102,6 +105,35 @@ public class StudentControl {
             SimpleClient.getClient().sendToServer(message);
         } catch (IOException e) {
             System.err.println("Error sending bots request: " + e.getMessage());
+        }
+    }
+
+    // Asks the server for the saved conversation with this bot so the chat window
+    // can replay it on open (history survives close/reopen and logout).
+    public void requestChatHistory(int botID) {
+        if (loggedInStudent == null) {
+            System.err.println("No logged in student found.");
+            return;
+        }
+        try {
+            SimpleClient.getClient().sendToServer(new Message("GET_CHAT_HISTORY", botID));
+        } catch (IOException e) {
+            System.err.println("Error requesting chat history: " + e.getMessage());
+        }
+    }
+
+    // Sends one student message to the bot. The server persists the turn,
+    // asks Gemini (with prior history), and replies with CHAT_REPLY.
+    public void sendChatMessage(ChatRequest request) {
+        if (loggedInStudent == null) {
+            System.err.println("No logged in student found.");
+            return;
+        }
+        try {
+            // This is for a single message, the rest of the history is added in the SimpleServer
+            SimpleClient.getClient().sendToServer(new Message("CHAT_MESSAGE", request));
+        } catch (IOException e) {
+            System.err.println("Error sending chat message: " + e.getMessage());
         }
     }
 
