@@ -8,11 +8,15 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.Stage;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
@@ -72,7 +76,26 @@ public class StudentBotSelectionGUI {
 
     @FXML
     void handleChat(ActionEvent event) {
-        // Not implemented yet.
+        Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
+        if (selectedBot == null) {
+            showAlert("Please select a bot to chat with.");
+            return;
+        }
+
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("botChatScreen.fxml"));
+            Parent CHANGE_ME = loader.load();
+            BotChatScreenGUI chatController = loader.getController();
+            chatController.setBot(selectedBot);
+
+            Stage chatStage = new Stage();
+            chatStage.setTitle("Chat - " + selectedBot.getBotName());
+            chatStage.setScene(new Scene(CHANGE_ME));
+            chatStage.setOnCloseRequest(e -> chatController.cleanup());
+            chatStage.show();
+        } catch (IOException e) {
+            showAlert("Could not open the chat window.");
+        }
     }
 
     @Subscribe
