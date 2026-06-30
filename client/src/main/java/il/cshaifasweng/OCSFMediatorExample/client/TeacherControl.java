@@ -164,6 +164,21 @@ public class TeacherControl
         }
     }
 
+    public void deleteBot(int botID)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            Message message = new Message("DELETE_BOT", botID);
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending delete bot request: " + e.getMessage());
+        }
+    }
+
     public void getAutoExamQuestions(String courseID, int numOfQuestions, List<String> topics, List<String> difficultLevel) throws IOException {
         Object [] arr={courseID, numOfQuestions, topics, difficultLevel};
         Message message= new Message("GET_AUTO_EXAM_QUESTIONS", arr);

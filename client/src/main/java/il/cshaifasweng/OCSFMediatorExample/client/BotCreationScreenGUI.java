@@ -164,10 +164,26 @@ public class BotCreationScreenGUI {
         }
     }
 
+    @FXML
+    void handleDeleteBot(ActionEvent event) {
+        Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
+        if (selectedBot == null) {
+            showAlert("Please select a bot to delete.");
+            return;
+        }
+
+        TeacherControl.getInstance().deleteBot(selectedBot.getBotID());
+    }
+
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
         switch (command) {
+            case "BOT_DELETED":
+                int deletedId = (int) message.getData();
+                Platform.runLater(() ->
+                        botsTable.getItems().removeIf(b -> b.getBotID() == deletedId));
+                break;
             case "BOTS_LIST":
                 List<Bot> bots = (List<Bot>) message.getData();
                 Platform.runLater(() -> {

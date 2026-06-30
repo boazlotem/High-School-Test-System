@@ -367,6 +367,19 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message("CHAT_REPLY", response));
 						break;
 					}
+					case "DELETE_BOT":
+					{
+						int botID = (int) message.getData();
+						if (DataManager.deleteBot(botID))
+						{
+							client.sendToClient(new Message("BOT_DELETED", botID));
+						}
+						else
+						{
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						break;
+					}
 					case "GET_BOTS":
 					{
 						List<Course> botCourseList = (List<Course>) message.getData();

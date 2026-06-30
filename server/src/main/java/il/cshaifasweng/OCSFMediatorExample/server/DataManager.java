@@ -222,6 +222,26 @@ public class DataManager {
         }
     }
 
+    public static boolean deleteBot(int botID) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            int deleted = session.createQuery("DELETE FROM Bot b WHERE b.botID = :id")
+                    .setParameter("id", botID)
+                    .executeUpdate();
+            session.getTransaction().commit();
+            return deleted > 0;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return false;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
     public static List<Bot> getBots(List<Course> courseList) {
         List<Bot> data = null;
         try (Session session = getSessionFactory().openSession()) {
