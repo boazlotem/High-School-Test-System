@@ -928,18 +928,19 @@ public class DataManager {
      * "Grades by teacher" report - grades grouped by exam, for every exam a given teacher gave.
      * Each group covers all students' (published) grades on that exam. Ordered by examNum.
      */
-    public static Map<String, List<Integer>> getExamGradesByTeacher(String teacherName)
+    public static Map<String, List<Integer>> getExamGradesByTeacher(Teacher teacher)
     {
+        String teacherID=String.valueOf(teacher.getUserID());
         Map<String, List<Integer>> gradesByExam = new LinkedHashMap<>();
         try (Session session = getSessionFactory().openSession())
         {
             List<Object[]> rows = session.createQuery(
                     "select ce.solvedExam.examInstance.examNum, ce.grade " +
                             "from CheckedExam ce " +
-                            "where ce.solvedExam.examInstance.teacherName = :teacher " +
+                            "where ce.solvedExam.examInstance.teacherID = :teacher " +
                             "and ce.isPublished = true " +
                             "order by ce.solvedExam.examInstance.examNum", Object[].class)
-                    .setParameter("teacher", teacherName)
+                    .setParameter("teacher", teacherID)
                     .getResultList();
 
             for (Object[] row : rows) {
@@ -960,8 +961,9 @@ public class DataManager {
      * "Grades by course" report - grades grouped by exam, for every exam in a given course
      * (across all teachers). Each group covers all students' (published) grades. Ordered by examNum.
      */
-    public static Map<String, List<Integer>> getExamGradesByCourse(String courseID)
+    public static Map<String, List<Integer>> getExamGradesByCourse(Course course)
     {
+        String courseID=course.getId();
         Map<String, List<Integer>> gradesByExam = new LinkedHashMap<>();
         try (Session session = getSessionFactory().openSession())
         {
@@ -992,8 +994,9 @@ public class DataManager {
      * "Grades by student" report - a single student's grade on each exam they sat (across all
      * teachers/courses). Returns examNum -> list of (published) grades for that student, ordered by examNum.
      */
-    public static Map<String, List<Integer>> getStudentGradesByExam(String studentID)
+    public static Map<String, List<Integer>> getStudentGradesByExam(Student student)
     {
+        String studentID=String.valueOf(student.getUserID());
         Map<String, List<Integer>> gradesByExam = new LinkedHashMap<>();
         try (Session session = getSessionFactory().openSession())
         {
@@ -1025,17 +1028,29 @@ public class DataManager {
      * Each report is driven by a single independent filter, so this returns flat lists: every
      * teacher with exams, every course with exams, and every student with a published grade.
      */
-    public static ReportFilterOptions getReportFilterOptions()
+    public static List<Object> getReportFilterOptions()
     {
-        ReportFilterOptions options = new ReportFilterOptions();
+        List<Object> options=new ArrayList<>();
         try (Session session = getSessionFactory().openSession())
         {
+            Map<Integer, Teacher> teacher = new LinkedHashMap<>();
+            for (Teacher t : session.createQuery("FROM Teacher ", Teacher.class).getResultList()) {
+                teacher.put(t.getUserID(), new Teacher(t.getUserID(), t.getUserName(), t.getPassword(), t.getPersonalName()));
+            }
             // Distinct teachers that have exams.
-            List<String> teachers = session.createQuery(
-                    "select distinct e.teacherName from Exam e " +
-                            "where e.teacherName is not null order by e.teacherName", String.class)
+            List<String> teachersIds = session.createQuery(
+                    "select distinct e.teacherID from Exam e, CheckedExam ce " +
+                            "where e.teacherID is not null AND ce.solvedExam.examInstance.teacherID=e.teacherID AND ce.isPublished=true order by e.teacherID", String.class)
                     .getResultList();
-            options.setTeachers(new ArrayList<>(teachers));
+
+            List<Teacher> teachers = new ArrayList<>();
+            for (String teacherId : teachersIds) {
+                if(teacher.containsKey(Integer.parseInt(teacherId)))
+                {
+                    teachers.add(teacher.get(Integer.parseInt(teacherId)));
+                }
+            }
+            options.add(teachers);
 
             // courseID -> display name, so we can attach readable course names.
             Map<String, String> courseNames = new LinkedHashMap<>();
@@ -1052,15 +1067,23 @@ public class DataManager {
             for (String courseId : courseIds) {
                 courses.add(new Course(courseId, courseNames.getOrDefault(courseId, courseId), null));
             }
-            options.setCourses(courses);
+            options.add(courses);
 
+            Map<Integer, Student> student = new LinkedHashMap<>();
+            for (Student s : session.createQuery("FROM Student ", Student.class).getResultList()) {
+                student.put(s.getUserID(), new Student(s.getUserID(), s.getUserName(), s.getPassword(), s.getPersonalName()));
+            }
             // Distinct students that have a published grade on some exam.
-            List<String> students = session.createQuery(
+            List<String> studentsIds = session.createQuery(
                     "select distinct ce.solvedExam.studentID from CheckedExam ce " +
                             "where ce.isPublished = true and ce.solvedExam.studentID is not null " +
                             "order by ce.solvedExam.studentID", String.class)
                     .getResultList();
-            options.setStudents(new ArrayList<>(students));
+            List<Student> students = new ArrayList<>();
+            for (String studentId : studentsIds) {
+                students.add(student.getOrDefault(Integer.parseInt(studentId), new Student()));
+            }
+            options.add(students);
         }
         catch (Exception e) {
             System.err.println("Error fetching report filter options: " + e.getMessage());

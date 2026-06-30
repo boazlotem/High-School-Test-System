@@ -12,6 +12,7 @@ public class Teacher extends User implements Serializable
 {
     @ManyToMany(mappedBy = "teachers", fetch = FetchType.EAGER)
     private List<Course> courseList=new ArrayList<>();
+
     public Teacher() {
     }
 

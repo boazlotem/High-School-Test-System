@@ -34,10 +34,11 @@ import java.util.function.Function;
  */
 public class PrincipalStatisticsGUI
 {
+    public enum ReportType{teacherReport, courseReport, studentReport};
     @FXML private ComboBox<ReportType> reportTypeCombo;
-    @FXML private ComboBox<String> teacherCombo;
+    @FXML private ComboBox<Teacher> teacherCombo;
     @FXML private ComboBox<Course> courseCombo;
-    @FXML private ComboBox<String> studentCombo;
+    @FXML private ComboBox<Student> studentCombo;
     @FXML private HBox teacherRow;
     @FXML private HBox courseRow;
     @FXML private HBox studentRow;
@@ -47,19 +48,19 @@ public class PrincipalStatisticsGUI
     @FXML private Label resultTitleLabel;
 
     @FXML private BarChart<String, Number> statsChart;
-    @FXML private TableView<ReportGroup> statsTable;
-    @FXML private TableColumn<ReportGroup, String> groupCol;
-    @FXML private TableColumn<ReportGroup, Number> meanCol;
-    @FXML private TableColumn<ReportGroup, Number> medianCol;
-    @FXML private TableColumn<ReportGroup, Number> countCol;
+    @FXML private TableView<Map<String, Object>> statsTable;
+    @FXML private TableColumn<Map<String, Object>, String> groupCol;
+    @FXML private TableColumn<Map<String, Object>, Number> meanCol;
+    @FXML private TableColumn<Map<String, Object>, Number> medianCol;
+    @FXML private TableColumn<Map<String, Object>, Number> countCol;
 
     // Distribution columns are rebuilt per result (the bands are data-driven); track them to clear.
-    private final List<TableColumn<ReportGroup, ?>> distributionColumns = new ArrayList<>();
+    private final List<TableColumn<Map<String, Object>, ?>> distributionColumns = new ArrayList<>();
 
     // Full option lists backing the type-ahead combos; each combo shows a live-filtered view of these.
-    private final ObservableList<String> allTeachers = FXCollections.observableArrayList();
+    private final ObservableList<Teacher> allTeachers = FXCollections.observableArrayList();
     private final ObservableList<Course> allCourses = FXCollections.observableArrayList();
-    private final ObservableList<String> allStudents = FXCollections.observableArrayList();
+    private final ObservableList<Student> allStudents = FXCollections.observableArrayList();
 
     @FXML
     public void initialize()
@@ -73,23 +74,76 @@ public class PrincipalStatisticsGUI
         courseCombo.setConverter(new StringConverter<Course>() {
             @Override
             public String toString(Course course) {
-                return course == null ? "" : courseText(course);
+                return course == null ? "" : course.getCourseName() + " (" + course.getId() + ")";
             }
             @Override
             public Course fromString(String s) {
+                if (s == null || s.isEmpty()) return null;
+                // חיפוש הקורס ברשימה לפי הטקסט שלו
+                for (Course c : allCourses) {
+                    if (toString(c).equals(s)) return c;
+                }
                 return null;
             }
         });
 
-        // Type-ahead on all three filter combos: typing narrows the dropdown live (prefix match).
-        setupTypeAhead(teacherCombo, allTeachers, teacher -> teacher);
-        setupTypeAhead(courseCombo, allCourses, this::courseText);
-        setupTypeAhead(studentCombo, allStudents, student -> student);
+        teacherCombo.setConverter(new StringConverter<Teacher>() {
+            @Override
+            public String toString(Teacher teacher) {
+                if (teacher == null) return "";
+                String name = teacher.getPersonalName();
+                return (name == null || name.isEmpty() ? "Teacher" : name) + " (" + teacher.getUserID() + ")";
+            }
+            @Override
+            public Teacher fromString(String s) {
+                if (s == null || s.isEmpty()) return null;
+                // חיפוש המורה ברשימה לפי הטקסט המדויק שמוצג
+                for (Teacher t : allTeachers) {
+                    if (toString(t).equals(s)) return t;
+                }
+                return null;
+            }
+        });
 
-        groupCol.setCellValueFactory(new PropertyValueFactory<>("label"));
-        meanCol.setCellValueFactory(cd -> new SimpleDoubleProperty(cd.getValue().getStats().getMean()));
-        medianCol.setCellValueFactory(cd -> new SimpleDoubleProperty(cd.getValue().getStats().getMedian()));
-        countCol.setCellValueFactory(cd -> new SimpleIntegerProperty(cd.getValue().getStats().getCount()));
+        studentCombo.setConverter(new StringConverter<Student>() {
+            @Override
+            public String toString(Student student) {
+                if (student == null) return "";
+                String name = student.getPersonalName();
+                return (name == null || name.isEmpty() ? "Student" : name) + " (" + student.getUserID() + ")";
+            }
+            @Override
+            public Student fromString(String s) {
+                if (s == null || s.isEmpty()) return null;
+                // חיפוש התלמיד ברשימה לפי הטקסט
+                for (Student st : allStudents) {
+                    if (toString(st).equals(s)) return st;
+                }
+                return null;
+            }
+        });
+
+        // Type-ahead safe functions
+        setupTypeAhead(teacherCombo, allTeachers, teacher -> teacherCombo.getConverter().toString(teacher));
+        setupTypeAhead(courseCombo, allCourses, course -> courseCombo.getConverter().toString(course));
+        setupTypeAhead(studentCombo, allStudents, student -> studentCombo.getConverter().toString(student));
+
+        groupCol.setCellValueFactory(cd -> new SimpleStringProperty((String) cd.getValue().get("label")));
+
+        meanCol.setCellValueFactory(cd -> {
+            GradeStatistics stats = (GradeStatistics) cd.getValue().get("stats");
+            return new SimpleDoubleProperty(stats.getMean());
+        });
+
+        medianCol.setCellValueFactory(cd -> {
+            GradeStatistics stats = (GradeStatistics) cd.getValue().get("stats");
+            return new SimpleDoubleProperty(stats.getMedian());
+        });
+
+        countCol.setCellValueFactory(cd -> {
+            GradeStatistics stats = (GradeStatistics) cd.getValue().get("stats");
+            return new SimpleIntegerProperty(stats.getCount());
+        });
 
         // Show only the filters the chosen report needs.
         reportTypeCombo.valueProperty().addListener((obs, oldType, newType) -> updateVisibleFilters(newType));
@@ -110,12 +164,12 @@ public class PrincipalStatisticsGUI
     private void updateVisibleFilters(ReportType type)
     {
         boolean needTeacher = false, needCourse = false, needStudent = false;
-        if (type != null) {
-            for (ReportType.ReportFilter filter : type.getRequiredFilters()) {
-                if (filter == ReportType.ReportFilter.TEACHER) needTeacher = true;
-                else if (filter == ReportType.ReportFilter.COURSE) needCourse = true;
-                else if (filter == ReportType.ReportFilter.STUDENT) needStudent = true;
-            }
+        if (type != null)
+        {
+            if (type == ReportType.teacherReport) needTeacher = true;
+            else if (type == ReportType.courseReport) needCourse = true;
+            else if (type == ReportType.studentReport) needStudent = true;
+
         }
         setRowVisible(teacherRow, needTeacher);
         setRowVisible(courseRow, needCourse);
@@ -128,11 +182,6 @@ public class PrincipalStatisticsGUI
         row.setManaged(visible);
     }
 
-    // The text shown for a course in the combo and used as its type-ahead search target.
-    private String courseText(Course course)
-    {
-        return course.getCourseName() + " (" + course.getId() + ")";
-    }
 
     // Turns a combo into a type-ahead box: as the principal types, the dropdown narrows live to the
     // items whose display text starts with what's been typed (case-insensitive). Works for any combo;
@@ -164,37 +213,33 @@ public class PrincipalStatisticsGUI
         });
     }
 
-    @FXML
-    void handleGenerate(ActionEvent event)
-    {
-        statusLabel.setText("");
-        ReportType type = reportTypeCombo.getValue();
-        if (type == null) {
-            statusLabel.setText("Please choose a report type.");
-            return;
-        }
+@FXML
+void handleGenerate(ActionEvent event)
+{
+    Object filterValue = null;
+    statusLabel.setText("");
+    ReportType type = reportTypeCombo.getValue();
 
-        Map<String, String> filters = new HashMap<>();
-        for (ReportType.ReportFilter filter : type.getRequiredFilters()) {
-            String value = null;
-            if (filter == ReportType.ReportFilter.TEACHER) {
-                value = teacherCombo.getValue();
-            } else if (filter == ReportType.ReportFilter.COURSE) {
-                Course c = courseCombo.getValue();
-                value = (c == null) ? null : c.getId();
-            } else if (filter == ReportType.ReportFilter.STUDENT) {
-                value = studentCombo.getValue();
-            }
-            if (value == null || value.isEmpty()) {
-                statusLabel.setText("Please fill in all filters before generating.");
-                return;
-            }
-            filters.put(filter.getKey(), value);
-        }
-
-        statusLabel.setText("");
-        PrincipalControl.getInstance().requestReport(new ReportRequest(type, filters));
+    if (type == null) {
+        statusLabel.setText("Please choose a report type.");
+        return;
     }
+
+    if (type == ReportType.teacherReport) {
+        filterValue = teacherCombo.getValue();
+    } else if (type == ReportType.courseReport) {
+        filterValue = courseCombo.getValue();
+    } else if (type == ReportType.studentReport) {
+        filterValue = studentCombo.getValue();
+    }
+
+    if (filterValue == null) {
+        statusLabel.setText("Please fill in all filters before generating.");
+        return;
+    }
+
+    PrincipalControl.getInstance().requestReport(type.toString(), filterValue);
+}
 
     @Subscribe
     public void onServerMessage(Message message)
@@ -202,12 +247,12 @@ public class PrincipalStatisticsGUI
         String command = message.getCommand();
 
         if (command.equals("REPORT_FILTER_OPTIONS")) {
-            ReportFilterOptions options = (ReportFilterOptions) message.getData();
+            List<Object> options = (List<Object>) message.getData();
             Platform.runLater(() -> {
                 // All three combos are type-ahead: feed the master lists so their filtered views update.
-                allTeachers.setAll(options.getTeachers());
-                allCourses.setAll(options.getCourses());
-                allStudents.setAll(options.getStudents());
+                allTeachers.setAll((List<Teacher>)options.get(0));
+                allCourses.setAll((List<Course>)options.get(1));
+                allStudents.setAll((List<Student>)options.get(2));
             });
         }
         else if (command.equals("REPORT_RESULT")) {
@@ -230,10 +275,9 @@ public class PrincipalStatisticsGUI
         meanSeries.setName("Mean");
         XYChart.Series<String, Number> medianSeries = new XYChart.Series<>();
         medianSeries.setName("Median");
-        for (ReportGroup group : result.getGroups()) {
-            GradeStatistics stats = group.getStats();
-            meanSeries.getData().add(new XYChart.Data<>(group.getLabel(), stats.getMean()));
-            medianSeries.getData().add(new XYChart.Data<>(group.getLabel(), stats.getMedian()));
+        for (int i=0; i<result.getStatsList().size(); i++) {
+            meanSeries.getData().add(new XYChart.Data<>(result.getLabel(i), result.getStats(i).getMean()));
+            medianSeries.getData().add(new XYChart.Data<>(result.getLabel(i), result.getStats(i).getMedian()));
         }
         statsChart.getData().add(meanSeries);
         statsChart.getData().add(medianSeries);
@@ -241,23 +285,31 @@ public class PrincipalStatisticsGUI
         // Rebuild the percentile-distribution columns from this result's bands.
         statsTable.getColumns().removeAll(distributionColumns);
         distributionColumns.clear();
-        if (!result.getGroups().isEmpty()) {
-            GradeStatistics sample = result.getGroups().get(0).getStats();
+
+        if (!result.getStatsList().isEmpty()) {
+            GradeStatistics sample = result.getStats(0);
             for (String band : sample.getDistribution().keySet()) {
-                TableColumn<ReportGroup, Number> bandCol = new TableColumn<>(band);
+                TableColumn<Map<String, Object>, Number> bandCol = new TableColumn<>(band);
                 bandCol.setPrefWidth(70.0);
                 bandCol.setCellValueFactory(cd -> {
-                    Integer c = cd.getValue().getStats().getDistribution().get(band);
+                    GradeStatistics st = (GradeStatistics) cd.getValue().get("stats");
+                    Integer c = st.getDistribution().get(band);
                     return new SimpleIntegerProperty(c == null ? 0 : c);
                 });
                 distributionColumns.add(bandCol);
             }
             statsTable.getColumns().addAll(distributionColumns);
         }
+        List<Map<String, Object>> tableData = new ArrayList<>();
+        for (int i = 0; i < result.getStatsList().size(); i++) {
+            Map<String, Object> row = new HashMap<>();
+            row.put("label", result.getLabel(i));
+            row.put("stats", result.getStats(i));
+            tableData.add(row);
+        }
 
-        statsTable.setItems(FXCollections.observableArrayList(result.getGroups()));
-
-        if (result.getGroups().isEmpty()) {
+        statsTable.setItems(FXCollections.observableArrayList(tableData));
+        if (tableData.isEmpty()) {
             statusLabel.setText("No data available for this report.");
         }
     }

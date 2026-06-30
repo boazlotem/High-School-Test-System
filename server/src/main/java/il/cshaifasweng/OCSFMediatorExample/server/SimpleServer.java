@@ -2,11 +2,10 @@ package il.cshaifasweng.OCSFMediatorExample.server;
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.AbstractServer;
 import il.cshaifasweng.OCSFMediatorExample.server.ocsf.ConnectionToClient;
-import il.cshaifasweng.OCSFMediatorExample.server.statistics.StatisticsManager;
-
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -557,19 +556,19 @@ public class SimpleServer extends AbstractServer
 					}
 					case "GET_REPORT_FILTER_OPTIONS":
 					{
-						ReportFilterOptions options = DataManager.getReportFilterOptions();
-						if (options == null) {
+						List<Object> filterOptions =DataManager.getReportFilterOptions();
+						if (filterOptions == null || filterOptions.size()!=3)
+						{
 							client.sendToClient(new Message("SERVER_ERROR", null));
 						}
 						else {
-							client.sendToClient(new Message("REPORT_FILTER_OPTIONS", options));
+							client.sendToClient(new Message("REPORT_FILTER_OPTIONS", filterOptions));
 						}
 						break;
 					}
 					case "GENERATE_REPORT":
 					{
-						ReportRequest reportRequest = (ReportRequest) message.getData();
-						ReportResult reportResult = StatisticsManager.generate(reportRequest);
+						ReportResult reportResult = (ReportResult) message.getData();
 						if (reportResult == null) {
 							client.sendToClient(new Message("SERVER_ERROR", null));
 						}
@@ -612,6 +611,33 @@ public class SimpleServer extends AbstractServer
 						{
 							this.sendToAllClients(new Message("TIME_EXTENDED", extensionData));
 						}
+						break;
+					}
+					case "GET_REPORT_DATA":
+					{
+						Object[] filter = (Object[]) message.getData();
+						Object filterObj = filter[1];
+
+						Map<String, List<Integer>> gradesByExam = null;
+
+						if (filterObj instanceof Course)
+						{
+							Course course = (Course) filterObj;
+							gradesByExam = DataManager.getExamGradesByCourse(course);
+						}
+						else if (filterObj instanceof Teacher)
+						{
+							Teacher teacher = (Teacher) filterObj;
+							gradesByExam = DataManager.getExamGradesByTeacher(teacher);
+						}
+						else if (filterObj instanceof Student)
+						{
+							Student student = (Student) filterObj;
+							gradesByExam = DataManager.getStudentGradesByExam(student);
+						}
+
+						Object[] responseData = {gradesByExam, filterObj};
+						client.sendToClient(new Message("DATA", responseData));
 						break;
 					}
 				}
@@ -790,7 +816,7 @@ public class SimpleServer extends AbstractServer
 			if (exam.getPoints() != null) {
 				cleanPoints.addAll(exam.getPoints());
 			}
-			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints, exam.getCourseName());
+			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherID(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints, exam.getCourseName());
 			cleanExam.setExamStatus(exam.getExamStatus());
 			cleanExam.setRejectionReason(exam.getRejectionReason());
 			cleanExam.setCreatedAt(exam.getCreatedAt());
