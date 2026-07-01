@@ -6,8 +6,8 @@
 > **temporary**, and what is **planned**. Every class, method, command, and data structure
 > the feature touches is described below.
 >
-> **Last updated:** 2026-07-01
-> **Status:** merged into `main` (built up across the `BotChatHistory` → `BotCreateUpdate` → `BotStatus` branches)
+> **Last updated:** 2026-07-02
+> **Status:** merged into `main` (built up across the `BotChatHistory` → `BotCreateUpdate` → `BotStatus` branches); **Add Material** added on the `BotMaterial` branch
 > **Project:** HSTS — a JavaFX exam-management system (OCSF client/server + Hibernate + Gemini)
 
 ---
@@ -47,12 +47,13 @@ In one sentence:
 
 The feature spans all three Maven modules:
 
-- **`entities`** — new wire/DB payloads: `ChatRequest`, `ChatResponse`, `ChatMessage` (plus
-  the pre-existing `Bot`).
-- **`client`** — the chat window, the student's bot-picker screen, and the client-side
-  request methods on `StudentControl` / `TeacherControl`.
-- **`server`** — the OCSF dispatch cases, the Hibernate persistence methods, and
-  `GeminiService` (the only class that talks to Gemini).
+- **`entities`** — new wire/DB payloads: `ChatRequest`, `ChatResponse`, `ChatMessage`, `Material`
+  (plus the pre-existing `Bot`).
+- **`client`** — the chat window, the student's bot-picker screen, the teacher's per-bot
+  materials dialog, and the client-side request methods on `StudentControl` / `TeacherControl`.
+- **`server`** — the OCSF dispatch cases, the Hibernate persistence methods,
+  `GeminiService` (the only class that talks to Gemini), and `MaterialExtractor` (the only class
+  that turns an uploaded PDF into text).
 
 ---
 
@@ -67,12 +68,12 @@ real right now* vs. *what is planned*.
 |---|---|---|
 | **Who can chat** | A **student**, from the **Student Bot Selection** screen (reached via the **Learning Bot** button on the student dashboard). Teachers no longer have a Chat button — they only manage bots. | Restrict *chatting* to **Active** bots (see Bot status row); enforce enrollment **server-side**. |
 | **Which bots are listed** | For a student: the **Active** bots whose course is one the student is **enrolled in** (Disabled bots are hidden — filtered **server-side** in `GET_BOTS`). For a teacher (management screen): **all** the bots for the teacher's own courses (Active *and* Disabled, so they can manage them). | Server-side enrollment check (enrolled-courses list still comes from the client). |
-| **Bot management** | Teachers can **create**, **delete**, and **activate/disable** bots on the Bot Creation screen. Delete is immediate (no confirmation). New bots start **Disabled**; two small **Activate**/**Disable** buttons sit next to **Create**. | "Add Material" still stubbed. |
+| **Bot management** | Teachers can **create**, **delete**, **activate/disable**, and **add/remove material** for bots on the Bot Creation screen. Delete is immediate (no confirmation). New bots start **Disabled**; two small **Activate**/**Disable** buttons sit next to **Create**. | — |
 | **Bot status (Active/Disabled)** | **Enforced.** `botStatus` `true` = Active, `false` = Disabled. Bots are **created Disabled**; a teacher toggles status (`SET_BOT_STATUS`), which pushes a live refresh so students see the bot appear/disappear. Enforced for **both** table visibility (`GET_BOTS`) **and chatting** (`CHAT_MESSAGE` rejects a Disabled/missing bot, even via an already-open window). | — |
 | **No bots during an exam** | While a student is taking an exam, they **can't chat with bots**. Blocked **client-side** in `BotChatScreenGUI.handleSend` via `getLoggedInStudent().getActiveExam() != null` (set on exam start, cleared on submit); a pre-opened chat window shows a "can't use the study bot while taking an exam" notice on send. The **Learning Bot** button is also greyed while in an exam. | Not server-authoritative — could be hardened by signalling exam start/end to the server and gating `CHAT_MESSAGE`. |
 | **Live refresh (teachers & students)** | **Yes.** When any teacher creates or deletes a bot, the server pushes `BOT_LIST_UPDATED` to every connected **teacher of that course** *and* every connected **student enrolled in that course**. Both the Bot Creation screen and the Student Bot Selection screen re-fetch their list in real time (no page re-entry). Reuses `notifyTeachersOfCourse` + the parallel `notifyStudentsOfCourse`. | — |
 | **Memory** | **Persistent.** Each student↔bot conversation is stored in the `chat_messages` table and replayed both into the window (on open) and into Gemini's prompt (every message). Survives closing the window and logging out/in. | History cap / summarisation for very long chats. |
-| **Course material** | **None** — the bot answers from general knowledge with a generic per-course system prompt. | Teacher-supplied material ("Add Material") injected into the prompt. |
+| **Course material** | **Teacher-supplied.** A teacher uploads **PDF** files per bot (**Add Material** → materials dialog); the server extracts their text (Apache PDFBox) and stores it in the `materials` table. On every message the bot's material is injected into Gemini's `system_instruction`, so answers use it. Scanned/image-only PDFs (no extractable text) are rejected. | RAG/embeddings for large material; other file types (.docx/.txt); a per-message material length cap; OCR / native-PDF for scanned files. |
 | **Client → server routing** | The chat window does **not** talk to the network layer directly. It calls **`StudentControl`** (`requestChatHistory`, `sendChatMessage`, `requestBots`), which sends the OCSF `Message`. | — |
 
 > **What has been added since the original round-trip milestone** (each is detailed in the body):
@@ -86,6 +87,9 @@ real right now* vs. *what is planned*.
 >    students only see **Active** bots; and the server **rejects chatting** with a Disabled bot.
 > 4. **No bots during an exam.** A student can't chat with a bot while taking an exam (client-side
 >    check on `Student.activeExam`).
+> 5. **Add Material (course material).** A teacher uploads PDFs per bot; the server extracts the
+>    text (PDFBox) into a `materials` table and injects it into Gemini's `system_instruction` on
+>    every message, so the bot answers from the teacher's material. See [§5.4](#54-material-management).
 
 ---
 
@@ -326,7 +330,8 @@ server `case` answers both, but it inspects `client.getInfo("user")` — if the 
 `Student` it drops Disabled bots (`removeIf(b -> !b.getBotStatus())`) so students only see Active
 bots, while teachers get all of theirs. The pre-existing `SERVER_ERROR` command is reused as the
 failure response for `CHAT_MESSAGE` (no user attached), `GET_CHAT_HISTORY` (no user attached),
-`CREATE_BOT`, `DELETE_BOT`, `SET_BOT_STATUS`, and `GET_BOTS`.
+`CREATE_BOT`, `DELETE_BOT`, `SET_BOT_STATUS`, `GET_BOTS`, `ADD_MATERIAL` (non-teacher or an
+unreadable PDF), and `DELETE_MATERIAL` (non-teacher).
 
 ### 5.3 Real-time bot-list refresh (teachers & students)
 
@@ -376,6 +381,34 @@ SimpleServer ── on success ──▶ BOT_CREATED / BOT_DELETED  (to A only)
                    ▼
         GET_BOTS ──▶ BOTS_LIST ──▶ table.setAll(bots)   ← other teachers' & enrolled students' screens update live
 ```
+
+### 5.4 Material management
+
+`Add Material` on the teacher's Bot Creation screen opens a per-bot **materials dialog**
+(`botMaterials.fxml` / `BotMaterialsGUI`, a pop-up `Stage` like the chat window). All the
+traffic is Teacher-only and routed through `TeacherControl`.
+
+| Direction | Command | Payload (`data`) | Meaning |
+|---|---|---|---|
+| Client → Server | `ADD_MATERIAL` | `Object[]{ int botID, String fileName, byte[] pdfBytes }` | "Attach this PDF to this bot." **(NEW)** |
+| Server → Client | `MATERIAL_ADDED` | `String fileName` | Stored OK → refresh the dialog. **(NEW)** |
+| Client → Server | `GET_MATERIALS` | `int botID` | "List this bot's materials." **(NEW)** |
+| Server → Client | `MATERIALS_LIST` | `List<Material>` (**content stripped**) | The bot's files (id + name only). **(NEW)** |
+| Client → Server | `DELETE_MATERIAL` | `int materialId` | "Remove this material." **(NEW)** |
+| Server → Client | `MATERIAL_DELETED` | `int materialId` | Removed → drop the row. **(NEW)** |
+
+Notes:
+- **Text is extracted once, on upload.** The client sends the raw PDF **bytes**; the server runs
+  `MaterialExtractor.extractText(...)` (Apache PDFBox) and stores the resulting **text** in the
+  `materials` table. On chat the stored text — not the PDF — is replayed into the prompt.
+- **Scanned/image-only PDFs are rejected.** If extraction yields no text, `ADD_MATERIAL` replies
+  `SERVER_ERROR` and saves nothing (the dialog explains it needs a text-based PDF).
+- **`MATERIALS_LIST` strips `content`.** Only `id`/`botID`/`fileName` cross the wire (the heavy
+  text never leaves the server), mirroring `getCleanQuestionsList`.
+- **Teacher-only.** `ADD_MATERIAL` / `DELETE_MATERIAL` check `client.getInfo("user") instanceof
+  Teacher` (server-side truth); `SERVER_ERROR` is the shared failure reply.
+- **Deleting a bot deletes its materials** — `DataManager.deleteBot` now also clears that bot's
+  `materials` rows in the same transaction.
 
 ---
 
@@ -432,6 +465,20 @@ The convenience constructor `(botID, studentID, role, content)` stamps `timestam
 A **conversation** is simply all rows sharing the same `(botID, studentID)`, ordered by `id`.
 There is **one** shared `chat_messages` table; students and bots are separated by these
 columns, never by separate tables.
+
+#### `Material.java` — **NEW**
+A JPA `@Entity` (`@Table(name = "materials")`) **and** a wire payload (it travels inside
+`MATERIALS_LIST`, so it is `Serializable`). One row = one uploaded file for a bot. Fields:
+- `id` (`int`, auto-generated primary key) — also the chronological/display order
+- `botID` (`int`) — which bot the material belongs to (no FK, like `ChatMessage`)
+- `fileName` (`String`) — the original file name, shown to the teacher
+- `content` (`String`, mapped `@Column(columnDefinition = "LONGTEXT")`) — the **text extracted
+  from the PDF** (can be large, hence `LONGTEXT`)
+- `timestamp` (`long`) — creation time, set in the constructor
+
+Kept **off** `Bot` on purpose: `Bot` is shipped to every teacher/student in `BOTS_LIST`, so the
+heavy material text lives in its own table and is loaded server-side only. A bot's material is
+all rows sharing its `botID`, ordered by `id`.
 
 ### 6.2 `client` module (JavaFX GUI)
 
@@ -515,7 +562,7 @@ These three are the **only** path the chat UI uses to reach the server.
 The teacher's bot management screen. Relevant to this feature:
 - It lists the teacher's bots (`GET_BOTS` → `BOTS_LIST`) in a four-column table (Id / Name /
   Course / Status — status shows **"Active"/"Disabled"**), creates bots (`CREATE_BOT`),
-  **deletes** bots, and **activates/disables** them.
+  **deletes** bots, **activates/disables** them, and opens each bot's **material** manager.
 - `handleCreate(ActionEvent)` — builds the new `Bot` with `botStatus = false`, so **every new
   bot starts Disabled**.
 - `handleDeleteBot(ActionEvent)` — validates a bot is selected, then calls
@@ -531,14 +578,40 @@ The teacher's bot management screen. Relevant to this feature:
   alongside `BOTS_LIST`, `BOT_CREATED`, `BOT_EXISTS`, and `SERVER_ERROR`. A status change arrives
   as `BOT_LIST_UPDATED` (no dedicated command), so the table re-fetch reflects the new status.
 - The **Chat** button and `handleChat` were **removed** from here (chat is a student
-  activity). **Add Material** (`addMaterialBtn`) remains stubbed.
+  activity). **Add Material** (`addMaterialBtn`) is now **wired**: `handleAddMaterial` validates a
+  bot is selected and opens the materials dialog (`botMaterials.fxml`) as a pop-up `Stage`,
+  mirroring `StudentBotSelectionGUI.handleChat`.
+
+#### `botMaterials.fxml` — **NEW**
+The materials-manager pop-up layout — a `BorderPane` (520×500): a dark header (`headerLabel`,
+set to *"Materials - &lt;bot name&gt;"* in `setBot`), a center `TableView<Material>` with a
+single **File Name** column (`fileNameCol`), and a bottom bar with a green **Add File**
+(`addFileBtn`, `#handleAddFile`) and a red **Delete Selected** (`deleteMaterialBtn`,
+`#handleDeleteMaterial`).
+
+#### `BotMaterialsGUI.java` — **NEW**
+Controller for the materials pop-up. Holds one `private Bot bot;`. Methods:
+- `initialize()` — registers on the EventBus; binds `fileNameCol` to each `Material`'s file name.
+- `setBot(Bot)` — stores the bot, sets the header, and calls
+  `TeacherControl.getInstance().requestMaterials(bot.getBotID())` so the file list loads on open.
+- `handleAddFile(...)` — opens a `FileChooser` filtered to `*.pdf`, rejects files over **10 MB**,
+  reads the bytes (`Files.readAllBytes`), and calls `TeacherControl.addMaterial(botID, name, bytes)`.
+- `handleDeleteMaterial(...)` — deletes the selected `Material` via `TeacherControl.deleteMaterial(id)`.
+- `onServerMessage(Message)` `@Subscribe` — `MATERIALS_LIST` → `setAll` (filtered by `botID` for the
+  non-empty case, since EventBus broadcasts to every open window); `MATERIAL_ADDED` → info alert +
+  re-fetch; `MATERIAL_DELETED` → drop the row; `SERVER_ERROR` → an alert explaining a text-based PDF
+  is required. All UI work runs in `Platform.runLater`.
+- `cleanup()` — unregisters from the EventBus (wired to the window's close).
 
 #### `TeacherControl.java` — **MODIFIED**
 Client-side singleton for the teacher. Bot methods: `createBot(Bot)` (sends `CREATE_BOT`),
 `requestBots(List<Course>)` (sends `GET_BOTS`; passing `null` defaults to the teacher's own
 `courseList`), `deleteBot(int botID)` (sends `DELETE_BOT`), and **`setBotStatus(int botID,
-boolean active)`** (sends `SET_BOT_STATUS` with an `Object[]{botID, active}` payload). The
-teacher is **not** involved in chat anymore.
+boolean active)`** (sends `SET_BOT_STATUS` with an `Object[]{botID, active}` payload). Material
+methods: **`requestMaterials(int botID)`** (`GET_MATERIALS`), **`addMaterial(int botID, String
+fileName, byte[] data)`** (`ADD_MATERIAL` with an `Object[]{botID, fileName, data}` payload), and
+**`deleteMaterial(int materialID)`** (`DELETE_MATERIAL`). The teacher is **not** involved in chat
+anymore.
 
 ### 6.3 `server` module
 
@@ -640,14 +713,22 @@ case "SET_BOT_STATUS":
 (`bots.removeIf(b -> !b.getBotStatus())`) before sending `BOTS_LIST`; teachers still receive all
 of theirs (otherwise it answers `BOTS_LIST` / `SERVER_ERROR` as before). The list payloads are re-wrapped in `new ArrayList<>(...)` before sending so a
 plain serializable list crosses the wire (Hibernate's result lists are not always directly
-serializable). `ChatRequest` / `ChatResponse` / `ChatMessage` / `User` arrive via the existing
-`entities.*` wildcard import; `GeminiService` is in the same package.
+serializable). `ChatRequest` / `ChatResponse` / `ChatMessage` / `Material` / `User` arrive via the
+existing `entities.*` wildcard import; `GeminiService` and `MaterialExtractor` are in the same
+package.
+
+Three **material** cases were added: `ADD_MATERIAL` (Teacher-only; `MaterialExtractor.extractText`
+the uploaded bytes, reply `SERVER_ERROR` if the text is empty, else `saveMaterial` →
+`MATERIAL_ADDED`), `GET_MATERIALS` (→ `MATERIALS_LIST` with `content` stripped by the new
+`getCleanMaterialsList` helper), and `DELETE_MATERIAL` (Teacher-only; → `MATERIAL_DELETED`).
+`CHAT_MESSAGE` now also loads the bot's material — `buildMaterialText(DataManager.getMaterials(botID))`
+concatenates each file (name + text) — and passes it to `GeminiService.ask(...)`.
 
 #### `GeminiService.java` — **NEW**
 The **only** class that talks to Gemini. Public API:
-`static String ask(String courseID, String userText, List<ChatMessage> history)` — where
-`history` is the prior turns of this conversation (oldest first), **not** including
-`userText`. Internals:
+`static String ask(String courseID, String userText, List<ChatMessage> history, String materialText)`
+— where `history` is the prior turns of this conversation (oldest first), **not** including
+`userText`, and `materialText` is the bot's uploaded course material (may be blank). Internals:
 - **Constants:** `MODEL` (currently `gemini-2.5-flash`) and `ENDPOINT`
   (`https://generativelanguage.googleapis.com/v1beta/models/<MODEL>:generateContent`).
   Swapping the model is a one-line change.
@@ -665,16 +746,25 @@ The **only** class that talks to Gemini. Public API:
 - `loadApiKey()` — checks, **in order**: (1) the `GEMINI_API_KEY` environment variable,
   (2) an external `gemini.properties` in the working directory, (3) the bundled
   `gemini.properties` on the classpath. Returns `null` if none provide it. (See §8.)
-- `buildRequestBody(courseID, userText, history)` — uses Gson to construct the body,
+- `buildRequestBody(courseID, userText, history, materialText)` — uses Gson to construct the body,
   **including the history**: it loops each prior `ChatMessage` into `contents` (passing the
   stored `role` straight through — `"user"`/`"model"` already match Gemini) and appends the
   newest user message last. A small `buildTurn(role, text)` helper builds each
   `{ "role": ..., "parts": [{ "text": ... }] }` entry. Gson (not string concatenation) means
-  quotes/newlines in the text are escaped correctly.
+  quotes/newlines in the text are escaped correctly. When `materialText` is non-blank it is
+  appended to the `system_instruction` text (between `===== COURSE MATERIAL =====` markers) so the
+  bot answers from the teacher's material; with no material the prompt is byte-for-byte as before.
 - `extractReply(...)` — navigates `candidates[0].content.parts[0].text`. Handles an empty
   `candidates` array (usually a safety-filter block → *"I can't answer that question."*),
   empty/blank text (→ *"I don't have an answer for that."*), and parse errors
   (→ *"The AI returned an unexpected response."*).
+
+#### `MaterialExtractor.java` — **NEW**
+The **only** class that turns an uploaded file's bytes into text (as `GeminiService` isolates
+Gemini). `static String extractText(byte[] data, String fileName)` loads the PDF with Apache
+PDFBox (`PDDocument.load` + `PDFTextStripper`) and returns the trimmed text, or `""` on any
+failure or if the PDF has no extractable text (e.g. a scanned/image-only PDF). It never throws,
+so the caller can simply treat `""` as "reject this upload".
 
 #### `DataManager.java` — **MODIFIED**
 Owns the Hibernate `SessionFactory`; every method opens a session, works, and closes it.
@@ -686,7 +776,8 @@ Bot/chat methods:
   b.botID = :id`) **then** `DELETE FROM Bot b WHERE b.botID = :id`, in one transaction. Returns
   the deleted bot's **course ID** (`String`) on success, or `null` on failure. (Changed from
   `boolean` → `String` so the server can push `BOT_LIST_UPDATED` to that course's teachers
-  without a second DB lookup — mirroring `approveExam` / `disapproveExam`.)
+  without a second DB lookup — mirroring `approveExam` / `disapproveExam`.) It now also
+  **deletes that bot's `materials` rows** in the same transaction (no FK cascade exists).
 - **`updateBotStatus(int botID, boolean active)`** — `session.get(Bot.class, botID)`,
   `setBotStatus(active)`, `update`, in one transaction. Returns the bot's **course ID**
   (`String`) on success, or `null` if the bot is missing / on error — same "return the course so
@@ -701,14 +792,19 @@ Bot/chat methods:
   conversation **oldest-first**.
 - `getBots(List<Course>)` — collects the course IDs and runs
   `FROM Bot b WHERE b.botCourse IN (:courses)`.
-- `getSessionFactory()` registers the new entity via
-  `configuration.addAnnotatedClass(ChatMessage.class)` (alongside `Bot.class` etc.).
+- **`saveMaterial(Material)`** / **`getMaterials(int botID)`** / **`deleteMaterial(int id)`** —
+  mirror the chat-message methods: save one material, load a bot's materials (oldest first, with
+  the full text — for server-side use), and delete one by id.
+- `getSessionFactory()` registers the new entities via
+  `configuration.addAnnotatedClass(ChatMessage.class)` **and `Material.class`** (alongside
+  `Bot.class` etc.).
 
 ### 6.4 Build & config files
 
-- **`server/pom.xml`** — adds one dependency, **Gson** (`com.google.code.gson:gson:2.10.1`),
-  used to build and parse Gemini JSON. No HTTP library is needed because the JDK's
-  `java.net.http.HttpClient` (Java 11+) ships in the platform (the project targets Java 15).
+- **`server/pom.xml`** — adds **Gson** (`com.google.code.gson:gson:2.10.1`), used to build and
+  parse Gemini JSON, **and Apache PDFBox** (`org.apache.pdfbox:pdfbox:2.0.31`), used by
+  `MaterialExtractor` to pull text out of uploaded PDFs. No HTTP library is needed because the
+  JDK's `java.net.http.HttpClient` (Java 11+) ships in the platform (the project targets Java 15).
 - **`server/src/main/resources/gemini.properties`** — **NEW, git-ignored** — holds the key as
   `gemini.api.key=<your key>`, written **bare, no quotes** (properties files take the value
   literally). Mirrors how `hibernate.properties` stores the DB password.
@@ -748,10 +844,24 @@ the model always see the same conversation.
 ### 7.3 Schema lifetime caveat
 
 The project runs Hibernate with `hbm2ddl.auto=create`, which **recreates the schema on every
-server restart**. That means persisted chats (and bots) reset when the **server** restarts —
-history survives client-side events (closing the window, logout/login) but **not** a server
+server restart**. That means persisted chats, bots, **and materials** reset when the **server**
+restarts — they survive client-side events (closing the window, logout/login) but **not** a server
 restart. Switching to `hbm2ddl.auto=update` would make them durable across restarts; it is
 deferred because it is a project-wide DB setting, not chat-specific.
+
+### 7.4 The `materials` table
+
+| Column | Java field | Type | Notes |
+|---|---|---|---|
+| `id` | `id` | `int` PK, identity | auto-generated; also the display order |
+| `botID` | `botID` | `int` | which bot the file belongs to (no FK) |
+| `fileName` | `fileName` | `varchar` | original file name, shown to the teacher |
+| `content` | `content` | `LONGTEXT` | the **text extracted** from the PDF (can be large) |
+| `timestamp` | `timestamp` | `bigint` | `System.currentTimeMillis()` at creation |
+
+A bot's material is every row sharing its `botID`. There is no FK to `bots`, so
+`DataManager.deleteBot` deletes the bot's material rows explicitly. The raw PDF is **not** stored —
+only its extracted text — so the bot is always fed text, never the file.
 
 ---
 
@@ -800,6 +910,8 @@ server; **only the server** calls Gemini and holds the key.
   saved `ChatMessage` mapped to a `{role, parts}` entry) followed by the new message — this is
   what gives the bot memory. The stored role strings are passed through unchanged because they
   already match Gemini's vocabulary.
+- **Course material** (when the bot has any) is appended to the `system_instruction` text between
+  `===== COURSE MATERIAL =====` / `===== END MATERIAL =====` markers, so the answer uses it.
 - **Response body shape:** the answer is at `candidates[0].content.parts[0].text`. An empty
   `candidates` array usually means a safety-filter block (check `promptFeedback` if needed).
 
@@ -852,29 +964,33 @@ replays the thread on open; `GeminiService.buildRequestBody` loops history into 
 **Still open:** a **history cap** (how many past turns to replay) is not yet applied — the
 full thread is sent every time (see §11.6).
 
-### 11.3 "Add Material" (make it a real study bot)
-Wire the stubbed **Add Material** button so teachers can attach course content the bot answers
-from. Plan: a `Material` entity + persistence (per `botID`), an upload/paste UI, an
-`ADD_MATERIAL` command, and — in `CHAT_MESSAGE` — load the bot's material and pass it to
-`GeminiService`, which injects it into the `system_instruction`. Design fork: **stuff all
-material into the prompt** (simple; good for small material) vs. **retrieval/RAG**
-(embeddings + relevant-chunk selection; needed for large material). Start simple.
+### 11.3 "Add Material" (make it a real study bot) — ✅ DONE (branch `BotMaterial`)
+Teachers attach course content the bot answers from. A `Material` entity + `materials` table
+(per `botID`) stores the **text extracted** from uploaded **PDFs** (`MaterialExtractor`, Apache
+PDFBox); a per-bot **materials dialog** (`botMaterials.fxml` / `BotMaterialsGUI`) uploads
+(`ADD_MATERIAL`), lists (`GET_MATERIALS`), and deletes (`DELETE_MATERIAL`) files; and
+`CHAT_MESSAGE` loads the bot's material and passes it to `GeminiService`, which injects it into
+the `system_instruction`. The chosen design is **stuff the material text into the prompt**
+(simple; good for small material). **Still open:** **retrieval/RAG** (embeddings + relevant-chunk
+selection) for large material; **other file types** (.docx/.txt — extend `MaterialExtractor`); a
+**per-message material length cap** (see §11.6); and **OCR / native-PDF** for scanned files.
 
 ### 11.4 Chat UX polish
 A **"typing…" indicator** or a disabled input while awaiting the reply (replies take a few
 seconds with no current feedback); distinct styling for error/fallback bubbles.
 
 ### 11.5 Finish bot management
-- **Delete Bot** — ✅ DONE. Deletes immediately (no confirmation, by request). No
-  material/history cascade yet — when **Add Material** lands, decide whether deleting a bot
-  also deletes its `chat_messages` rows.
+- **Delete Bot** — ✅ DONE. Deletes immediately (no confirmation, by request). Deleting a bot now
+  **cascades to its `materials` rows** (done with Add Material); its `chat_messages` rows are still
+  left in place — decide whether to clean those up too.
 - **Live bot-list refresh (teachers & students)** — ✅ DONE. `CREATE_BOT` / `DELETE_BOT` push
   `BOT_LIST_UPDATED` to every connected **teacher who teaches** and **student enrolled in** the
   affected course (via `notifyTeachersOfCourse` + `notifyStudentsOfCourse`); both the Bot
   Creation and Student Bot Selection screens re-fetch automatically (see
   [§5.3](#53-real-time-bot-list-refresh-teachers--students)). `SET_BOT_STATUS` reuses the same
   push so activating/disabling a bot updates both screens live.
-- **Add Material** — still stubbed (see §11.3).
+- **Add Material** — ✅ DONE (see §11.3). Teachers upload/delete **PDF** material per bot; the bot
+  answers from its extracted text, and deleting a bot also deletes its material rows.
 - **Bot status (Active/Disabled)** — ✅ DONE. `botStatus` now means something: new bots are
   created **Disabled**; a teacher activates/disables via the **Activate**/**Disable** buttons
   (`SET_BOT_STATUS` → `DataManager.updateBotStatus`); students only see **Active** bots
@@ -889,9 +1005,10 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 - **History cap:** the full conversation is replayed to Gemini on every message, growing the
   request (and token cost) without bound on long chats. Decide a strategy — last *N* turns, or
   a character/token budget — and apply it in `CHAT_MESSAGE` before calling `GeminiService.ask`.
-  (Storage is unaffected; this only limits what is replayed.)
-- **Durable schema:** switch `hbm2ddl.auto` from `create` to `update` so persisted chats and
-  bots survive server restarts (project-wide DB decision; see §7.3).
+  (Storage is unaffected; this only limits what is replayed.) The same applies to **course
+  material**: the full material text is injected on every message, so a length cap belongs here too.
+- **Durable schema:** switch `hbm2ddl.auto` from `create` to `update` so persisted chats,
+  bots, and materials survive server restarts (project-wide DB decision; see §7.3).
 
 ---
 
@@ -902,7 +1019,7 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 - **EventBus (GreenRobot)** — a publish/subscribe library; `SimpleClient` posts server
   responses to it, and GUI controllers subscribe with `@Subscribe` methods. Broadcast: every
   registered subscriber receives every event.
-- **JPA / Hibernate** — the ORM mapping Java entity classes (`Bot`, `ChatMessage`) to DB tables.
+- **JPA / Hibernate** — the ORM mapping Java entity classes (`Bot`, `ChatMessage`, `Material`) to DB tables.
 - **HQL** — Hibernate Query Language; object-oriented SQL over entity names/fields
   (e.g. `FROM ChatMessage m WHERE m.botID = :b`).
 - **FXML** — XML describing a JavaFX UI layout; each file has a paired controller class.
@@ -923,19 +1040,23 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `ChatRequest.java` | entities | NEW | Wire payload: student message → server |
 | `ChatResponse.java` | entities | NEW | Wire payload: bot reply → client |
 | `ChatMessage.java` | entities | NEW | JPA entity + wire payload: one persisted chat turn |
+| `Material.java` | entities | NEW | JPA entity + wire payload: one uploaded material (extracted PDF text) |
 | `botChatScreen.fxml` | client | NEW | Chat window layout |
 | `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render); blocks sending while the student is **taking an exam** |
 | `studentBotSelection.fxml` | client | NEW | Student's bot-picker screen (table + Chat) |
 | `StudentBotSelectionGUI.java` | client | NEW | Lists the student's **Active** bots; opens chat; handles `BOT_LIST_UPDATED` (live refresh) |
+| `botMaterials.fxml` | client | NEW | Teacher's per-bot materials dialog (table + Add File / Delete) |
+| `BotMaterialsGUI.java` | client | NEW | Materials dialog controller: upload PDF (bytes), list, delete |
 | `studentScreen.fxml` | client | MODIFIED | **Learning Bot** button → bot selection screen |
 | `StudentGUI.java` | client | MODIFIED | `openLearningBot()` navigates to the selection screen; greys the **Learning Bot** button while in an exam |
 | `StudentControl.java` | client | MODIFIED | Added `requestBots()`, `requestChatHistory(int)`, `sendChatMessage(ChatRequest)` |
-| `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot**; added small **Activate**/**Disable** buttons next to Create; **removed** the Chat button |
-| `BotCreationScreenGUI.java` | client | MODIFIED | Creates bots **Disabled**; added `handleActivate`/`handleDisable` + `BOT_DELETED`/`BOT_LIST_UPDATED` handling; **removed** `handleChat` |
-| `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (`DELETE_BOT`) and `setBotStatus(int, boolean)` (`SET_BOT_STATUS`) |
-| `GeminiService.java` | server | NEW | Calls Gemini; takes history and replays it into `contents` |
-| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history + **rejects Disabled/missing bots**; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`; `GET_BOTS` filters Disabled bots for students |
-| `DataManager.java` | server | MODIFIED | Added `deleteBot` + `updateBotStatus` (return course ID for the push) + `getBotStatus` (chat gate), `saveChatMessage`, `getChatHistory`; registered `ChatMessage` |
-| `pom.xml` (server) | server | MODIFIED | Added Gson dependency |
+| `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot** + **Add Material**; added small **Activate**/**Disable** buttons next to Create; **removed** the Chat button |
+| `BotCreationScreenGUI.java` | client | MODIFIED | Creates bots **Disabled**; added `handleActivate`/`handleDisable`/**`handleAddMaterial`** + `BOT_DELETED`/`BOT_LIST_UPDATED` handling; **removed** `handleChat` |
+| `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (`DELETE_BOT`), `setBotStatus(int, boolean)` (`SET_BOT_STATUS`), and material requests `requestMaterials`/`addMaterial`/`deleteMaterial` |
+| `GeminiService.java` | server | NEW | Calls Gemini; replays history into `contents` and injects the bot's **material** into `system_instruction` |
+| `MaterialExtractor.java` | server | NEW | Extracts text from an uploaded PDF (Apache PDFBox) |
+| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history + material + **rejects Disabled/missing bots**; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`; `GET_BOTS` filters Disabled bots for students; `ADD_MATERIAL`/`GET_MATERIALS`/`DELETE_MATERIAL` |
+| `DataManager.java` | server | MODIFIED | Added `deleteBot` (now also deletes the bot's materials) + `updateBotStatus` + `getBotStatus`, `saveChatMessage`, `getChatHistory`, `saveMaterial`/`getMaterials`/`deleteMaterial`; registered `ChatMessage` + `Material` |
+| `pom.xml` (server) | server | MODIFIED | Added Gson **and Apache PDFBox** dependencies |
 | `gemini.properties` | server | NEW (git-ignored) | Stores the API key |
 | `.gitignore` | CHANGE_ME | MODIFIED | Ignores `gemini.properties` |

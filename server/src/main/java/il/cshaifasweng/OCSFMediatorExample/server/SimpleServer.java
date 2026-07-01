@@ -386,8 +386,10 @@ public class SimpleServer extends AbstractServer
 							int studentID = chatter.getUserID();
 						// Load this student's prior turns with this bot so the reply has memory.
 						List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
+						// Load the teacher's uploaded material for this bot so the reply can use it.
+						String materialText = buildMaterialText(DataManager.getMaterials(req.getBotID()));
 						// Send the conversation to GeminiService (the only class that talks to Gemini).
-						String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history);
+						String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history, materialText);
 						// Persist both the user's message and the bot's reply so the conversation survives.
 						DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "user", req.getUserText()));
 						DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "model", reply));
@@ -463,6 +465,46 @@ public class SimpleServer extends AbstractServer
 								}
 								client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
 						}
+						break;
+					}
+					case "ADD_MATERIAL": // Teacher uploads a PDF; the server parses it to text and stores it.
+					{
+						Object[] arr = (Object[]) message.getData();
+						int botID = (int) arr[0];
+						String fileName = (String) arr[1];
+						byte[] pdfBytes = (byte[]) arr[2];
+						// Only a teacher may attach material (server-side truth, never the payload).
+						if (!(client.getInfo("user") instanceof Teacher)) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+							break;
+						}
+						String materialText = MaterialExtractor.extractText(pdfBytes, fileName);
+						if (materialText.isEmpty()) {
+							// No selectable text (e.g. a scanned/image-only PDF) - reject, save nothing.
+							client.sendToClient(new Message("SERVER_ERROR", null));
+							break;
+						}
+						boolean savedMaterial = DataManager.saveMaterial(new Material(botID, fileName, materialText));
+						client.sendToClient(new Message(savedMaterial ? "MATERIAL_ADDED" : "SERVER_ERROR", fileName));
+						break;
+					}
+					case "GET_MATERIALS": // List a bot's uploaded materials (file names only; text is stripped).
+					{
+						int botID = (int) message.getData();
+						List<Material> materials = DataManager.getMaterials(botID);
+						ArrayList<Material> cleanMaterials = getCleanMaterialsList(materials);
+						client.sendToClient(new Message("MATERIALS_LIST", cleanMaterials));
+						break;
+					}
+					case "DELETE_MATERIAL": // Teacher removes one uploaded material.
+					{
+						int materialID = (int) message.getData();
+						if (!(client.getInfo("user") instanceof Teacher)) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+							break;
+						}
+						boolean deletedMaterial = DataManager.deleteMaterial(materialID);
+						client.sendToClient(new Message(deletedMaterial ? "MATERIAL_DELETED" : "SERVER_ERROR", materialID));
 						break;
 					}
 					case "PUBLISH_ACTIVE_EXAM":
@@ -928,6 +970,36 @@ public class SimpleServer extends AbstractServer
 			cleanExams.add(cleanExam);
 		}
 		return cleanExams;
+	}
+
+	// Concatenates a bot's materials into one text block for the Gemini system prompt,
+	// each file preceded by its name. Returns "" when the bot has no material.
+	private String buildMaterialText(List<Material> materials) {
+		if (materials == null || materials.isEmpty()) {
+			return "";
+		}
+		StringBuilder sb = new StringBuilder();
+		for (Material m : materials) {
+			sb.append("### ").append(m.getFileName()).append("\n")
+					.append(m.getContent()).append("\n\n");
+		}
+		return sb.toString();
+	}
+
+	// Copies materials into lightweight objects with the heavy `content` text dropped, so the
+	// management dialog only ever receives id + botID + fileName over the wire.
+	private ArrayList<Material> getCleanMaterialsList(List<Material> materials) {
+		ArrayList<Material> cleanMaterials = new ArrayList<>();
+		if (materials == null) {
+			return cleanMaterials;
+		}
+		for (Material m : materials) {
+			Material cleanMaterial = new Material(m.getBotID(), m.getFileName(), null);
+			cleanMaterial.setId(m.getId());
+			cleanMaterial.setTimestamp(m.getTimestamp());
+			cleanMaterials.add(cleanMaterial);
+		}
+		return cleanMaterials;
 	}
 
 	private ArrayList<Course> getCleanCoursesList(List<Course> courses) {

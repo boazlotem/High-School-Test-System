@@ -32,7 +32,8 @@ public class GeminiService {
 
     // Always returns a String: either the real answer or a safe fallback message.
     // history = the prior turns of this conversation (oldest first), NOT including userText.
-    public static String ask(String courseID, String userText, List<ChatMessage> history) {
+    // materialText = the teacher's uploaded course material (may be null/blank if none).
+    public static String ask(String courseID, String userText, List<ChatMessage> history, String materialText) {
         String apiKey = loadApiKey();
         if (apiKey == null || apiKey.trim().isEmpty() || apiKey.startsWith("PUT-YOUR")) {
             System.err.println("Gemini API key is not configured "
@@ -41,7 +42,7 @@ public class GeminiService {
         }
 
         try {
-            String requestBody = buildRequestBody(courseID, userText, history);
+            String requestBody = buildRequestBody(courseID, userText, history, materialText);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(ENDPOINT))
@@ -113,9 +114,16 @@ public class GeminiService {
     }
 
     // Builds the JSON body Gemini expects. Gson escapes the user's text correctly.
-    private static String buildRequestBody(String courseID, String userText, List<ChatMessage> history) {
+    private static String buildRequestBody(String courseID, String userText, List<ChatMessage> history, String materialText) {
         String systemPrompt = "You are a helpful study assistant for the course \"" + courseID
                 + "\". Answer students' questions clearly and concisely to help them learn.";
+
+        // If the teacher uploaded course material, let the bot answer from it.
+        if (materialText != null && !materialText.trim().isEmpty()) {
+            systemPrompt += " Use the following course material provided by the teacher when it is"
+                    + " relevant; if the answer isn't in it, you may use general knowledge.\n\n"
+                    + "===== COURSE MATERIAL =====\n" + materialText + "\n===== END MATERIAL =====";
+        }
 
         JsonObject systemPart = new JsonObject();
         systemPart.addProperty("text", systemPrompt);

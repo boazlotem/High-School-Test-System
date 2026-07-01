@@ -196,6 +196,54 @@ public class TeacherControl
         }
     }
 
+    // Ask the server for the list of materials attached to a bot (file names only).
+    public void requestMaterials(int botID)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            Message message = new Message("GET_MATERIALS", botID);
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending get materials request: " + e.getMessage());
+        }
+    }
+
+    // Upload one file's raw bytes; the server parses it to text and stores it for the bot.
+    public void addMaterial(int botID, String fileName, byte[] data)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            Message message = new Message("ADD_MATERIAL", new Object[]{ botID, fileName, data });
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending add material request: " + e.getMessage());
+        }
+    }
+
+    // Remove one uploaded material by its id.
+    public void deleteMaterial(int materialID)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            Message message = new Message("DELETE_MATERIAL", materialID);
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending delete material request: " + e.getMessage());
+        }
+    }
+
     public void getAutoExamQuestions(String courseID, int numOfQuestions, List<String> topics, List<String> difficultLevel) throws IOException {
         Object [] arr={courseID, numOfQuestions, topics, difficultLevel};
         Message message= new Message("GET_AUTO_EXAM_QUESTIONS", arr);
