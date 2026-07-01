@@ -249,6 +249,32 @@ public class DataManager {
         }
     }
 
+    // Sets a bot's active/disabled status and returns its course ID on success (null on failure),
+    // so callers can push a live refresh without a second DB lookup (mirrors deleteBot).
+    public static String updateBotStatus(int botID, boolean active) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            Bot bot = session.get(Bot.class, botID);
+            if (bot == null) {
+                session.getTransaction().rollback();
+                return null;
+            }
+            bot.setBotStatus(active);
+            session.update(bot);
+            session.getTransaction().commit();
+            return bot.getBotCourse();
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return null;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
     // Persists one chat turn (user or model). Mirrors saveNewBot's session/transaction style.
     public static boolean saveChatMessage(ChatMessage msg) {
         Session session = null;

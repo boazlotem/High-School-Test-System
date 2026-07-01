@@ -179,6 +179,23 @@ public class TeacherControl
         }
     }
 
+    // Activate (active=true) or disable (active=false) a bot. The server persists the change
+    // and pushes BOT_LIST_UPDATED so teacher and student tables refresh live.
+    public void setBotStatus(int botID, boolean active)
+    {
+        if (SimpleClient.getClient() == null) {
+            System.err.println("ERROR: SimpleClient.getClient() is NULL!");
+            return;
+        }
+
+        try {
+            Message message = new Message("SET_BOT_STATUS", new Object[]{ botID, active });
+            SimpleClient.getClient().sendToServer(message);
+        } catch (IOException e) {
+            System.err.println("Error sending set bot status request: " + e.getMessage());
+        }
+    }
+
     public void getAutoExamQuestions(String courseID, int numOfQuestions, List<String> topics, List<String> difficultLevel) throws IOException {
         Object [] arr={courseID, numOfQuestions, topics, difficultLevel};
         Message message= new Message("GET_AUTO_EXAM_QUESTIONS", arr);

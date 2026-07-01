@@ -43,6 +43,12 @@ public class BotCreationScreenGUI {
     private Button addMaterialBtn;
 
     @FXML
+    private Button activateBtn;
+
+    @FXML
+    private Button disableBtn;
+
+    @FXML
     private TableView<Bot> botsTable;
 
     @FXML
@@ -96,7 +102,7 @@ public class BotCreationScreenGUI {
         });
 
         botStatusCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getBotStatus() ? "Active" : "Inactive"));
+                new SimpleStringProperty(cellData.getValue().getBotStatus() ? "Active" : "Disabled"));
     }
 
     private void setupCourseComboBox(List<Course> courses) {
@@ -129,7 +135,8 @@ public class BotCreationScreenGUI {
 
         Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
         int teacherID = loggedInTeacher != null ? loggedInTeacher.getUserID() : -1;
-        Bot newBot = new Bot(botName.trim(), selectedCourse.getId(), true, teacherID);
+        // New bots start Disabled (false); a teacher activates them explicitly.
+        Bot newBot = new Bot(botName.trim(), selectedCourse.getId(), false, teacherID);
         TeacherControl.getInstance().createBot(newBot);
     }
 
@@ -142,6 +149,26 @@ public class BotCreationScreenGUI {
         }
 
         TeacherControl.getInstance().deleteBot(selectedBot.getBotID());
+    }
+
+    @FXML
+    void handleActivate(ActionEvent event) {
+        Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
+        if (selectedBot == null) {
+            showAlert("Please select a bot to activate.");
+            return;
+        }
+        TeacherControl.getInstance().setBotStatus(selectedBot.getBotID(), true);
+    }
+
+    @FXML
+    void handleDisable(ActionEvent event) {
+        Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
+        if (selectedBot == null) {
+            showAlert("Please select a bot to disable.");
+            return;
+        }
+        TeacherControl.getInstance().setBotStatus(selectedBot.getBotID(), false);
     }
 
     @Subscribe

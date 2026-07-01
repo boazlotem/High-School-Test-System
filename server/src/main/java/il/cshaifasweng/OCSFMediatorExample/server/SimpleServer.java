@@ -417,7 +417,25 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
+					case "SET_BOT_STATUS": // Teacher activates (true) or disables (false) a bot
+						{
+							Object[] arr = (Object[]) message.getData();
+							int botID = (int) arr[0];
+							boolean active = (boolean) arr[1];
+							String statusCourse = DataManager.updateBotStatus(botID, active);
+							if (statusCourse != null)
+							{
+								// Refresh the actor + other teachers, and make the bot appear/disappear for students.
+								notifyTeachersOfCourse(statusCourse, "BOT_LIST_UPDATED");
+								notifyStudentsOfCourse(statusCourse, "BOT_LIST_UPDATED");
+							}
+							else
+							{
+								client.sendToClient(new Message("SERVER_ERROR", null));
+							}
+							break;
+						}
+						case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
 					{
 						List<Course> botCourseList = (List<Course>) message.getData();
 
@@ -429,7 +447,13 @@ public class SimpleServer extends AbstractServer
 						}
 						else
 						{
-							client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
+							// Students only see Active bots; teachers see all so they can manage Disabled ones.
+								Object requester = client.getInfo("user");
+								if (requester instanceof Student)
+								{
+									bots.removeIf(b -> !b.getBotStatus());
+								}
+								client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
 						}
 						break;
 					}
