@@ -68,7 +68,7 @@ real right now* vs. *what is planned*.
 | **Who can chat** | A **student**, from the **Student Bot Selection** screen (reached via the **Learning Bot** button on the student dashboard). Teachers no longer have a Chat button — they only manage bots. | Restrict *chatting* to **Active** bots (see Bot status row); enforce enrollment **server-side**. |
 | **Which bots are listed** | For a student: the **Active** bots whose course is one the student is **enrolled in** (Disabled bots are hidden — filtered **server-side** in `GET_BOTS`). For a teacher (management screen): **all** the bots for the teacher's own courses (Active *and* Disabled, so they can manage them). | Server-side enrollment check (enrolled-courses list still comes from the client). |
 | **Bot management** | Teachers can **create**, **delete**, and **activate/disable** bots on the Bot Creation screen. Delete is immediate (no confirmation). New bots start **Disabled**; two small **Activate**/**Disable** buttons sit next to **Create**. | "Add Material" still stubbed. |
-| **Bot status (Active/Disabled)** | **Enforced.** `botStatus` `true` = Active, `false` = Disabled. Bots are **created Disabled**; a teacher toggles status (`SET_BOT_STATUS`), which pushes a live refresh so students see the bot appear/disappear. Currently affects **table visibility only**. | Also block **chatting** with a Disabled bot (enforce in `CHAT_MESSAGE`) — planned. |
+| **Bot status (Active/Disabled)** | **Enforced.** `botStatus` `true` = Active, `false` = Disabled. Bots are **created Disabled**; a teacher toggles status (`SET_BOT_STATUS`), which pushes a live refresh so students see the bot appear/disappear. Enforced for **both** table visibility (`GET_BOTS`) **and chatting** (`CHAT_MESSAGE` rejects a Disabled/missing bot, even via an already-open window). | — |
 | **Live refresh (teachers & students)** | **Yes.** When any teacher creates or deletes a bot, the server pushes `BOT_LIST_UPDATED` to every connected **teacher of that course** *and* every connected **student enrolled in that course**. Both the Bot Creation screen and the Student Bot Selection screen re-fetch their list in real time (no page re-entry). Reuses `notifyTeachersOfCourse` + the parallel `notifyStudentsOfCourse`. | — |
 | **Memory** | **Persistent.** Each student↔bot conversation is stored in the `chat_messages` table and replayed both into the window (on open) and into Gemini's prompt (every message). Survives closing the window and logging out/in. | History cap / summarisation for very long chats. |
 | **Course material** | **None** — the bot answers from general knowledge with a generic per-course system prompt. | Teacher-supplied material ("Add Material") injected into the prompt. |
@@ -192,6 +192,11 @@ feature uses to identify the chatter — never a value from the client payload.
    - Casts `message.getData()` back to `ChatRequest`.
    - Resolves **who is chatting** from `client.getInfo("user")` (server-side truth). If no
      user is attached → replies `SERVER_ERROR` and stops. Otherwise `studentID = chatter.getUserID()`.
+   - **Checks the bot's live status** via `DataManager.getBotStatus(req.getBotID())`. If the bot
+     is Disabled (or missing) → replies with a `CHAT_REPLY` notice *"This bot has been disabled
+     and is no longer available."* and stops — **no** Gemini call and **no** persistence, so the
+     rejected turn never enters history. This is what stops an **already-open** window from
+     chatting after the bot is disabled.
    - Loads prior turns: `List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID)`.
    - Calls `GeminiService.ask(req.getCourseID(), req.getUserText(), history)`.
    - **Persists both turns** so the conversation survives:
@@ -539,14 +544,21 @@ teacher is **not** involved in chat anymore.
 #### `SimpleServer.java` — **MODIFIED**
 The relevant cases (all inside the `switch` in `handleMessageFromClient`):
 
-`case "CHAT_MESSAGE"` — identify the student server-side, load prior turns, ask Gemini with
-that history, persist both turns, reply:
+`case "CHAT_MESSAGE"` — identify the student server-side, **reject the message if the bot is
+Disabled/missing**, otherwise load prior turns, ask Gemini, persist both turns, reply:
 ```java
 case "CHAT_MESSAGE":
 {
     ChatRequest req = (ChatRequest) message.getData();
     User chatter = (User) client.getInfo("user");   // server-side truth, not the payload
     if (chatter == null) { client.sendToClient(new Message("SERVER_ERROR")); break; }
+    // A disabled (or deleted) bot must never answer, even via an already-open chat window.
+    Boolean botActive = DataManager.getBotStatus(req.getBotID());
+    if (botActive == null || !botActive) {
+        client.sendToClient(new Message("CHAT_REPLY", new ChatResponse(req.getBotID(),
+                "This bot has been disabled and is no longer available.")));
+        break;   // no Gemini call, no persistence — history stays clean
+    }
     int studentID = chatter.getUserID();
     List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
     String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history);
@@ -678,6 +690,9 @@ Bot/chat methods:
   `setBotStatus(active)`, `update`, in one transaction. Returns the bot's **course ID**
   (`String`) on success, or `null` if the bot is missing / on error — same "return the course so
   the caller can push a refresh" pattern as `deleteBot`.
+- **`getBotStatus(int botID)`** — HQL `SELECT b.botStatus FROM Bot b WHERE b.botID = :id`;
+  returns the current status (`Boolean`), or `null` if the bot is missing / on error. Used by
+  `CHAT_MESSAGE` to reject chats with a Disabled bot.
 - **`saveChatMessage(ChatMessage msg)`** — `session.save(msg)` in a transaction (mirrors
   `saveNewBot`'s commit/rollback style); returns `true` on success.
 - **`getChatHistory(int botID, int studentID)`** — HQL
@@ -862,9 +877,10 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 - **Bot status (Active/Disabled)** — ✅ DONE. `botStatus` now means something: new bots are
   created **Disabled**; a teacher activates/disables via the **Activate**/**Disable** buttons
   (`SET_BOT_STATUS` → `DataManager.updateBotStatus`); students only see **Active** bots
-  (filtered server-side in `GET_BOTS`). **Still open (planned):** also block **chatting** with a
-  Disabled bot by enforcing status in the `CHAT_MESSAGE` handler — currently the gate is
-  table-visibility only, so an already-open chat window still works.
+  (filtered server-side in `GET_BOTS`). **Chatting is also gated** — `CHAT_MESSAGE` checks
+  `DataManager.getBotStatus` and returns a "bot disabled" notice (no Gemini call, no persistence)
+  if the bot is Disabled/missing, so an **already-open** chat window can't keep chatting after a
+  teacher disables the bot.
 
 ### 11.6 Robustness (only as needed)
 - Move the blocking Gemini call onto an executor if concurrency grows.
@@ -917,8 +933,8 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `BotCreationScreenGUI.java` | client | MODIFIED | Creates bots **Disabled**; added `handleActivate`/`handleDisable` + `BOT_DELETED`/`BOT_LIST_UPDATED` handling; **removed** `handleChat` |
 | `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (`DELETE_BOT`) and `setBotStatus(int, boolean)` (`SET_BOT_STATUS`) |
 | `GeminiService.java` | server | NEW | Calls Gemini; takes history and replays it into `contents` |
-| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`; `GET_BOTS` filters Disabled bots for students |
-| `DataManager.java` | server | MODIFIED | Added `deleteBot` + `updateBotStatus` (both return course ID for the push), `saveChatMessage`, `getChatHistory`; registered `ChatMessage` |
+| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history + **rejects Disabled/missing bots**; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`; `GET_BOTS` filters Disabled bots for students |
+| `DataManager.java` | server | MODIFIED | Added `deleteBot` + `updateBotStatus` (return course ID for the push) + `getBotStatus` (chat gate), `saveChatMessage`, `getChatHistory`; registered `ChatMessage` |
 | `pom.xml` (server) | server | MODIFIED | Added Gson dependency |
 | `gemini.properties` | server | NEW (git-ignored) | Stores the API key |
 | `.gitignore` | CHANGE_ME | MODIFIED | Ignores `gemini.properties` |
