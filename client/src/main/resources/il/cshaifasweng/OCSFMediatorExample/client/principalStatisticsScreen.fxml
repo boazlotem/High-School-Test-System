@@ -28,7 +28,11 @@
             </Label>
         </left>
         <right>
-            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #a83232; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white;">
+                <font>
+                    <Font name="System Bold" size="12.0" />
+                </font>
+            </Button>
         </right>
     </BorderPane>
 

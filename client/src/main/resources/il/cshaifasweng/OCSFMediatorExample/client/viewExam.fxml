@@ -41,7 +41,11 @@
 
         <HBox alignment="CENTER_RIGHT" style="-fx-padding: 10 0 0 0;">
             <children>
-                <Button text="Back to Dashboard" onAction="#handleBack" style="-fx-background-color: #34495e; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 10 25; -fx-background-radius: 5; -fx-cursor: hand;" />
+                <Button text="Back to Dashboard" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white;">
+                    <font>
+                        <Font name="System Bold" size="12.0" />
+                    </font>
+                </Button>
             </children>
         </HBox>
     </children>
