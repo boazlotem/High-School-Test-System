@@ -51,6 +51,8 @@ public class StudentGUI {
         if (student != null) {
             welcomeLabel.setText("Exam System - Student Workspace");
             studentInfoLabel.setText("Welcome, " + student.getPersonalName());
+            // Safety net: no study bot while taking an exam (the real gate is in BotChatScreenGUI).
+            botBtn.setDisable(student.getActiveExam() != null);
         } else {
             welcomeLabel.setText("Exam System - Student Workspace");
             studentInfoLabel.setText("Welcome, Student");

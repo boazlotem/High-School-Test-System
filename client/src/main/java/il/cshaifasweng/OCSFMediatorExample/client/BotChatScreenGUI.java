@@ -5,6 +5,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.ChatMessage;
 import il.cshaifasweng.OCSFMediatorExample.entities.ChatRequest;
 import il.cshaifasweng.OCSFMediatorExample.entities.ChatResponse;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
+import il.cshaifasweng.OCSFMediatorExample.entities.Student;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -66,6 +67,13 @@ public class BotChatScreenGUI {
         }
         if (bot == null || SimpleClient.getClient() == null) {
             return;
+        }
+        // Block chatting while the student is taking an exam (activeExam is set on start,
+        // cleared on submit). Client-side check, per the exam-in-progress bot block.
+        Student student = StudentControl.getInstance().getLoggedInStudent();
+        if (student != null && student.getActiveExam() != null) {
+            addMessage("You can't use the study bot while taking an exam.", false);
+            return;   // don't echo, don't send
         }
         // Adds a blue chat bubble for the user's text
         addMessage(text.trim(), true);
