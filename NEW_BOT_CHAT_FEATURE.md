@@ -7,7 +7,7 @@
 > the feature touches is described below.
 >
 > **Last updated:** 2026-07-01
-> **Branch:** `BotChatHistory` (built on the merged `studybot3` work)
+> **Status:** merged into `main` (built up across the `BotChatHistory` → `BotCreateUpdate` → `BotStatus` branches)
 > **Project:** HSTS — a JavaFX exam-management system (OCSF client/server + Hibernate + Gemini)
 
 ---
@@ -75,19 +75,17 @@ real right now* vs. *what is planned*.
 | **Course material** | **None** — the bot answers from general knowledge with a generic per-course system prompt. | Teacher-supplied material ("Add Material") injected into the prompt. |
 | **Client → server routing** | The chat window does **not** talk to the network layer directly. It calls **`StudentControl`** (`requestChatHistory`, `sendChatMessage`, `requestBots`), which sends the OCSF `Message`. | — |
 
-> **What changed most recently (this branch):**
-> 1. The chat window's network calls were **routed through `StudentControl`** instead of
->    calling `SimpleClient` directly. The chat UI (`BotChatScreenGUI`) is now purely
->    presentational on the send side — it builds a `ChatRequest` and hands it to
->    `StudentControl`. This keeps all "who is the logged-in student / how do we reach the
->    server" logic in one place (the control singleton), matching how the rest of the student
->    flows (exam codes, results) already work.
-> 2. **Live bot-list refresh (teachers *and* students).** Previously, if two teachers had the
->    Bot Creation screen open and one created/deleted a bot, the other's table stayed stale
->    until she left and re-entered the screen — and students had the same problem on the
->    Student Bot Selection screen. Now the server pushes `BOT_LIST_UPDATED` after a
->    create/delete, and every teacher of that course **and every student enrolled in it**
->    re-fetches automatically. See [§5.3](#53-real-time-bot-list-refresh-teachers--students).
+> **What has been added since the original round-trip milestone** (each is detailed in the body):
+> 1. **Chat routed through `StudentControl`.** The chat UI (`BotChatScreenGUI`) is purely
+>    presentational on the send side — it builds a `ChatRequest` and hands it to `StudentControl`,
+>    keeping "who is the logged-in student / how do we reach the server" in one place.
+> 2. **Live bot-list refresh (teachers *and* students).** After a create/delete/status-change the
+>    server pushes `BOT_LIST_UPDATED` to every teacher of that course **and** every enrolled
+>    student, so both screens re-fetch live. See [§5.3](#53-real-time-bot-list-refresh-teachers--students).
+> 3. **Bot Active/Disabled status.** New bots start **Disabled**; teachers Activate/Disable them;
+>    students only see **Active** bots; and the server **rejects chatting** with a Disabled bot.
+> 4. **No bots during an exam.** A student can't chat with a bot while taking an exam (client-side
+>    check on `Student.activeExam`).
 
 ---
 
@@ -486,9 +484,11 @@ Controller for the chat window. Holds one `private Bot bot;`. Methods:
 - `setBot(Bot)` — stores the bot, sets the header text, and calls
   `StudentControl.getInstance().requestChatHistory(bot.getBotID())` so any saved conversation
   is reloaded on open.
-- `handleSend(ActionEvent)` — ignores empty input and a missing bot/client; local-echoes the
-  user's blue bubble; builds `new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim())`
-  and calls `StudentControl.getInstance().sendChatMessage(request)`.
+- `handleSend(ActionEvent)` — ignores empty input and a missing bot/client; **blocks sending
+  while the student is in an exam** (`getLoggedInStudent().getActiveExam() != null` → shows a
+  "can't use the study bot while taking an exam" notice bubble and returns); otherwise
+  local-echoes the user's blue bubble, builds `new ChatRequest(bot.getBotID(),
+  bot.getBotCourse(), text.trim())` and calls `StudentControl.getInstance().sendChatMessage(request)`.
 - `onServerMessage(Message)` `@Subscribe` — handles **`CHAT_HISTORY`** (renders each saved
   turn whose `botID` matches this window, blue for `"user"` / grey otherwise) and
   **`CHAT_REPLY`** (filters by `botID`, renders the grey bot bubble). Both run their UI work
@@ -831,7 +831,7 @@ server; **only the server** calls Gemini and holds the key.
 
 ## 11. Future work / roadmap
 
-Roughly in recommended order. ✅ = already done on this branch.
+Roughly in recommended order. ✅ = already implemented (merged to `main`).
 
 ### 11.0 Verify the round-trip — ✅ DONE
 The full UI → server → real Gemini → UI round-trip is confirmed working.
@@ -924,11 +924,11 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `ChatResponse.java` | entities | NEW | Wire payload: bot reply → client |
 | `ChatMessage.java` | entities | NEW | JPA entity + wire payload: one persisted chat turn |
 | `botChatScreen.fxml` | client | NEW | Chat window layout |
-| `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render) |
+| `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render); blocks sending while the student is **taking an exam** |
 | `studentBotSelection.fxml` | client | NEW | Student's bot-picker screen (table + Chat) |
 | `StudentBotSelectionGUI.java` | client | NEW | Lists the student's **Active** bots; opens chat; handles `BOT_LIST_UPDATED` (live refresh) |
 | `studentScreen.fxml` | client | MODIFIED | **Learning Bot** button → bot selection screen |
-| `StudentGUI.java` | client | MODIFIED | `openLearningBot()` navigates to the selection screen |
+| `StudentGUI.java` | client | MODIFIED | `openLearningBot()` navigates to the selection screen; greys the **Learning Bot** button while in an exam |
 | `StudentControl.java` | client | MODIFIED | Added `requestBots()`, `requestChatHistory(int)`, `sendChatMessage(ChatRequest)` |
 | `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot**; added small **Activate**/**Disable** buttons next to Create; **removed** the Chat button |
 | `BotCreationScreenGUI.java` | client | MODIFIED | Creates bots **Disabled**; added `handleActivate`/`handleDisable` + `BOT_DELETED`/`BOT_LIST_UPDATED` handling; **removed** `handleChat` |
