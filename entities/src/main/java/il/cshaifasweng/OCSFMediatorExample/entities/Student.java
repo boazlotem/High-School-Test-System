@@ -24,6 +24,7 @@ public class Student extends User implements Serializable {
     public Student() {
     }
 
+
     public Student(int userID, String userName, String password, String personalName) {
         super(userID, userName, password, personalName);
         inExam=false;
