@@ -68,7 +68,7 @@ real right now* vs. *what is planned*.
 | **Who can chat** | A **student**, from the **Student Bot Selection** screen (reached via the **Learning Bot** button on the student dashboard). Teachers no longer have a Chat button — they only create/delete bots. | Possibly restrict to **active** bots; enforce enrollment **server-side**. |
 | **Which bots are listed** | For a student: the bots whose course is one the student is **enrolled in** (resolved from `Student.courseList`). For a teacher (management screen): the bots for the teacher's own courses. | Same as above (active-only filtering, server-side enrollment check). |
 | **Bot management** | Teachers can **create** and **delete** bots on the Bot Creation screen. Delete is wired end-to-end and deletes **immediately** (no confirmation dialog). | "Add Material" still stubbed; `botStatus` still always `true` and unenforced. |
-| **Live refresh across teachers** | **Yes.** When any teacher creates or deletes a bot, the server pushes `BOT_LIST_UPDATED` to every **other** connected teacher of that course, whose Bot Creation screen re-fetches the list in real time (no page re-entry). Reuses the existing `notifyTeachersOfCourse` push pattern. | Optionally push a matching refresh to the student **Student Bot Selection** screen. |
+| **Live refresh (teachers & students)** | **Yes.** When any teacher creates or deletes a bot, the server pushes `BOT_LIST_UPDATED` to every connected **teacher of that course** *and* every connected **student enrolled in that course**. Both the Bot Creation screen and the Student Bot Selection screen re-fetch their list in real time (no page re-entry). Reuses `notifyTeachersOfCourse` + the parallel `notifyStudentsOfCourse`. | — |
 | **Memory** | **Persistent.** Each student↔bot conversation is stored in the `chat_messages` table and replayed both into the window (on open) and into Gemini's prompt (every message). Survives closing the window and logging out/in. | History cap / summarisation for very long chats. |
 | **Course material** | **None** — the bot answers from general knowledge with a generic per-course system prompt. | Teacher-supplied material ("Add Material") injected into the prompt. |
 | **Client → server routing** | The chat window does **not** talk to the network layer directly. It calls **`StudentControl`** (`requestChatHistory`, `sendChatMessage`, `requestBots`), which sends the OCSF `Message`. | — |
@@ -80,11 +80,12 @@ real right now* vs. *what is planned*.
 >    `StudentControl`. This keeps all "who is the logged-in student / how do we reach the
 >    server" logic in one place (the control singleton), matching how the rest of the student
 >    flows (exam codes, results) already work.
-> 2. **Live bot-list refresh across teachers.** Previously, if two teachers had the Bot
->    Creation screen open and one created/deleted a bot, the other's table stayed stale until
->    she left and re-entered the screen. Now the server pushes `BOT_LIST_UPDATED` after a
->    create/delete, and every other teacher of that course re-fetches automatically. See
->    [§5.3](#53-real-time-bot-list-refresh-teacher--teacher).
+> 2. **Live bot-list refresh (teachers *and* students).** Previously, if two teachers had the
+>    Bot Creation screen open and one created/deleted a bot, the other's table stayed stale
+>    until she left and re-entered the screen — and students had the same problem on the
+>    Student Bot Selection screen. Now the server pushes `BOT_LIST_UPDATED` after a
+>    create/delete, and every teacher of that course **and every student enrolled in it**
+>    re-fetches automatically. See [§5.3](#53-real-time-bot-list-refresh-teachers--students).
 
 ---
 
@@ -315,28 +316,36 @@ the student's `courseList`, and the same server `case` answers both. The pre-exi
 `SERVER_ERROR` command is reused as the failure response for `CHAT_MESSAGE` (no user
 attached), `GET_CHAT_HISTORY` (no user attached), `CREATE_BOT`, `DELETE_BOT`, and `GET_BOTS`.
 
-### 5.3 Real-time bot-list refresh (teacher ↔ teacher)
+### 5.3 Real-time bot-list refresh (teachers & students)
 
 `BOT_LIST_UPDATED` is a **server → client push** (no request from the client triggers it).
-The server sends it after a **successful create or delete** to keep every teacher's Bot
-Creation table live, so two teachers editing the same course's bots see each other's changes
-without leaving the screen.
+The server sends it after a **successful create or delete** to keep both the teacher's Bot
+Creation table and the student's Bot Selection table live — so anyone viewing that course's
+bots sees the change without leaving the screen.
 
-- **Who receives it:** every connected **teacher who teaches the affected course**, resolved
-  by the existing helper `SimpleServer.notifyTeachersOfCourse(courseID, command)`. This is the
-  same push mechanism the exam flow already uses (`NEW_EXAM_IN_COURSE`, `EXAM_STATUS_UPDATED`).
-  Because `DataManager.getBots(...)` filters by the teacher's course list, "teachers of that
-  course" is exactly the set of clients whose table should change.
-- **What the client does with it:** `BotCreationScreenGUI.onServerMessage` handles
-  `BOT_LIST_UPDATED` by calling `TeacherControl.getInstance().requestBots(null)`; the resulting
-  `BOTS_LIST` repopulates the table via the existing `BOTS_LIST` case (`setAll`). This mirrors
-  `ExamDashboardGUI.onExamListChanged`.
+- **Who receives it:** after a create/delete the server fires **two** parallel pushes for the
+  affected course:
+  - `SimpleServer.notifyTeachersOfCourse(courseID, "BOT_LIST_UPDATED")` → every connected
+    **teacher who teaches that course** (the same helper the exam flow uses for
+    `NEW_EXAM_IN_COURSE` / `EXAM_STATUS_UPDATED`).
+  - `SimpleServer.notifyStudentsOfCourse(courseID, "BOT_LIST_UPDATED")` → every connected
+    **student enrolled in that course** (a direct copy of the teacher helper with
+    `instanceof Student`, reading the student's EAGER `courseList`).
+
+  Because `DataManager.getBots(...)` filters by course list, "teachers/students of that course"
+  is exactly the set of clients whose table should change.
+- **What each client does with it:**
+  - `BotCreationScreenGUI.onServerMessage` → `TeacherControl.getInstance().requestBots(null)`.
+  - `StudentBotSelectionGUI.onServerMessage` → `StudentControl.getInstance().requestBots()`.
+
+  Each resulting `BOTS_LIST` repopulates that screen's table via its existing `BOTS_LIST` branch
+  (`setAll`). This mirrors `ExamDashboardGUI.onExamListChanged`.
 - **The originating teacher gets it too** (they teach the course), *in addition to* the
-  `BOT_CREATED` / `BOT_DELETED` they already handle. Harmless: `BOT_CREATED`/`BOT_DELETED` give
-  immediate local feedback, and the follow-up re-fetch does `setAll`, which just replaces the
-  list (no duplicate).
-- **Teachers on other screens** receive the push but ignore it (their controllers don't handle
-  `BOT_LIST_UPDATED`); their table re-fetches on next entry anyway.
+  `BOT_CREATED` / `BOT_DELETED` they already handle. Harmless: those give immediate local
+  feedback, and the follow-up re-fetch does `setAll`, which just replaces the list (no duplicate).
+- **Clients on other screens** receive the push but ignore it (only the two bot screens'
+  controllers handle `BOT_LIST_UPDATED`); their table re-fetches on next entry anyway. A given
+  connection's user is either a `Teacher` or a `Student`, so only the matching screen reacts.
 - **Where the course comes from on delete:** `DataManager.deleteBot(int)` returns the deleted
   bot's **course ID** (`String`, or `null` on failure) so the server can notify without a
   second DB lookup — mirroring how `approveExam` / `disapproveExam` return their course/subject.
@@ -347,13 +356,13 @@ Teacher A: create/delete bot
         ▼
 SimpleServer ── on success ──▶ BOT_CREATED / BOT_DELETED  (to A only)
         │
-        └── notifyTeachersOfCourse(courseID, "BOT_LIST_UPDATED")
-                   │  (to every connected teacher of that course, incl. A)
+        ├── notifyTeachersOfCourse(courseID, "BOT_LIST_UPDATED")  ─▶ BotCreationScreenGUI
+        │                                                            → TeacherControl.requestBots(null)
+        └── notifyStudentsOfCourse(courseID, "BOT_LIST_UPDATED")  ─▶ StudentBotSelectionGUI
+                                                                     → StudentControl.requestBots()
+                   │
                    ▼
-        BotCreationScreenGUI.onServerMessage("BOT_LIST_UPDATED")
-                   │  TeacherControl.requestBots(null)
-                   ▼
-        GET_BOTS ──▶ BOTS_LIST ──▶ table.setAll(bots)   ← Teacher B's screen updates live
+        GET_BOTS ──▶ BOTS_LIST ──▶ table.setAll(bots)   ← other teachers' & enrolled students' screens update live
 ```
 
 ---
@@ -435,7 +444,10 @@ Controller for the screen above:
   (falls back to the raw ID if not found); `botStatusCol` shows `"Active"`/`"Inactive"` from
   `getBotStatus()`.
 - `onServerMessage(Message)` `@Subscribe` — on `BOTS_LIST`, fills the table
-  (`Platform.runLater(() -> botsTable.getItems().setAll(bots))`); on `SERVER_ERROR`, shows an alert.
+  (`Platform.runLater(() -> botsTable.getItems().setAll(bots))`); on **`BOT_LIST_UPDATED`**,
+  re-fetches live via `StudentControl.getInstance().requestBots()` (the student side of the
+  push, see [§5.3](#53-real-time-bot-list-refresh-teachers--students)); on `SERVER_ERROR`,
+  shows an alert.
 - `handleChat(ActionEvent)` — validates a bot is selected, loads `botChatScreen.fxml`,
   injects the selected bot via `setBot(...)`, opens it in a new `Stage`, and wires
   `setOnCloseRequest` → `cleanup()`. **This is the chat entry point.**
@@ -491,7 +503,7 @@ The teacher's bot management screen. Relevant to this feature:
 - `onServerMessage` handles `BOT_DELETED` by removing the matching row locally
   (`botsTable.getItems().removeIf(b -> b.getBotID() == deletedId)`), and **`BOT_LIST_UPDATED`**
   by re-fetching the whole list (`Platform.runLater(() -> TeacherControl.getInstance().requestBots(null))`
-  — the live-refresh push, see [§5.3](#53-real-time-bot-list-refresh-teacher--teacher)),
+  — the live-refresh push, see [§5.3](#53-real-time-bot-list-refresh-teachers--students)),
   alongside `BOTS_LIST`, `BOT_CREATED`, `BOT_EXISTS`, and `SERVER_ERROR`.
 - The **Chat** button and `handleChat` were **removed** from here (chat is a student
   activity). **Add Material** (`addMaterialBtn`) remains stubbed.
@@ -539,8 +551,8 @@ case "GET_CHAT_HISTORY":
 }
 ```
 
-`case "DELETE_BOT"` — delete, then push a live refresh to the course's teachers (uses the
-course ID that `deleteBot` now returns):
+`case "DELETE_BOT"` — delete, then push a live refresh to the course's teachers **and enrolled
+students** (uses the course ID that `deleteBot` now returns):
 ```java
 case "DELETE_BOT":
 {
@@ -549,7 +561,8 @@ case "DELETE_BOT":
     if (deletedBotCourse != null)
     {
         client.sendToClient(new Message("BOT_DELETED", botID));
-        notifyTeachersOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");   // live refresh for other teachers
+        notifyTeachersOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");   // live refresh for teachers
+        notifyStudentsOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");   // live refresh for enrolled students
     }
     else
     {
@@ -564,10 +577,12 @@ refresh right after `BOT_CREATED`:
 ```java
 client.sendToClient(new Message("BOT_CREATED", savedBot));
 notifyTeachersOfCourse(savedBot.getBotCourse(), "BOT_LIST_UPDATED");
+notifyStudentsOfCourse(savedBot.getBotCourse(), "BOT_LIST_UPDATED");
 ```
-`notifyTeachersOfCourse(courseID, command)` (pre-existing) pushes `command` to every connected
-teacher of that course; it is the same helper the exam flow uses (see
-[§5.3](#53-real-time-bot-list-refresh-teacher--teacher)). `GET_BOTS` is unchanged (answers
+`notifyTeachersOfCourse(courseID, command)` (pre-existing) and its new student-side twin
+`notifyStudentsOfCourse(courseID, command)` push `command` to every connected teacher of / student
+enrolled in that course; the teacher helper is the same one the exam flow uses (see
+[§5.3](#53-real-time-bot-list-refresh-teachers--students)). `GET_BOTS` is unchanged (answers
 `BOTS_LIST` / `SERVER_ERROR`). The list payloads are re-wrapped in `new ArrayList<>(...)` before sending so a
 plain serializable list crosses the wire (Hibernate's result lists are not always directly
 serializable). `ChatRequest` / `ChatResponse` / `ChatMessage` / `User` arrive via the existing
@@ -791,12 +806,12 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 - **Delete Bot** — ✅ DONE. Deletes immediately (no confirmation, by request). No
   material/history cascade yet — when **Add Material** lands, decide whether deleting a bot
   also deletes its `chat_messages` rows.
-- **Live bot-list refresh across teachers** — ✅ DONE. `CREATE_BOT` / `DELETE_BOT` push
-  `BOT_LIST_UPDATED` to every connected teacher of the course, whose Bot Creation screen
-  re-fetches automatically (see [§5.3](#53-real-time-bot-list-refresh-teacher--teacher)).
-  **Still open:** the student **Student Bot Selection** screen is **not** refreshed by this
-  push (`notifyTeachersOfCourse` targets only teacher connections); pushing a matching refresh
-  to students is a small, optional follow-up.
+- **Live bot-list refresh (teachers & students)** — ✅ DONE. `CREATE_BOT` / `DELETE_BOT` push
+  `BOT_LIST_UPDATED` to every connected **teacher who teaches** and **student enrolled in** the
+  affected course (via `notifyTeachersOfCourse` + `notifyStudentsOfCourse`); both the Bot
+  Creation and Student Bot Selection screens re-fetch automatically (see
+  [§5.3](#53-real-time-bot-list-refresh-teachers--students)). The only refinement left is
+  filtering the student list to **active** bots once `botStatus` gains meaning (below).
 - **Add Material** — still stubbed (see §11.3).
 - **Bot status meaning:** `botStatus` is always `true` and unenforced. Decide what "inactive"
   means (e.g. students cannot chat with an inactive bot) and add a toggle.
@@ -844,7 +859,7 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `botChatScreen.fxml` | client | NEW | Chat window layout |
 | `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render) |
 | `studentBotSelection.fxml` | client | NEW | Student's bot-picker screen (table + Chat) |
-| `StudentBotSelectionGUI.java` | client | NEW | Lists bots for the student's courses; opens chat |
+| `StudentBotSelectionGUI.java` | client | NEW | Lists bots for the student's courses; opens chat; handles `BOT_LIST_UPDATED` (live refresh) |
 | `studentScreen.fxml` | client | MODIFIED | **Learning Bot** button → bot selection screen |
 | `StudentGUI.java` | client | MODIFIED | `openLearningBot()` navigates to the selection screen |
 | `StudentControl.java` | client | MODIFIED | Added `requestBots()`, `requestChatHistory(int)`, `sendChatMessage(ChatRequest)` |
@@ -852,7 +867,7 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `BotCreationScreenGUI.java` | client | MODIFIED | Added `handleDeleteBot` + `BOT_DELETED`; handles `BOT_LIST_UPDATED` (live refresh); **removed** `handleChat` |
 | `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (sends `DELETE_BOT`) |
 | `GeminiService.java` | server | NEW | Calls Gemini; takes history and replays it into `contents` |
-| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` loads/persists history; added `GET_CHAT_HISTORY` → `CHAT_HISTORY`; `CREATE_BOT`/`DELETE_BOT` now push `BOT_LIST_UPDATED` to the course's teachers |
+| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` loads/persists history; added `GET_CHAT_HISTORY` → `CHAT_HISTORY`; added `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT` push `BOT_LIST_UPDATED` to the course's teachers **and** enrolled students |
 | `DataManager.java` | server | MODIFIED | Added `deleteBot` (returns course ID for the push), `saveChatMessage`, `getChatHistory`; registered `ChatMessage` |
 | `pom.xml` (server) | server | MODIFIED | Added Gson dependency |
 | `gemini.properties` | server | NEW (git-ignored) | Stores the API key |
