@@ -166,6 +166,10 @@ public class BotCreationScreenGUI {
                     clearForm();
                 });
                 break;
+            case "BOT_LIST_UPDATED":
+                // Another teacher created/deleted a bot for one of our courses; refresh the list live.
+                Platform.runLater(() -> TeacherControl.getInstance().requestBots(null));
+                break;
             case "BOT_EXISTS":
                 Platform.runLater(() ->
                         showAlert("A bot already exists for this course."));

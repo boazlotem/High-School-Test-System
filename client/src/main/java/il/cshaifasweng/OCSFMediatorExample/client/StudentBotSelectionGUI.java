@@ -112,6 +112,9 @@ public class StudentBotSelectionGUI {
             // populating the list with the bots received from the database
             List<Bot> bots = (List<Bot>) message.getData();
             Platform.runLater(() -> botsTable.getItems().setAll(bots));
+        } else if ("BOT_LIST_UPDATED".equals(command)) {
+            // A teacher created/deleted a bot for one of our courses; refresh the list live.
+            Platform.runLater(() -> StudentControl.getInstance().requestBots());
         } else if ("SERVER_ERROR".equals(command)) {
             Platform.runLater(() -> showAlert("A server error occurred. Please try again."));
         }

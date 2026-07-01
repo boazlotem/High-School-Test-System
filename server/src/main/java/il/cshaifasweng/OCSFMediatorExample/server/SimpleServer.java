@@ -354,6 +354,9 @@ public class SimpleServer extends AbstractServer
 							if (savedBot != null)
 							{
 								client.sendToClient(new Message("BOT_CREATED", savedBot));
+									// Notify every other teacher AND enrolled student of this course so their bot list refreshes live.
+									notifyTeachersOfCourse(savedBot.getBotCourse(), "BOT_LIST_UPDATED");
+									notifyStudentsOfCourse(savedBot.getBotCourse(), "BOT_LIST_UPDATED");
 							}
 							else
 							{
@@ -400,9 +403,13 @@ public class SimpleServer extends AbstractServer
 					case "DELETE_BOT":
 					{
 						int botID = (int) message.getData();
-						if (DataManager.deleteBot(botID))
+						String deletedBotCourse = DataManager.deleteBot(botID);
+						if (deletedBotCourse != null)
 						{
 							client.sendToClient(new Message("BOT_DELETED", botID));
+							// Notify every other teacher AND enrolled student of this course so their bot list refreshes live.
+							notifyTeachersOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
+							notifyStudentsOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
 						}
 						else
 						{
@@ -982,6 +989,31 @@ public class SimpleServer extends AbstractServer
 							conn.sendToClient(new Message(command, null));
 						} catch (IOException e) {
 							System.err.println("Error notifying teacher: " + e.getMessage());
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// Student-side counterpart of notifyTeachersOfCourse: pushes command to every connected
+	// student enrolled in the given course (their Student.courseList is EAGER, so it is safe here).
+	private synchronized void notifyStudentsOfCourse(String courseID, String command) {
+		Thread[] connections = getClientConnections();
+		if (courseID == null) return;
+		for (Thread t : connections) {
+			if (t instanceof ConnectionToClient) {
+				ConnectionToClient conn = (ConnectionToClient) t;
+				Object user = conn.getInfo("user");
+				if (user instanceof Student) {
+					Student student = (Student) user;
+					boolean enrolledInThisCourse = student.getCourseList() != null &&
+						student.getCourseList().stream().anyMatch(c -> courseID.equals(c.getId()));
+					if (enrolledInThisCourse) {
+						try {
+							conn.sendToClient(new Message(command, null));
+						} catch (IOException e) {
+							System.err.println("Error notifying student: " + e.getMessage());
 						}
 					}
 				}

@@ -223,21 +223,27 @@ public class DataManager {
         }
     }
 
-    public static boolean deleteBot(int botID) {
+    // Deletes a bot and returns its course ID on success (null on failure), so callers can
+    // notify the right teachers without a second DB lookup (mirrors approveExam/disapproveExam).
+    public static String deleteBot(int botID) {
         Session session = null;
         try {
             session = getSessionFactory().openSession();
             session.beginTransaction();
+            String courseID = (String) session.createQuery(
+                            "SELECT b.botCourse FROM Bot b WHERE b.botID = :id")
+                    .setParameter("id", botID)
+                    .uniqueResult();
             int deleted = session.createQuery("DELETE FROM Bot b WHERE b.botID = :id")
                     .setParameter("id", botID)
                     .executeUpdate();
             session.getTransaction().commit();
-            return deleted > 0;
+            return deleted > 0 ? courseID : null;
         } catch (Exception e) {
             if (session != null && session.getTransaction() != null) {
                 session.getTransaction().rollback();
             }
-            return false;
+            return null;
         } finally {
             if (session != null) session.close();
         }
