@@ -8,6 +8,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
 
 <BorderPane prefHeight="600.0" prefWidth="850.0"
             style="-fx-font-family: 'Arial';"
@@ -27,8 +28,12 @@
 
                 <Button fx:id="backBtn"
                         onAction="#handleBackToDashboard"
-                        style="-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;"
-                        text="Back" />
+                        style="-fx-background-color: #e74c3c; -fx-text-fill: white;"
+                        text="Back">
+                    <font>
+                        <Font name="System Bold" size="12.0" />
+                    </font>
+                </Button>
             </children>
         </HBox>
     </top>

@@ -3,6 +3,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.text.Font?>
 
 <VBox spacing="15" prefHeight="700.0" prefWidth="1100.0" style="-fx-padding: 20; -fx-background-color: #f4f6f8;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamsRejectedGUI">
     <children>
@@ -10,7 +11,11 @@
             <children>
                 <Label text="Rejected Exams" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" text="Back" onAction="#goBack" style="-fx-background-color: #34495e; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 20; -fx-background-radius: 6; -fx-cursor: hand;" />
+                <Button fx:id="backBtn" text="Back" onAction="#goBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white;">
+                    <font>
+                        <Font name="System Bold" size="12.0" />
+                    </font>
+                </Button>
             </children>
         </HBox>
 
