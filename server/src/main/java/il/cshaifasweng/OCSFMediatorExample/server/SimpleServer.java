@@ -375,7 +375,15 @@ public class SimpleServer extends AbstractServer
 							client.sendToClient(new Message("SERVER_ERROR"));
 							break;
 						}
-						int studentID = chatter.getUserID();
+						// A disabled (or deleted) bot must never answer, even via an already-open chat window.
+							Boolean botActive = DataManager.getBotStatus(req.getBotID());
+							if (botActive == null || !botActive) {
+								client.sendToClient(new Message("CHAT_REPLY",
+										new ChatResponse(req.getBotID(),
+												"This bot has been disabled and is no longer available.")));
+								break;   // do NOT call Gemini, do NOT persist the turn
+							}
+							int studentID = chatter.getUserID();
 						// Load this student's prior turns with this bot so the reply has memory.
 						List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
 						// Send the conversation to GeminiService (the only class that talks to Gemini).
@@ -417,7 +425,25 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
+					case "SET_BOT_STATUS": // Teacher activates (true) or disables (false) a bot
+						{
+							Object[] arr = (Object[]) message.getData();
+							int botID = (int) arr[0];
+							boolean active = (boolean) arr[1];
+							String statusCourse = DataManager.updateBotStatus(botID, active);
+							if (statusCourse != null)
+							{
+								// Refresh the actor + other teachers, and make the bot appear/disappear for students.
+								notifyTeachersOfCourse(statusCourse, "BOT_LIST_UPDATED");
+								notifyStudentsOfCourse(statusCourse, "BOT_LIST_UPDATED");
+							}
+							else
+							{
+								client.sendToClient(new Message("SERVER_ERROR", null));
+							}
+							break;
+						}
+						case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
 					{
 						List<Course> botCourseList = (List<Course>) message.getData();
 
@@ -429,7 +455,13 @@ public class SimpleServer extends AbstractServer
 						}
 						else
 						{
-							client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
+							// Students only see Active bots; teachers see all so they can manage Disabled ones.
+								Object requester = client.getInfo("user");
+								if (requester instanceof Student)
+								{
+									bots.removeIf(b -> !b.getBotStatus());
+								}
+								client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
 						}
 						break;
 					}

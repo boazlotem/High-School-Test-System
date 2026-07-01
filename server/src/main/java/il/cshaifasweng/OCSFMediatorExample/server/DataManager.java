@@ -249,6 +249,46 @@ public class DataManager {
         }
     }
 
+    // Returns a bot's current status (true = Active, false = Disabled), or null if the bot
+    // doesn't exist / on error. Used to gate chatting against a disabled bot server-side.
+    public static Boolean getBotStatus(int botID) {
+        try (Session session = getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT b.botStatus FROM Bot b WHERE b.botID = :id", Boolean.class)
+                    .setParameter("id", botID)
+                    .uniqueResult();
+        } catch (Exception e) {
+            System.err.println("Error fetching bot status: " + e.getMessage());
+            return null;
+        }
+    }
+
+    // Sets a bot's active/disabled status and returns its course ID on success (null on failure),
+    // so callers can push a live refresh without a second DB lookup (mirrors deleteBot).
+    public static String updateBotStatus(int botID, boolean active) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            Bot bot = session.get(Bot.class, botID);
+            if (bot == null) {
+                session.getTransaction().rollback();
+                return null;
+            }
+            bot.setBotStatus(active);
+            session.update(bot);
+            session.getTransaction().commit();
+            return bot.getBotCourse();
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return null;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
     // Persists one chat turn (user or model). Mirrors saveNewBot's session/transaction style.
     public static boolean saveChatMessage(ChatMessage msg) {
         Session session = null;

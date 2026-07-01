@@ -72,7 +72,7 @@ public class StudentBotSelectionGUI {
         });
 
         botStatusCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getBotStatus() ? "Active" : "Inactive"));
+                new SimpleStringProperty(cellData.getValue().getBotStatus() ? "Active" : "Disabled"));
     }
 
     @FXML

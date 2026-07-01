@@ -61,6 +61,8 @@
                             </children>
                         </VBox>
                         <Button fx:id="createBtn" onAction="#handleCreate" prefHeight="35.0" prefWidth="120.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand;" text="Create" />
+                        <Button fx:id="activateBtn" onAction="#handleActivate" prefHeight="35.0" prefWidth="90.0" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; -fx-cursor: hand;" text="Activate" />
+                        <Button fx:id="disableBtn" onAction="#handleDisable" prefHeight="35.0" prefWidth="90.0" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; -fx-cursor: hand;" text="Disable" />
                     </children>
                 </HBox>
 
