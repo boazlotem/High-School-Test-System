@@ -104,7 +104,7 @@ public class BotChatScreenGUI {
         if (!"CHAT_REPLY".equals(message.getCommand())) {
             return;
         }
-        // Casts the data to ChatResponse
+        // If we got "CHAT_REPLY" command, casts the data to ChatResponse
         ChatResponse response = (ChatResponse) message.getData();
 
         // because the EventBus broadcasts to every open chat window,

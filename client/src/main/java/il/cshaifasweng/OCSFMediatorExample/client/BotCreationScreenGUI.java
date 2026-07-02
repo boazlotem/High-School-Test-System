@@ -158,8 +158,10 @@ public class BotCreationScreenGUI {
         TeacherControl.getInstance().deleteBot(selectedBot.getBotID());
     }
 
+    // Button for adding materials for a bot.
     @FXML
     void handleAddMaterial(ActionEvent event) {
+        // Getting the selected bot from the table.
         Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
         if (selectedBot == null) {
             showAlert("Please select a bot to add material to.");
@@ -171,6 +173,7 @@ public class BotCreationScreenGUI {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("botMaterials.fxml"));
             Parent CHANGE_ME = loader.load();
             BotMaterialsGUI materialsController = loader.getController();
+            // Calling BotMaterialsGUI.setBot to tell the window which bot it manages, and to load that bot's materials.
             materialsController.setBot(selectedBot);
 
             Stage materialsStage = new Stage();

@@ -7,7 +7,7 @@
 > the feature touches is described below.
 >
 > **Last updated:** 2026-07-02
-> **Status:** merged into `main` (built up across the `BotChatHistory` → `BotCreateUpdate` → `BotStatus` branches); **Add Material** on the `BotMaterial` branch; **Bot History** on the `TeacherBotHistory` branch
+> **Status:** fully merged into `main` (built up across the `BotChatHistory` → `BotCreateUpdate` → `BotStatus` → `BotMaterial` → `TeacherBotHistory` branches)
 > **Project:** HSTS — a JavaFX exam-management system (OCSF client/server + Hibernate + Gemini)
 
 ---
@@ -146,7 +146,8 @@ feature uses to identify the chatter — never a value from the client payload.
 ### 4.1 Opening the chat window
 
 1. A **student** logs in and, from the **student dashboard** (`studentScreen.fxml` /
-   `StudentGUI.java`), clicks the purple **Learning Bot** button.
+   `StudentGUI.java`), clicks the purple **Learning Bot** button (greyed out while the student
+   is taking an exam — see the exam row in §2).
    `StudentGUI.openLearningBot()` unregisters the dashboard from the EventBus and navigates
    with `App.setRoot("studentBotSelection")`.
 
@@ -158,7 +159,9 @@ feature uses to identify the chatter — never a value from the client payload.
    - calls `StudentControl.getInstance().requestBots()`.
 
 3. `StudentControl.requestBots()` sends `Message("GET_BOTS", loggedInStudent.getCourseList())`.
-   The server replies `BOTS_LIST` with the bots whose `botCourse` is in that course list.
+   The server replies `BOTS_LIST` with the bots whose `botCourse` is in that course list —
+   and because the requester is a `Student`, it drops Disabled bots first, so only **Active**
+   bots ever reach this table (see [§5.2](#52-bot-management--listing-shared-by-the-teacher-and-student-screens)).
    `onServerMessage` fills the table (inside `Platform.runLater`).
 
 4. The student **selects a bot row** and clicks the green **Chat** button →
@@ -177,9 +180,10 @@ feature uses to identify the chatter — never a value from the client payload.
    immediately calls `StudentControl.getInstance().requestChatHistory(bot.getBotID())`, which
    sends `Message("GET_CHAT_HISTORY", botID)`. The server loads this student's saved
    conversation with that bot and replies `CHAT_HISTORY` (a `List<ChatMessage>`).
-   `onServerMessage` renders those saved turns as bubbles — **blue** for `"user"`, **grey**
-   for `"model"`, in order — *before* any new message. So reopening a chat, or logging out
-   and back in, shows the previous conversation.
+   `onServerMessage` renders the turns whose `botID` matches this window (EventBus broadcasts
+   to every open chat window, so each filters per message) as bubbles — **blue** for `"user"`,
+   **grey** for `"model"`, in order — *before* any new message. So reopening a chat, or logging
+   out and back in, shows the previous conversation.
 
 ### 4.2 Sending a message (client → server → Gemini)
 
@@ -188,6 +192,10 @@ feature uses to identify the chatter — never a value from the client payload.
 
 7. `BotChatScreenGUI.handleSend()`:
    - Ignores empty input; also bails if `bot == null` or `SimpleClient.getClient() == null`.
+   - **Blocks chatting during an exam:** if the logged-in student's `activeExam` is set
+     (`getActiveExam() != null` — set on exam start, cleared on submit), renders a grey
+     *"You can't use the study bot while taking an exam."* notice bubble and returns —
+     nothing is echoed and nothing is sent (client-side check; see the exam row in §2).
    - Immediately renders the user's text as a **right-aligned blue bubble** (local echo) and
      clears the input field.
    - Builds `new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim())` and calls
@@ -206,21 +214,24 @@ feature uses to identify the chatter — never a value from the client payload.
      rejected turn never enters history. This is what stops an **already-open** window from
      chatting after the bot is disabled.
    - Loads prior turns: `List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID)`.
-   - Calls `GeminiService.ask(req.getCourseID(), req.getUserText(), history)`.
+   - Loads the bot's course material: `String materialText = buildMaterialText(DataManager.getMaterials(req.getBotID()))`
+     — every uploaded file's name + extracted text concatenated (`""` if the bot has none; see §5.4).
+   - Calls `GeminiService.ask(req.getCourseID(), req.getUserText(), history, materialText)`.
    - **Persists both turns** so the conversation survives:
      `saveChatMessage(new ChatMessage(botID, studentID, "user",  userText))` and
      `saveChatMessage(new ChatMessage(botID, studentID, "model", reply))`.
    - Wraps the answer: `new ChatResponse(req.getBotID(), reply)` and sends
      `Message("CHAT_REPLY", response)` back to **that client only**.
 
-10. `GeminiService.ask(courseID, userText, history)`:
+10. `GeminiService.ask(courseID, userText, history, materialText)`:
     - `loadApiKey()` — if missing/placeholder, logs and returns *"AI is not configured…"*
       **without** calling Gemini.
     - `buildRequestBody(...)` — builds the Gemini JSON: a generic study-assistant
-      `system_instruction` that names the course, then `contents` = **the entire prior
-      conversation** (each `ChatMessage`'s stored `role` + `content`) followed by the newest
-      user message last. This replayed history is what gives the bot memory (so "give me an
-      example" resolves against the previous answer).
+      `system_instruction` that names the course (with the bot's material appended between
+      `===== COURSE MATERIAL =====` markers when `materialText` is non-blank), then `contents` =
+      **the entire prior conversation** (each `ChatMessage`'s stored `role` + `content`) followed
+      by the newest user message last. This replayed history is what gives the bot memory (so
+      "give me an example" resolves against the previous answer).
     - Sends an HTTPS `POST` to the Gemini endpoint with the JDK's built-in `HttpClient`
       (30-second timeout, `x-goog-api-key` header).
     - On non-200 → a friendly error string (the real body is logged server-side).
@@ -269,13 +280,16 @@ StudentBotSelectionGUI.handleChat() ── opens ──▶ BotChatScreenGUI (new
                        ▼                               ▼
    SimpleServer case "GET_CHAT_HISTORY"       SimpleServer case "CHAT_MESSAGE"
      requester = getInfo("user")                 chatter = getInfo("user")  (server-side truth)
+                       │                            getBotStatus(botID) Disabled/missing? → "bot
+                       │                              disabled" CHAT_REPLY, stop (no Gemini, no save)
                        │                            studentID = chatter.getUserID()
                        ▼                               ▼
    DataManager.getChatHistory(botID,sid)      history = DataManager.getChatHistory(botID, studentID)
-                       │  List<ChatMessage>            │
+                       │  List<ChatMessage>            │  material = buildMaterialText(getMaterials(botID))
                        ▼                               ▼
-   Message("CHAT_HISTORY", list)              GeminiService.ask(courseID, text, history)
+   Message("CHAT_HISTORY", list)              GeminiService.ask(courseID, text, history, material)
                        │                               │  contents[] = history + newest user turn
+                       │                               │  material → system_instruction
                        │                               │  HTTPS POST (Gson JSON, x-goog-api-key)
                        │                               ▼
                        │                      Google Gemini  generateContent
@@ -335,8 +349,16 @@ server `case` answers both, but it inspects `client.getInfo("user")` — if the 
 `Student` it drops Disabled bots (`removeIf(b -> !b.getBotStatus())`) so students only see Active
 bots, while teachers get all of theirs. The pre-existing `SERVER_ERROR` command is reused as the
 failure response for `CHAT_MESSAGE` (no user attached), `GET_CHAT_HISTORY` (no user attached),
-`CREATE_BOT`, `DELETE_BOT`, `SET_BOT_STATUS`, `GET_BOTS`, `ADD_MATERIAL` (non-teacher or an
-unreadable PDF), `DELETE_MATERIAL` (non-teacher), and `GET_BOT_HISTORY` (non-teacher).
+`CREATE_BOT`, `DELETE_BOT`, `SET_BOT_STATUS`, `GET_BOTS`, `ADD_MATERIAL` (non-teacher, an
+unreadable PDF, or a failed save), `DELETE_MATERIAL` (non-teacher), and `GET_BOT_HISTORY`
+(non-teacher).
+
+> **Which commands are role-guarded server-side:** only `ADD_MATERIAL`, `DELETE_MATERIAL`, and
+> `GET_BOT_HISTORY` check `client.getInfo("user") instanceof Teacher`. `CREATE_BOT`,
+> `DELETE_BOT`, and `SET_BOT_STATUS` accept **any logged-in user** — in practice only the
+> teacher's Bot Creation screen sends them, but nothing on the server enforces that. Likewise
+> `CHAT_MESSAGE` / `GET_CHAT_HISTORY` accept any logged-in user as the chatter (the UI only
+> exposes chat to students). Hardening these is roadmap work (see §11.6).
 
 ### 5.3 Real-time bot-list refresh (teachers & students)
 
@@ -400,7 +422,7 @@ teachers reach this screen).
 | Client → Server | `ADD_MATERIAL` | `Object[]{ int botID, String fileName, byte[] pdfBytes }` | "Attach this PDF to this bot." **(NEW)** |
 | Server → Client | `MATERIAL_ADDED` | `String fileName` | Stored OK → refresh the dialog. **(NEW)** |
 | Client → Server | `GET_MATERIALS` | `int botID` | "List this bot's materials." **(NEW)** |
-| Server → Client | `MATERIALS_LIST` | `List<Material>` (**content stripped**) | The bot's files (id + name only). **(NEW)** |
+| Server → Client | `MATERIALS_LIST` | `List<Material>` (**content stripped**) | The bot's files (`content` text stripped). **(NEW)** |
 | Client → Server | `DELETE_MATERIAL` | `int materialId` | "Remove this material." **(NEW)** |
 | Server → Client | `MATERIAL_DELETED` | `int materialId` | Removed → drop the row. **(NEW)** |
 
@@ -409,9 +431,12 @@ Notes:
   `MaterialExtractor.extractText(...)` (Apache PDFBox) and stores the resulting **text** in the
   `materials` table. On chat the stored text — not the PDF — is replayed into the prompt.
 - **Scanned/image-only PDFs are rejected.** If extraction yields no text, `ADD_MATERIAL` replies
-  `SERVER_ERROR` and saves nothing (the dialog explains it needs a text-based PDF).
-- **`MATERIALS_LIST` strips `content`.** Only `id`/`botID`/`fileName` cross the wire (the heavy
-  text never leaves the server), mirroring `getCleanQuestionsList`.
+  `SERVER_ERROR` and saves nothing. A failed DB save also answers `SERVER_ERROR` (that reply
+  carries the `fileName` as data; the other error replies carry `null`). The dialog shows the same
+  "needs a text-based PDF" alert for **any** `SERVER_ERROR` it receives while open — `SERVER_ERROR`
+  carries no `botID`, so unlike the list replies it cannot be filtered per-window.
+- **`MATERIALS_LIST` strips `content`.** Only `id`/`botID`/`fileName`/`timestamp` cross the wire
+  (the heavy text never leaves the server), mirroring `getCleanQuestionsList`.
 - **Teacher-only.** `ADD_MATERIAL` / `DELETE_MATERIAL` check `client.getInfo("user") instanceof
   Teacher` (server-side truth); `SERVER_ERROR` is the shared failure reply.
 - **Deleting a bot deletes its materials** — `DataManager.deleteBot` now also clears that bot's
@@ -592,7 +617,8 @@ The teacher's bot management screen. Relevant to this feature:
   Course / Status — status shows **"Active"/"Disabled"**), creates bots (`CREATE_BOT`),
   **deletes** bots, **activates/disables** them, and opens each bot's **material** manager.
 - `handleCreate(ActionEvent)` — builds the new `Bot` with `botStatus = false`, so **every new
-  bot starts Disabled**.
+  bot starts Disabled**. The bot-name field stays disabled until a course is chosen in the
+  combo box (course first, then name), so a bot can't be named before it has a course.
 - `handleDeleteBot(ActionEvent)` — validates a bot is selected, then calls
   `TeacherControl.getInstance().deleteBot(botID)` **immediately** (no confirmation dialog).
 - `handleActivate` / `handleDisable(ActionEvent)` — validate a bot is selected (alert if not,
@@ -631,7 +657,8 @@ Controller for the materials pop-up. Holds one `private Bot bot;`. Methods:
 - `onServerMessage(Message)` `@Subscribe` — `MATERIALS_LIST` → `setAll` (filtered by `botID` for the
   non-empty case, since EventBus broadcasts to every open window); `MATERIAL_ADDED` → info alert +
   re-fetch; `MATERIAL_DELETED` → drop the row; `SERVER_ERROR` → an alert explaining a text-based PDF
-  is required. All UI work runs in `Platform.runLater`.
+  is required (shown for **any** `SERVER_ERROR` that arrives while the dialog is open, whatever its
+  cause — the command carries no `botID` to filter on). All UI work runs in `Platform.runLater`.
 - `cleanup()` — unregisters from the EventBus (wired to the window's close).
 
 #### `botHistory.fxml` — **NEW**
@@ -641,9 +668,10 @@ of the question text. A `ListView` (not a table) fits a single read-only text co
 
 #### `BotHistoryGUI.java` — **NEW**
 Controller for the Bot History pop-up (read-only). Holds one `private Bot bot;`. Methods:
-- `initialize()` — registers on the EventBus; sets a **wrapping** cell factory on `questionsList`
-  (a `ListCell` whose `Label` graphic has `setWrapText(true)`) so long questions are fully
-  readable; sets an empty placeholder ("This bot hasn't been asked anything yet.").
+- `initialize()` — registers on the EventBus; sets an empty placeholder on `questionsList`
+  ("This bot hasn't been asked anything yet."). No custom cell factory is installed, so each
+  question renders on one line (the `ListView` default) and long questions scroll horizontally
+  rather than wrap.
 - `setBot(Bot)` — stores the bot, sets the header, and calls
   `TeacherControl.getInstance().requestBotHistory(bot.getBotID())`.
 - `onServerMessage(Message)` `@Subscribe` — on `BOT_HISTORY`, unwraps `Object[]{botID, questions}`,
@@ -668,7 +696,8 @@ fileName, byte[] data)`** (`ADD_MATERIAL` with an `Object[]{botID, fileName, dat
 The relevant cases (all inside the `switch` in `handleMessageFromClient`):
 
 `case "CHAT_MESSAGE"` — identify the student server-side, **reject the message if the bot is
-Disabled/missing**, otherwise load prior turns, ask Gemini, persist both turns, reply:
+Disabled/missing**, otherwise load prior turns **and the bot's material**, ask Gemini, persist
+both turns, reply:
 ```java
 case "CHAT_MESSAGE":
 {
@@ -684,7 +713,8 @@ case "CHAT_MESSAGE":
     }
     int studentID = chatter.getUserID();
     List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
-    String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history);
+    String materialText = buildMaterialText(DataManager.getMaterials(req.getBotID()));
+    String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history, materialText);
     DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "user",  req.getUserText()));
     DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "model", reply));
     ChatResponse response = new ChatResponse(req.getBotID(), reply);
@@ -987,10 +1017,14 @@ server; **only the server** calls Gemini and holds the key.
   `Platform.runLater(...)`, because EventBus delivers off the JavaFX thread.
 - **Broadcast filtering.** EventBus delivers every message to every registered controller.
   Chat windows guard with `bot != null && response.getBotID() == bot.getBotID()` so replies
-  and history land only in the correct window. Non-chat controllers ignore `CHAT_*` commands.
-- **Send-side guards.** `handleSend` ignores empty text and a missing bot/client;
-  `StudentControl`'s three request methods all bail (with a logged message) if no student is
-  logged in and catch `IOException` from the socket.
+  and history land only in the correct window; the materials dialog filters `MATERIALS_LIST`
+  the same way (non-empty case) and the history pop-up filters `BOT_HISTORY` by its wrapped
+  `botID`. Non-chat controllers ignore `CHAT_*` commands. `SERVER_ERROR` carries no `botID`,
+  so it **cannot** be filtered — every registered controller that handles it shows its alert.
+- **Send-side guards.** `handleSend` ignores empty text and a missing bot/client, and **blocks
+  sending while the student is taking an exam** (`activeExam != null` → notice bubble, no
+  send — see §4.2 step 7); `StudentControl`'s three request methods all bail (with a logged
+  message) if no student is logged in and catch `IOException` from the socket.
 - **Identity is server-side.** `CHAT_MESSAGE` and `GET_CHAT_HISTORY` resolve the student from
   `client.getInfo("user")`; a connection with no attached user gets `SERVER_ERROR`, so the
   payload's claimed identity can never be trusted or forged.
@@ -1062,6 +1096,10 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 ### 11.6 Robustness (only as needed)
 - Move the blocking Gemini call onto an executor if concurrency grows.
 - Input length caps / basic rate limiting to protect the API quota.
+- **Server-side role guards:** `CREATE_BOT` / `DELETE_BOT` / `SET_BOT_STATUS` accept any
+  logged-in user, and `CHAT_MESSAGE` / `GET_CHAT_HISTORY` don't check the chatter is a
+  `Student` — only the material writes and `GET_BOT_HISTORY` are Teacher-guarded today
+  (see the note in §5.2). Add `instanceof` checks like the material cases if this matters.
 - **History cap:** the full conversation is replayed to Gemini on every message, growing the
   request (and token cost) without bound on long chats. Decide a strategy — last *N* turns, or
   a character/token budget — and apply it in `CHAT_MESSAGE` before calling `GeminiService.ask`.
