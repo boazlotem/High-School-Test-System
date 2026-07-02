@@ -72,4 +72,5 @@ public class ReportResult implements Serializable
     {
         label.add(labels);
     }
+
 }

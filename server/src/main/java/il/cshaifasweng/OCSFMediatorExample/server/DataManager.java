@@ -63,6 +63,7 @@ public class DataManager {
             configuration.addAnnotatedClass(SolvedExam.class);
             configuration.addAnnotatedClass(CheckedExam.class);
             configuration.addAnnotatedClass(ChatMessage.class);
+            configuration.addAnnotatedClass(Material.class);
 
             ServiceRegistry serviceRegistry = new StandardServiceRegistryBuilder()
                     .applySettings(configuration.getProperties())
@@ -234,6 +235,10 @@ public class DataManager {
                             "SELECT b.botCourse FROM Bot b WHERE b.botID = :id")
                     .setParameter("id", botID)
                     .uniqueResult();
+            // Clean up this bot's uploaded materials too (no FK cascades them for us).
+            session.createQuery("DELETE FROM Material m WHERE m.botID = :id")
+                    .setParameter("id", botID)
+                    .executeUpdate();
             int deleted = session.createQuery("DELETE FROM Bot b WHERE b.botID = :id")
                     .setParameter("id", botID)
                     .executeUpdate();
@@ -322,6 +327,60 @@ public class DataManager {
             System.err.println("Error fetching chat history: " + e.getMessage());
         }
         return data;
+    }
+
+    // Persists one uploaded material (already parsed to text). Mirrors saveChatMessage.
+    public static boolean saveMaterial(Material material) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.save(material);
+            session.getTransaction().commit();
+            return true;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return false;
+        } finally {
+            if (session != null) session.close();
+        }
+    }
+
+    // Returns all of a bot's uploaded materials, oldest first (full rows, incl. the text).
+    public static List<Material> getMaterials(int botID) {
+        List<Material> data = new ArrayList<>();
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery(
+                            "FROM Material m WHERE m.botID = :b ORDER BY m.id", Material.class)
+                    .setParameter("b", botID)
+                    .getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching materials: " + e.getMessage());
+        }
+        return data;
+    }
+
+    // Deletes one material by its id. Returns true if a row was removed.
+    public static boolean deleteMaterial(int materialID) {
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            int deleted = session.createQuery("DELETE FROM Material m WHERE m.id = :id")
+                    .setParameter("id", materialID)
+                    .executeUpdate();
+            session.getTransaction().commit();
+            return deleted > 0;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+            return false;
+        } finally {
+            if (session != null) session.close();
+        }
     }
 
     // Getting all the bots for a specific course list

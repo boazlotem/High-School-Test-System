@@ -8,6 +8,9 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -15,6 +18,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
@@ -149,6 +153,32 @@ public class BotCreationScreenGUI {
         }
 
         TeacherControl.getInstance().deleteBot(selectedBot.getBotID());
+    }
+
+    @FXML
+    void handleAddMaterial(ActionEvent event) {
+        Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
+        if (selectedBot == null) {
+            showAlert("Please select a bot to add material to.");
+            return;
+        }
+
+        try {
+            // Open the materials manager as a pop-up (mirrors StudentBotSelectionGUI.handleChat).
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("botMaterials.fxml"));
+            Parent CHANGE_ME = loader.load();
+            BotMaterialsGUI materialsController = loader.getController();
+            materialsController.setBot(selectedBot);
+
+            Stage materialsStage = new Stage();
+            materialsStage.setTitle("Materials - " + selectedBot.getBotName());
+            materialsStage.setScene(new Scene(CHANGE_ME));
+            // Unsubscribe from the EventBus when the window is closed.
+            materialsStage.setOnCloseRequest(e -> materialsController.cleanup());
+            materialsStage.show();
+        } catch (IOException e) {
+            showAlert("Could not open the materials window.");
+        }
     }
 
     @FXML

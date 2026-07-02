@@ -1,0 +1,161 @@
+package il.cshaifasweng.OCSFMediatorExample.client;
+
+import il.cshaifasweng.OCSFMediatorExample.entities.Bot;
+import il.cshaifasweng.OCSFMediatorExample.entities.Material;
+import il.cshaifasweng.OCSFMediatorExample.entities.Message;
+import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.stage.FileChooser;
+import javafx.stage.Stage;
+import org.greenrobot.eventbus.EventBus;
+import org.greenrobot.eventbus.Subscribe;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.util.List;
+
+// Pop-up window that manages one bot's uploaded materials: lists the files, lets the teacher
+// add a PDF (uploaded as raw bytes; the server parses it to text) or delete one.
+public class BotMaterialsGUI {
+
+    // Reject files larger than this so an oversized upload can't clog the socket / DB.
+    private static final long MAX_FILE_BYTES = 10L * 1024 * 1024; // 10 MB
+
+    @FXML
+    private Label headerLabel;
+
+    @FXML
+    private TableView<Material> materialsTable;
+
+    @FXML
+    private TableColumn<Material, String> fileNameCol;
+
+    @FXML
+    private Button addFileBtn;
+
+    @FXML
+    private Button deleteMaterialBtn;
+
+    private Bot bot;
+
+    @FXML
+    public void initialize() {
+        if (!EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().register(this);
+        }
+        fileNameCol.setCellValueFactory(cellData ->
+                new SimpleStringProperty(cellData.getValue().getFileName()));
+    }
+
+    // Tells the window which bot it manages, then loads that bot's materials.
+    public void setBot(Bot bot) {
+        this.bot = bot;
+        headerLabel.setText("Materials - " + bot.getBotName());
+        TeacherControl.getInstance().requestMaterials(bot.getBotID());
+    }
+
+    @FXML
+    void handleAddFile(ActionEvent event) {
+        if (bot == null) {
+            return;
+        }
+
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select a PDF file");
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+
+        Stage owner = (Stage) addFileBtn.getScene().getWindow();
+        File file = fileChooser.showOpenDialog(owner);
+        if (file == null) {
+            return; // cancelled
+        }
+
+        try {
+            if (file.length() > MAX_FILE_BYTES) {
+                showAlert("That file is too large. Please choose a PDF under 10 MB.");
+                return;
+            }
+            byte[] data = Files.readAllBytes(file.toPath());
+            TeacherControl.getInstance().addMaterial(bot.getBotID(), file.getName(), data);
+        } catch (Exception e) {
+            showAlert("Could not read the selected file.");
+        }
+    }
+
+    @FXML
+    void handleDeleteMaterial(ActionEvent event) {
+        Material selected = materialsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            showAlert("Please select a material to delete.");
+            return;
+        }
+        TeacherControl.getInstance().deleteMaterial(selected.getId());
+    }
+
+    @Subscribe
+    public void onServerMessage(Message message) {
+        String command = message.getCommand();
+        switch (command) {
+            case "MATERIALS_LIST":
+                List<Material> materials = (List<Material>) message.getData();
+                // EventBus broadcasts to every open window; only take a non-empty list that
+                // belongs to this window's bot (an empty list carries no bot to match on).
+                if (bot != null && !materials.isEmpty()
+                        && materials.get(0).getBotID() != bot.getBotID()) {
+                    break;
+                }
+                Platform.runLater(() -> materialsTable.getItems().setAll(materials));
+                break;
+            case "MATERIAL_ADDED":
+                String addedName = (String) message.getData();
+                Platform.runLater(() -> {
+                    showInfo("Added \"" + addedName + "\".");
+                    if (bot != null) {
+                        TeacherControl.getInstance().requestMaterials(bot.getBotID());
+                    }
+                });
+                break;
+            case "MATERIAL_DELETED":
+                int deletedId = (int) message.getData();
+                Platform.runLater(() ->
+                        materialsTable.getItems().removeIf(m -> m.getId() == deletedId));
+                break;
+            case "SERVER_ERROR":
+                Platform.runLater(() -> showAlert(
+                        "Couldn't add that file. If it's a scanned PDF (images only), "
+                        + "the bot can't read its text. Please use a text-based PDF."));
+                break;
+        }
+    }
+
+    // Unregisters from the EventBus; called when the window is closed.
+    public void cleanup() {
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+    }
+
+    private void showAlert(String message) {
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Bot Materials");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Bot Materials");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+}
