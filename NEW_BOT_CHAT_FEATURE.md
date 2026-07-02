@@ -386,7 +386,9 @@ SimpleServer ── on success ──▶ BOT_CREATED / BOT_DELETED  (to A only)
 
 `Add Material` on the teacher's Bot Creation screen opens a per-bot **materials dialog**
 (`botMaterials.fxml` / `BotMaterialsGUI`, a pop-up `Stage` like the chat window). All the
-traffic is Teacher-only and routed through `TeacherControl`.
+traffic is routed through `TeacherControl`; the **writes** (`ADD_MATERIAL` / `DELETE_MATERIAL`)
+are Teacher-guarded server-side, while the listing (`GET_MATERIALS`) is not guarded (only
+teachers reach this screen).
 
 | Direction | Command | Payload (`data`) | Meaning |
 |---|---|---|---|
