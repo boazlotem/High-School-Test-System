@@ -376,14 +376,13 @@ public class SimpleServer extends AbstractServer
 							break;
 						}
 						// A disabled (or deleted) bot must never answer, even via an already-open chat window.
-							Boolean botActive = DataManager.getBotStatus(req.getBotID());
-							if (botActive == null || !botActive) {
-								client.sendToClient(new Message("CHAT_REPLY",
-										new ChatResponse(req.getBotID(),
-												"This bot has been disabled and is no longer available.")));
-								break;   // do NOT call Gemini, do NOT persist the turn
-							}
-							int studentID = chatter.getUserID();
+						Boolean botActive = DataManager.getBotStatus(req.getBotID());
+						if (botActive == null || !botActive) {
+							client.sendToClient(new Message("CHAT_REPLY",
+									new ChatResponse(req.getBotID(), "This bot has been disabled and is no longer available.")));
+							break;   // do NOT call Gemini, do NOT persist the turn
+						}
+						int studentID = chatter.getUserID();
 						// Load this student's prior turns with this bot so the reply has memory.
 						List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
 						// Load the teacher's uploaded material for this bot so the reply can use it.

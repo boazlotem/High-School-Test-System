@@ -66,7 +66,7 @@ public class BotMaterialsGUI {
         if (bot == null) {
             return;
         }
-
+        // Creating a fileChooser object restricted to PDF files
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select a PDF file");
         fileChooser.getExtensionFilters().add(
@@ -79,10 +79,13 @@ public class BotMaterialsGUI {
         }
 
         try {
+            // Rejects anything over MAX_FILE_BYTES (10 MB) with a warning alert
             if (file.length() > MAX_FILE_BYTES) {
                 showAlert("That file is too large. Please choose a PDF under 10 MB.");
                 return;
             }
+            //  Reads the whole file into a byte[] and
+            //  calling TeacherControl.addMaterial, which ships the raw bytes to the server.
             byte[] data = Files.readAllBytes(file.toPath());
             TeacherControl.getInstance().addMaterial(bot.getBotID(), file.getName(), data);
         } catch (Exception e) {
