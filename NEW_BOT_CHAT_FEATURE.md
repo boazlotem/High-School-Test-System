@@ -7,7 +7,7 @@
 > the feature touches is described below.
 >
 > **Last updated:** 2026-07-02
-> **Status:** merged into `main` (built up across the `BotChatHistory` → `BotCreateUpdate` → `BotStatus` branches); **Add Material** added on the `BotMaterial` branch
+> **Status:** merged into `main` (built up across the `BotChatHistory` → `BotCreateUpdate` → `BotStatus` branches); **Add Material** on the `BotMaterial` branch; **Bot History** on the `TeacherBotHistory` branch
 > **Project:** HSTS — a JavaFX exam-management system (OCSF client/server + Hibernate + Gemini)
 
 ---
@@ -50,7 +50,8 @@ The feature spans all three Maven modules:
 - **`entities`** — new wire/DB payloads: `ChatRequest`, `ChatResponse`, `ChatMessage`, `Material`
   (plus the pre-existing `Bot`).
 - **`client`** — the chat window, the student's bot-picker screen, the teacher's per-bot
-  materials dialog, and the client-side request methods on `StudentControl` / `TeacherControl`.
+  materials and history dialogs, and the client-side request methods on `StudentControl` /
+  `TeacherControl`.
 - **`server`** — the OCSF dispatch cases, the Hibernate persistence methods,
   `GeminiService` (the only class that talks to Gemini), and `MaterialExtractor` (the only class
   that turns an uploaded PDF into text).
@@ -60,20 +61,21 @@ The feature spans all three Maven modules:
 ## 2. Current status & scope
 
 The feature is past the original "prove the round-trip" milestone. Chat is now a **student
-activity** reached from a dedicated student screen; the teacher screen is back to pure bot
-management (create / delete). The table below is the single source of truth for *what is
-real right now* vs. *what is planned*.
+activity** reached from a dedicated student screen; the teacher screen is pure bot
+management (create, delete, activate/disable, add material, and view question history). The table
+below is the single source of truth for *what is real right now* vs. *what is planned*.
 
 | Aspect | Current state | Planned future |
 |---|---|---|
 | **Who can chat** | A **student**, from the **Student Bot Selection** screen (reached via the **Learning Bot** button on the student dashboard). Teachers no longer have a Chat button — they only manage bots. | Restrict *chatting* to **Active** bots (see Bot status row); enforce enrollment **server-side**. |
 | **Which bots are listed** | For a student: the **Active** bots whose course is one the student is **enrolled in** (Disabled bots are hidden — filtered **server-side** in `GET_BOTS`). For a teacher (management screen): **all** the bots for the teacher's own courses (Active *and* Disabled, so they can manage them). | Server-side enrollment check (enrolled-courses list still comes from the client). |
-| **Bot management** | Teachers can **create**, **delete**, **activate/disable**, and **add/remove material** for bots on the Bot Creation screen. Delete is immediate (no confirmation). New bots start **Disabled**; two small **Activate**/**Disable** buttons sit next to **Create**. | — |
+| **Bot management** | Teachers can **create**, **delete**, **activate/disable**, **add/remove material**, and **view a bot's question history** on the Bot Creation screen. Delete is immediate (no confirmation). New bots start **Disabled**; two small **Activate**/**Disable** buttons sit next to **Create**. | — |
 | **Bot status (Active/Disabled)** | **Enforced.** `botStatus` `true` = Active, `false` = Disabled. Bots are **created Disabled**; a teacher toggles status (`SET_BOT_STATUS`), which pushes a live refresh so students see the bot appear/disappear. Enforced for **both** table visibility (`GET_BOTS`) **and chatting** (`CHAT_MESSAGE` rejects a Disabled/missing bot, even via an already-open window). | — |
 | **No bots during an exam** | While a student is taking an exam, they **can't chat with bots**. Blocked **client-side** in `BotChatScreenGUI.handleSend` via `getLoggedInStudent().getActiveExam() != null` (set on exam start, cleared on submit); a pre-opened chat window shows a "can't use the study bot while taking an exam" notice on send. The **Learning Bot** button is also greyed while in an exam. | Not server-authoritative — could be hardened by signalling exam start/end to the server and gating `CHAT_MESSAGE`. |
 | **Live refresh (teachers & students)** | **Yes.** When any teacher creates or deletes a bot, the server pushes `BOT_LIST_UPDATED` to every connected **teacher of that course** *and* every connected **student enrolled in that course**. Both the Bot Creation screen and the Student Bot Selection screen re-fetch their list in real time (no page re-entry). Reuses `notifyTeachersOfCourse` + the parallel `notifyStudentsOfCourse`. | — |
 | **Memory** | **Persistent.** Each student↔bot conversation is stored in the `chat_messages` table and replayed both into the window (on open) and into Gemini's prompt (every message). Survives closing the window and logging out/in. | History cap / summarisation for very long chats. |
 | **Course material** | **Teacher-supplied.** A teacher uploads **PDF** files per bot (**Add Material** → materials dialog); the server extracts their text (Apache PDFBox) and stores it in the `materials` table. On every message the bot's material is injected into Gemini's `system_instruction`, so answers use it. Scanned/image-only PDFs (no extractable text) are rejected. | RAG/embeddings for large material; other file types (.docx/.txt); a per-message material length cap; OCR / native-PDF for scanned files. |
+| **Bot history (teacher)** | A teacher selects a bot and clicks **Bot History** to open a read-only pop-up listing **every question** the bot was asked (all students' `"user"` turns, oldest first). Reads the existing `chat_messages`; questions only — no answers, no student/timestamp columns. | Filter by student/date, show answers, export. |
 | **Client → server routing** | The chat window does **not** talk to the network layer directly. It calls **`StudentControl`** (`requestChatHistory`, `sendChatMessage`, `requestBots`), which sends the OCSF `Message`. | — |
 
 > **What has been added since the original round-trip milestone** (each is detailed in the body):
@@ -90,6 +92,9 @@ real right now* vs. *what is planned*.
 > 5. **Add Material (course material).** A teacher uploads PDFs per bot; the server extracts the
 >    text (PDFBox) into a `materials` table and injects it into Gemini's `system_instruction` on
 >    every message, so the bot answers from the teacher's material. See [§5.4](#54-material-management).
+> 6. **Bot History (teacher).** A teacher opens a read-only pop-up of every question a bot was
+>    asked (all students' `"user"` turns), read straight from `chat_messages`. See
+>    [§5.5](#55-bot-history-teacher).
 
 ---
 
@@ -331,7 +336,7 @@ server `case` answers both, but it inspects `client.getInfo("user")` — if the 
 bots, while teachers get all of theirs. The pre-existing `SERVER_ERROR` command is reused as the
 failure response for `CHAT_MESSAGE` (no user attached), `GET_CHAT_HISTORY` (no user attached),
 `CREATE_BOT`, `DELETE_BOT`, `SET_BOT_STATUS`, `GET_BOTS`, `ADD_MATERIAL` (non-teacher or an
-unreadable PDF), and `DELETE_MATERIAL` (non-teacher).
+unreadable PDF), `DELETE_MATERIAL` (non-teacher), and `GET_BOT_HISTORY` (non-teacher).
 
 ### 5.3 Real-time bot-list refresh (teachers & students)
 
@@ -411,6 +416,27 @@ Notes:
   Teacher` (server-side truth); `SERVER_ERROR` is the shared failure reply.
 - **Deleting a bot deletes its materials** — `DataManager.deleteBot` now also clears that bot's
   `materials` rows in the same transaction.
+
+### 5.5 Bot history (teacher)
+
+`Bot History` on the teacher's Bot Creation screen opens a read-only per-bot pop-up
+(`botHistory.fxml` / `BotHistoryGUI`) listing every question the bot was asked. It reuses the
+existing `chat_messages` data — **no new table**.
+
+| Direction | Command | Payload (`data`) | Meaning |
+|---|---|---|---|
+| Client → Server | `GET_BOT_HISTORY` | `int botID` | "List the questions this bot was asked." **(NEW)** |
+| Server → Client | `BOT_HISTORY` | `Object[]{ int botID, ArrayList<String> questions }` | The bot's questions, oldest first. **(NEW)** |
+
+Notes:
+- **Questions only.** The server query returns just the `"user"`-role message text for the bot
+  across **all** students (`DataManager.getBotQuestions`), oldest first — the bot's answers are
+  not included.
+- **`BOT_HISTORY` carries the `botID`.** A bare `List<String>` (unlike `Material`) has nothing to
+  match on, so the reply wraps `botID` + the list; the pop-up ignores replies for other bots
+  (EventBus broadcasts to every open window), mirroring how `BotChatScreenGUI` filters `CHAT_REPLY`.
+- **Teacher-only.** `GET_BOT_HISTORY` checks `client.getInfo("user") instanceof Teacher`
+  (server-side truth); `SERVER_ERROR` is the failure reply.
 
 ---
 
@@ -583,6 +609,9 @@ The teacher's bot management screen. Relevant to this feature:
   activity). **Add Material** (`addMaterialBtn`) is now **wired**: `handleAddMaterial` validates a
   bot is selected and opens the materials dialog (`botMaterials.fxml`) as a pop-up `Stage`,
   mirroring `StudentBotSelectionGUI.handleChat`.
+- **Bot History** (`botHistoryBtn`) — `handleBotHistory` likewise validates a selection and opens
+  the read-only history dialog (`botHistory.fxml`) as a pop-up `Stage`, a direct copy of
+  `handleAddMaterial`.
 
 #### `botMaterials.fxml` — **NEW**
 The materials-manager pop-up layout — a `BorderPane` (520×500): a dark header (`headerLabel`,
@@ -605,6 +634,24 @@ Controller for the materials pop-up. Holds one `private Bot bot;`. Methods:
   is required. All UI work runs in `Platform.runLater`.
 - `cleanup()` — unregisters from the EventBus (wired to the window's close).
 
+#### `botHistory.fxml` — **NEW**
+The Bot History pop-up layout — a `BorderPane` (520×500): a dark header (`headerLabel`, set to
+*"Bot History - &lt;bot name&gt;"* in `setBot`) and a center `ListView<String>` (`questionsList`)
+of the question text. A `ListView` (not a table) fits a single read-only text column.
+
+#### `BotHistoryGUI.java` — **NEW**
+Controller for the Bot History pop-up (read-only). Holds one `private Bot bot;`. Methods:
+- `initialize()` — registers on the EventBus; sets a **wrapping** cell factory on `questionsList`
+  (a `ListCell` whose `Label` graphic has `setWrapText(true)`) so long questions are fully
+  readable; sets an empty placeholder ("This bot hasn't been asked anything yet.").
+- `setBot(Bot)` — stores the bot, sets the header, and calls
+  `TeacherControl.getInstance().requestBotHistory(bot.getBotID())`.
+- `onServerMessage(Message)` `@Subscribe` — on `BOT_HISTORY`, unwraps `Object[]{botID, questions}`,
+  **ignores it if `botID` isn't this window's bot**, else `questionsList.getItems().setAll(...)`;
+  on `SERVER_ERROR`, shows an alert. UI work runs in `Platform.runLater`.
+- `cleanup()` — unregisters from the EventBus (wired to the window's close). The window has no
+  buttons, so it has no action handlers.
+
 #### `TeacherControl.java` — **MODIFIED**
 Client-side singleton for the teacher. Bot methods: `createBot(Bot)` (sends `CREATE_BOT`),
 `requestBots(List<Course>)` (sends `GET_BOTS`; passing `null` defaults to the teacher's own
@@ -612,8 +659,8 @@ Client-side singleton for the teacher. Bot methods: `createBot(Bot)` (sends `CRE
 boolean active)`** (sends `SET_BOT_STATUS` with an `Object[]{botID, active}` payload). Material
 methods: **`requestMaterials(int botID)`** (`GET_MATERIALS`), **`addMaterial(int botID, String
 fileName, byte[] data)`** (`ADD_MATERIAL` with an `Object[]{botID, fileName, data}` payload), and
-**`deleteMaterial(int materialID)`** (`DELETE_MATERIAL`). The teacher is **not** involved in chat
-anymore.
+**`deleteMaterial(int materialID)`** (`DELETE_MATERIAL`). History: **`requestBotHistory(int botID)`**
+(`GET_BOT_HISTORY`). The teacher is **not** involved in chat anymore.
 
 ### 6.3 `server` module
 
@@ -726,6 +773,10 @@ the uploaded bytes, reply `SERVER_ERROR` if the text is empty, else `saveMateria
 `CHAT_MESSAGE` now also loads the bot's material — `buildMaterialText(DataManager.getMaterials(botID))`
 concatenates each file (name + text) — and passes it to `GeminiService.ask(...)`.
 
+A **`GET_BOT_HISTORY`** case (Teacher-only) was added for the teacher's Bot History view: it calls
+`DataManager.getBotQuestions(botID)` and replies `BOT_HISTORY` with
+`Object[]{ botID, new ArrayList<>(questions) }` (the `botID` lets the right pop-up keep the reply).
+
 #### `GeminiService.java` — **NEW**
 The **only** class that talks to Gemini. Public API:
 `static String ask(String courseID, String userText, List<ChatMessage> history, String materialText)`
@@ -792,6 +843,9 @@ Bot/chat methods:
 - **`getChatHistory(int botID, int studentID)`** — HQL
   `FROM ChatMessage m WHERE m.botID = :b AND m.studentID = :s ORDER BY m.id`, returning the
   conversation **oldest-first**.
+- **`getBotQuestions(int botID)`** — HQL `SELECT m.content FROM ChatMessage m WHERE m.botID = :b
+  AND m.role = 'user' ORDER BY m.id`; returns every question the bot was asked (across **all**
+  students), oldest-first, as a `List<String>`. Backs the teacher's Bot History view.
 - `getBots(List<Course>)` — collects the course IDs and runs
   `FROM Bot b WHERE b.botCourse IN (:courses)`.
 - **`saveMaterial(Material)`** / **`getMaterials(int botID)`** / **`deleteMaterial(int id)`** —
@@ -1000,6 +1054,10 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
   `DataManager.getBotStatus` and returns a "bot disabled" notice (no Gemini call, no persistence)
   if the bot is Disabled/missing, so an **already-open** chat window can't keep chatting after a
   teacher disables the bot.
+- **Bot History (teacher view of questions)** — ✅ DONE. A **Bot History** button opens a read-only
+  pop-up listing every question a bot was asked (`GET_BOT_HISTORY` → `DataManager.getBotQuestions`
+  → `BOT_HISTORY`), read from the existing `chat_messages`. **Still open:** show answers, filter by
+  student/date, or export.
 
 ### 11.6 Robustness (only as needed)
 - Move the blocking Gemini call onto an executor if concurrency grows.
@@ -1049,16 +1107,18 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `StudentBotSelectionGUI.java` | client | NEW | Lists the student's **Active** bots; opens chat; handles `BOT_LIST_UPDATED` (live refresh) |
 | `botMaterials.fxml` | client | NEW | Teacher's per-bot materials dialog (table + Add File / Delete) |
 | `BotMaterialsGUI.java` | client | NEW | Materials dialog controller: upload PDF (bytes), list, delete |
+| `botHistory.fxml` | client | NEW | Teacher's read-only Bot History pop-up (ListView of questions) |
+| `BotHistoryGUI.java` | client | NEW | Bot History controller: loads + renders the bot's questions |
 | `studentScreen.fxml` | client | MODIFIED | **Learning Bot** button → bot selection screen |
 | `StudentGUI.java` | client | MODIFIED | `openLearningBot()` navigates to the selection screen; greys the **Learning Bot** button while in an exam |
 | `StudentControl.java` | client | MODIFIED | Added `requestBots()`, `requestChatHistory(int)`, `sendChatMessage(ChatRequest)` |
-| `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot** + **Add Material**; added small **Activate**/**Disable** buttons next to Create; **removed** the Chat button |
-| `BotCreationScreenGUI.java` | client | MODIFIED | Creates bots **Disabled**; added `handleActivate`/`handleDisable`/**`handleAddMaterial`** + `BOT_DELETED`/`BOT_LIST_UPDATED` handling; **removed** `handleChat` |
-| `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (`DELETE_BOT`), `setBotStatus(int, boolean)` (`SET_BOT_STATUS`), and material requests `requestMaterials`/`addMaterial`/`deleteMaterial` |
+| `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot** + **Add Material** + **Bot History**; added small **Activate**/**Disable** buttons next to Create; **removed** the Chat button |
+| `BotCreationScreenGUI.java` | client | MODIFIED | Creates bots **Disabled**; added `handleActivate`/`handleDisable`/**`handleAddMaterial`**/**`handleBotHistory`** + `BOT_DELETED`/`BOT_LIST_UPDATED` handling; **removed** `handleChat` |
+| `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (`DELETE_BOT`), `setBotStatus(int, boolean)` (`SET_BOT_STATUS`), material requests `requestMaterials`/`addMaterial`/`deleteMaterial`, and `requestBotHistory(int)` (`GET_BOT_HISTORY`) |
 | `GeminiService.java` | server | NEW | Calls Gemini; replays history into `contents` and injects the bot's **material** into `system_instruction` |
 | `MaterialExtractor.java` | server | NEW | Extracts text from an uploaded PDF (Apache PDFBox) |
-| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history + material + **rejects Disabled/missing bots**; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`; `GET_BOTS` filters Disabled bots for students; `ADD_MATERIAL`/`GET_MATERIALS`/`DELETE_MATERIAL` |
-| `DataManager.java` | server | MODIFIED | Added `deleteBot` (now also deletes the bot's materials) + `updateBotStatus` + `getBotStatus`, `saveChatMessage`, `getChatHistory`, `saveMaterial`/`getMaterials`/`deleteMaterial`; registered `ChatMessage` + `Material` |
+| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history + material + **rejects Disabled/missing bots**; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`; `GET_BOTS` filters Disabled bots for students; `ADD_MATERIAL`/`GET_MATERIALS`/`DELETE_MATERIAL`; `GET_BOT_HISTORY` |
+| `DataManager.java` | server | MODIFIED | Added `deleteBot` (now also deletes the bot's materials) + `updateBotStatus` + `getBotStatus`, `saveChatMessage`, `getChatHistory`, `getBotQuestions`, `saveMaterial`/`getMaterials`/`deleteMaterial`; registered `ChatMessage` + `Material` |
 | `pom.xml` (server) | server | MODIFIED | Added Gson **and Apache PDFBox** dependencies |
 | `gemini.properties` | server | NEW (git-ignored) | Stores the API key |
 | `.gitignore` | CHANGE_ME | MODIFIED | Ignores `gemini.properties` |

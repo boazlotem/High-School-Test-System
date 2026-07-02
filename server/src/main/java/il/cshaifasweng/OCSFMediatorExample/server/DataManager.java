@@ -329,6 +329,22 @@ public class DataManager {
         return data;
     }
 
+    // Returns the text of every question this bot was asked (all students' "user" turns),
+    // oldest first. Used by the teacher's Bot History view.
+    public static List<String> getBotQuestions(int botID) {
+        List<String> data = new ArrayList<>();
+        try (Session session = getSessionFactory().openSession()) {
+            data = session.createQuery(
+                            "SELECT m.content FROM ChatMessage m WHERE m.botID = :b AND m.role = 'user' ORDER BY m.id",
+                            String.class)
+                    .setParameter("b", botID)
+                    .getResultList();
+        } catch (Exception e) {
+            System.err.println("Error fetching bot questions: " + e.getMessage());
+        }
+        return data;
+    }
+
     // Persists one uploaded material (already parsed to text). Mirrors saveChatMessage.
     public static boolean saveMaterial(Material material) {
         Session session = null;
