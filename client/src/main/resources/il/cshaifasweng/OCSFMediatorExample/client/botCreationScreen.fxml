@@ -89,6 +89,7 @@
             <children>
                 <Button fx:id="deleteBotBtn" onAction="#handleDeleteBot" prefHeight="50.0" prefWidth="200.0" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Delete Bot" />
                 <Button fx:id="addMaterialBtn" onAction="#handleAddMaterial" prefHeight="50.0" prefWidth="200.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Add Material" />
+                <Button fx:id="botHistoryBtn" onAction="#handleBotHistory" prefHeight="50.0" prefWidth="200.0" style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Bot History" />
             </children>
         </HBox>
     </bottom>

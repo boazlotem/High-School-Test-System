@@ -47,6 +47,9 @@ public class BotCreationScreenGUI {
     private Button addMaterialBtn;
 
     @FXML
+    private Button botHistoryBtn;
+
+    @FXML
     private Button activateBtn;
 
     @FXML
@@ -178,6 +181,31 @@ public class BotCreationScreenGUI {
             materialsStage.show();
         } catch (IOException e) {
             showAlert("Could not open the materials window.");
+        }
+    }
+
+    @FXML
+    void handleBotHistory(ActionEvent event) {
+        Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
+        if (selectedBot == null) {
+            showAlert("Please select a bot to view its history.");
+            return;
+        }
+
+        try {
+            // Open the read-only history dialog as a pop-up (mirrors handleAddMaterial).
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("botHistory.fxml"));
+            Parent CHANGE_ME = loader.load();
+            BotHistoryGUI historyController = loader.getController();
+            historyController.setBot(selectedBot);
+
+            Stage historyStage = new Stage();
+            historyStage.setTitle("Bot History - " + selectedBot.getBotName());
+            historyStage.setScene(new Scene(CHANGE_ME));
+            historyStage.setOnCloseRequest(e -> historyController.cleanup());
+            historyStage.show();
+        } catch (IOException e) {
+            showAlert("Could not open the bot history window.");
         }
     }
 

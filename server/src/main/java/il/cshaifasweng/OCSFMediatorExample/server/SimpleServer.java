@@ -507,6 +507,18 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message(deletedMaterial ? "MATERIAL_DELETED" : "SERVER_ERROR", materialID));
 						break;
 					}
+					case "GET_BOT_HISTORY": // Teacher views the questions a bot has been asked (all students' "user" turns).
+					{
+						int botID = (int) message.getData();
+						if (!(client.getInfo("user") instanceof Teacher)) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+							break;
+						}
+						List<String> questions = DataManager.getBotQuestions(botID);
+						// Carry the botID back so the right history window keeps the reply (EventBus broadcasts).
+						client.sendToClient(new Message("BOT_HISTORY", new Object[]{ botID, new ArrayList<>(questions) }));
+						break;
+					}
 					case "PUBLISH_ACTIVE_EXAM":
 					{
 						ActiveExam activeExamToPublish = (ActiveExam) message.getData();
