@@ -68,8 +68,8 @@ public class BotChatScreenGUI {
         if (bot == null || SimpleClient.getClient() == null) {
             return;
         }
-        // Block chatting while the student is taking an exam (activeExam is set on start,
-        // cleared on submit). Client-side check, per the exam-in-progress bot block.
+        // Block chatting while the student is taking an exam (activeExam is set on start, cleared on submit).
+        // Client-side check, per the exam-in-progress bot block.
         Student student = StudentControl.getInstance().getLoggedInStudent();
         if (student != null && student.getActiveExam() != null) {
             addMessage("You can't use the study bot while taking an exam.", false);
@@ -93,7 +93,7 @@ public class BotChatScreenGUI {
             List<ChatMessage> history = (List<ChatMessage>) message.getData();
             Platform.runLater(() -> {
                 for (ChatMessage m : history) {
-                    // The EventBus broadcasts to every open chat window; keep only this bot's turns.
+                    // The EventBus broadcasts to every open chat window, so we need to keep only this bot's turns.
                     if (bot != null && m.getBotID() == bot.getBotID()) {
                         addMessage(m.getContent(), "user".equals(m.getRole()));
                     }

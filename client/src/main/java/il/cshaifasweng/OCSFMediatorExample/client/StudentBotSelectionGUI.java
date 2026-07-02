@@ -54,20 +54,26 @@ public class StudentBotSelectionGUI {
         StudentControl.getInstance().requestBots();
     }
 
-    // Setting up the empty bots table.
+    // Teaches each of the three columns how to pull its text out of a Bot.
     private void setupBotsTable() {
+        // Column 1: for each Bot in the table, reflectively call its getBotName() getter and show the result.
         botNameCol.setCellValueFactory(new PropertyValueFactory<>("botName"));
 
+        // Column 2: this lambda translates course ID → course name
         botCourseCol.setCellValueFactory(cellData -> {
+            // Getting the row's bot's course ID
             String botCourseID = cellData.getValue().getBotCourse();
+            // Getting the student and looping over his courses
             Student student = StudentControl.getInstance().getLoggedInStudent();
             if (student != null && student.getCourseList() != null) {
                 for (Course c : student.getCourseList()) {
+                    // If a course's getId() matches the bot's course ID, show that course's name instead.
                     if (c.getId().equals(botCourseID)) {
                         return new SimpleStringProperty(c.getCourseName());
                     }
                 }
             }
+            // If no match is found (or student/list is null), just show the raw ID so the cell is never blank.
             return new SimpleStringProperty(botCourseID);
         });
 
