@@ -59,6 +59,7 @@
                 <Button fx:id="viewBtn" onAction="#viewQuestion" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="View Selected Question" />
                 <Button fx:id="editBtn" onAction="#editQuestion" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="Edit Selected Question" />
                 <Button fx:id="createBtn" onAction="#createNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20;" text="Create New Question" />
+                <Button fx:id="deleteBtn" onAction="#deleteQuestion" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20; -fx-background-radius: 5;" text="Delete Selected" />
             </children>
         </HBox>
     </bottom>

@@ -437,6 +437,36 @@ public class DataManager {
         return isUpdated;
     }
 
+    public static boolean deleteQuestion(Question question)
+    {
+        boolean isDeleted = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            if (question != null)
+            {
+                session.delete(question);
+                session.getTransaction().commit();
+                isDeleted= true;
+            }
+        }
+        catch (Exception e)
+        {
+            if (session != null && session.getTransaction() != null)
+            {
+                session.getTransaction().rollback();
+            }
+            System.err.println("Error deleting question: " + e.getMessage());
+        }
+        finally
+        {
+            if (session != null)
+                session.close();
+        }
+        return isDeleted;
+    }
+
     public static List<String> getTopics(String courseID)
     {
         List<String> data=new ArrayList<>();
@@ -507,6 +537,29 @@ public class DataManager {
         return data;
     }
 
+    public static List<CheckedExam> getPublishedCheckedExamsForPrincipal() {
+        List<CheckedExam> data = null;
+        try (Session session = getSessionFactory().openSession())
+        {
+            data = session.createQuery("FROM CheckedExam ce WHERE ce.isPublished=true ", CheckedExam.class).getResultList();
+            if (data != null) {
+                for (CheckedExam ce : data) {
+                    if(ce.getSolvedExam().getStudentAnswer()!=null)
+                        ce.getSolvedExam().getStudentAnswer().size();
+
+                    if (ce.getSolvedExam().getExamInstance().getQuestions() != null)
+                        ce.getSolvedExam().getExamInstance().getQuestions().size();
+
+                    if (ce.getSolvedExam().getExamInstance().getPoints() != null)
+                        ce.getSolvedExam().getExamInstance().getPoints().size();
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Error fetching all exams: " + e.getMessage());
+        }
+        return data;
+    }
+
     // Fetch every course - used by the Principal read-only view to display course names.
     public static List<Course> getAllCourses() {
         List<Course> data = null;
@@ -520,9 +573,10 @@ public class DataManager {
 
     public static List<Exam> getExams(List<Course> courseList, Exam.ExamStatus status) {
         List<Exam> data = null;
-
-        try (Session session = getSessionFactory().openSession())
+        Session session=null;
+        try
         {
+            session = getSessionFactory().openSession();
             List<String> courseIds = new ArrayList<>();
             for (Course c : courseList) {
                 if(c!=null && c.getId()!=null)
@@ -530,10 +584,26 @@ public class DataManager {
             }
 
             LocalDateTime now = java.time.LocalDateTime.now();
+
+            session.beginTransaction();
+            List<ActiveExam> expiredExams = session.createQuery(
+                            "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses) AND ae.endDateTime < :now", ActiveExam.class)
+                    .setParameter("courses", courseIds)
+                    .setParameter("now", now)
+                    .getResultList();
+
+            for (ActiveExam expired : expiredExams) {
+                Exam ex = expired.getExam();
+                ex.setExamStatus(Exam.ExamStatus.APPROVED);
+                session.update(ex);
+                session.delete(expired);
+            }
+            session.getTransaction().commit();
+
             if(status != null)
             {
                 data = session.createQuery(
-                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus = :status AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now)", Exam.class)
+                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND ex.examStatus = :status AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now AND ae.endDateTime>= :now)", Exam.class)
                         .setParameter("courses", courseIds)
                         .setParameter("status", status)
                         .setParameter("now", now)
@@ -543,14 +613,16 @@ public class DataManager {
             else
             {
                 data = session.createQuery(
-                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now)", Exam.class)
+                                "FROM Exam ex WHERE ex.courseID IN (:courses) AND NOT EXISTS (SELECT 1 FROM ActiveExam ae WHERE ae.exam = ex AND ae.startDateTime <= :now AND ae.endDateTime>= :now)", Exam.class)
                         .setParameter("courses", courseIds)
                         .setParameter("now", now)
                         .getResultList();
             }
 
-            if (data != null) {
-                for (Exam ex : data) {
+            if (data != null)
+            {
+                for (Exam ex : data)
+                {
                     if (ex.getQuestions() != null) ex.getQuestions().size();
                     if (ex.getPoints() != null) ex.getPoints().size();
                 }
@@ -559,6 +631,11 @@ public class DataManager {
         catch (Exception e)
         {
             System.err.println("Error fetching exams: " + e.getMessage());
+        }
+        finally
+        {
+            if (session != null)
+                session.close();
         }
         return data;
     }
@@ -585,7 +662,7 @@ public class DataManager {
             if (session != null) session.close();
         }
             return courseID;
-        
+
 
     }
 
@@ -612,7 +689,7 @@ public class DataManager {
             if (session != null) session.close();
         }
             return courseID;
-        
+
 
     }
 
@@ -651,29 +728,51 @@ public class DataManager {
     public static List<ActiveExam> getActiveExams(List<Course> courseList)
     {
         List<ActiveExam> data = null;
+        Session session=null;
 
-        try (Session session = getSessionFactory().openSession())
-        {
+        try {
+            session = getSessionFactory().openSession();
             List<String> courseIds = new ArrayList<>();
             for (Course c : courseList) {
-                if(c!=null && c.getId()!=null)
+                if (c != null && c.getId() != null)
                     courseIds.add(c.getId());
             }
             LocalDateTime now = LocalDateTime.now();
+
+            session.beginTransaction();
+            List<ActiveExam> expiredExams = session.createQuery(
+                            "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses) AND ae.endDateTime < :now", ActiveExam.class)
+                    .setParameter("courses", courseIds)
+                    .setParameter("now", now)
+                    .getResultList();
+
+            for (ActiveExam expired : expiredExams) {
+                Exam ex = expired.getExam();
+                ex.setExamStatus(Exam.ExamStatus.APPROVED);
+                session.update(ex);
+                session.delete(expired);
+            }
+            session.getTransaction().commit();
+
             data = session.createQuery(
                     "FROM ActiveExam ae WHERE ae.exam.courseID IN (:courses) AND ae.startDateTime<=:now", ActiveExam.class).setParameter("courses", courseIds).setParameter("now", now).getResultList();
-            if (data != null)
-            {
-                for (ActiveExam activeExam : data)
-                {
-                    if (activeExam.getExam().getQuestions() != null) activeExam.getExam().getQuestions().size();
-                    if (activeExam.getExam().getPoints() != null) activeExam.getExam().getPoints().size();
+
+            if (data != null) {
+                for (ActiveExam ae : data) {
+                    if (ae.getExam().getQuestions() != null) ae.getExam().getQuestions().size();
+                    if (ae.getExam().getPoints() != null) ae.getExam().getPoints().size();
+
                 }
             }
         }
         catch (Exception e)
         {
             System.err.println("Error fetching all questions: " + e.getMessage());
+        }
+        finally
+        {
+            if (session != null)
+                session.close();
         }
         return data;
 
@@ -952,7 +1051,7 @@ public class DataManager {
             }
 
             return activeExam;
-        }    
+        }
 
         public static boolean isStudentRegisteredToCourse(int studentId, String courseId) {
             try (Session session = getSessionFactory().openSession()) {

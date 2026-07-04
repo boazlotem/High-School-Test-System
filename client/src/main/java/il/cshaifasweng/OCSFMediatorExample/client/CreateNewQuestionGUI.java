@@ -10,7 +10,13 @@ import javafx.scene.control.*;
 import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.stage.FileChooser;
+import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 
 public class CreateNewQuestionGUI
@@ -38,6 +44,10 @@ public class CreateNewQuestionGUI
     private Button saveNewQuestionBtn;
     @FXML
     private Button cancelNewQuestionBtn;
+    @FXML private ImageView imageView;
+    @FXML private Label imageNameLabel;
+
+    private byte[] selectedImageBytes = null;
 
     @FXML
     public void initialize()
@@ -67,7 +77,28 @@ public class CreateNewQuestionGUI
             });
         }
     }
+    @FXML
+    void uploadImage(ActionEvent event)
+    {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif"));
+        File file = fileChooser.showOpenDialog(null);
+        if (file != null)
+        {
+            try
+            {
+                selectedImageBytes = Files.readAllBytes(file.toPath());
+                imageNameLabel.setText(file.getName());
+                imageView.setImage(new Image(new ByteArrayInputStream(selectedImageBytes)));
+            }
+            catch (IOException e)
+            {
+                e.printStackTrace();
+            }
+        }
+    }
 
+    @FXML
     public void saveNewQuestion(ActionEvent event) throws IOException {
         if(newAns1.getText().isEmpty() || newAns2.getText().isEmpty() || newAns3.getText().isEmpty() || newAns4.getText().isEmpty() || newCourseComboBox.getValue() == null || newTopicField.getText().isEmpty() || newQuestionTextArea.getText().isEmpty() || difficultyComboBox.getValue()==null || correctAnswerComboBox.getValue()==null)
         {
@@ -86,18 +117,24 @@ public class CreateNewQuestionGUI
             String selectedCourseId = newCourseComboBox.getValue().getId();
 
             Question newQuestion = new Question(selectedCourseId, newTopicField.getText(), difficultyComboBox.getValue(), newQuestionTextArea.getText(), answers, correctAnswerComboBox.getValue());
+            newQuestion.setQuestionDrawing(selectedImageBytes);
             SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_QUESTION", newQuestion));
-            TeacherControl.getInstance().requestQuestionBank(null);
         }
     }
 
     @Subscribe
-    public void onQuestionBankReceived(Message message) {
+    public void onSaveNewQuestion(Message message) {
         String command = message.getCommand();
 
-        if (message.getCommand().equals("SAVE_SUCCESS")) {
-            javafx.application.Platform.runLater(this::returnToDashboard);
-        } else if (command.equals("SAVE_FAILED")) {
+        if (message.getCommand().equals("SAVE_SUCCESS"))
+        {
+            Platform.runLater(()-> {
+                TeacherControl.getInstance().requestQuestionBank(null);
+                returnToDashboard();
+            });
+        }
+        else if (command.equals("SAVE_FAILED"))
+        {
             Platform.runLater(() -> {
                 Alert alert = new Alert(Alert.AlertType.ERROR);
                 alert.setTitle("saving failed");

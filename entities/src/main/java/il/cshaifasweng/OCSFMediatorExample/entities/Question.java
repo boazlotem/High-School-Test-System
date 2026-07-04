@@ -123,6 +123,14 @@ public class Question implements Serializable {
         return questionNumber;
     }
 
+    public byte[] getQuestionDrawing() {
+        return questionDrawing;
+    }
+
+    public void setQuestionDrawing(byte[] questionDrawing) {
+        this.questionDrawing = questionDrawing;
+    }
+
     @Override
     public String toString()
     {

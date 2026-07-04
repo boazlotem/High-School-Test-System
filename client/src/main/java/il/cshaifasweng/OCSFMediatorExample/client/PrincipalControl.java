@@ -48,6 +48,11 @@ public class PrincipalControl
         sendRequest(new Message("GET_ALL_QUESTIONS", null));
     }
 
+    public void requestAllCheckedExams()
+    {
+        sendRequest(new Message("GET_ALL_CHECKED_EXAMS", null));
+    }
+
     public void requestAllExams()
 
     {

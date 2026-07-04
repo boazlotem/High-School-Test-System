@@ -100,6 +100,22 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "DELETE_QUESTION":
+					{
+						Question questionToDelete = (Question) message.getData();
+						boolean success = DataManager.deleteQuestion(questionToDelete);
+						if (success)
+						{
+							client.sendToClient(new Message("DELETE_QUESTION_SUCCESS"));
+							notifyPrincipal();
+						}
+						else
+						{
+							client.sendToClient(new Message("DELETE_QUESTION_FAILED"));
+						}
+						break;
+					}
+
 					// on x clicked
 					case "CLIENT_DISCONNECTING":
 					{
@@ -315,6 +331,18 @@ public class SimpleServer extends AbstractServer
 						else {
 							ArrayList<Exam> cleanExams = getCleanExamsList(allExams);
 							client.sendToClient(new Message("ALL_EXAMS_LIST", cleanExams));
+						}
+						break;
+					}
+					case "GET_ALL_CHECKED_EXAMS":
+					{
+						List<CheckedExam> allCheckedExams = DataManager.getPublishedCheckedExamsForPrincipal();
+						if (allCheckedExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							ArrayList<CheckedExam> cleanCheckedExams = getCleanCheckedExamList(allCheckedExams);
+							client.sendToClient(new Message("ALL_CHECKED_EXAMS_LIST", cleanCheckedExams));
 						}
 						break;
 					}
@@ -1058,6 +1086,7 @@ public class SimpleServer extends AbstractServer
 					q.getCorrectAnswer(),
 					q.getQuestionNumber()
 			);
+			cleanQuestion.setQuestionDrawing(q.getQuestionDrawing());
 			cleanQuestions.add(cleanQuestion);
 		}
 		return cleanQuestions;

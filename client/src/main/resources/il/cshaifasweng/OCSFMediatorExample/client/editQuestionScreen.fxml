@@ -2,7 +2,7 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.geometry.Insets?>
+<?import javafx.scene.image.ImageView?>
 
 <VBox spacing="15" prefHeight="650.0" prefWidth="600.0" style="-fx-font-family: 'Arial'; -fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.EditQuestionGUI">
 
@@ -17,28 +17,23 @@
         <Separator />
 
         <HBox spacing="20">
-            <children>
-                <VBox spacing="5" HBox.hgrow="ALWAYS">
-                    <children>
-                        <Label text="Course (Locked):" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
-                        <TextField fx:id="lockedCourseField" editable="false" style="-fx-background-color: #e9ecef; -fx-text-fill: #495057;" />
-                    </children>
-                </VBox>
-                <VBox spacing="5" HBox.hgrow="ALWAYS">
-                    <children>
-                        <Label text="Difficulty Level:" style="-fx-font-weight: bold;" />
-                        <ComboBox fx:id="editDifficultyComboBox" maxWidth="Infinity" />
-                    </children>
-                </VBox>
-            </children>
-        </HBox>
-
-        <VBox spacing="5">
-            <children>
+            <VBox spacing="5" HBox.hgrow="ALWAYS">
+                <Label text="Course (Locked):" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
+                <TextField fx:id="lockedCourseField" editable="false" style="-fx-background-color: #e9ecef; -fx-text-fill: #495057;" />
+                <Label text="Difficulty Level:" style="-fx-font-weight: bold;" />
+                <ComboBox fx:id="editDifficultyComboBox" maxWidth="Infinity" />
                 <Label text="Topic:" style="-fx-font-weight: bold;" />
                 <TextField fx:id="editTopicField" />
-            </children>
-        </VBox>
+            </VBox>
+            <VBox spacing="5" alignment="TOP_CENTER" style="-fx-border-color: #dcdcdc; -fx-padding: 10; -fx-background-color: white;">
+                <Label text="Question Image:" style="-fx-font-weight: bold;"/>
+                <ImageView fx:id="editImageView" fitHeight="100.0" fitWidth="130.0" preserveRatio="true" />
+                <HBox spacing="5">
+                    <Button text="Change" onAction="#uploadImage" style="-fx-cursor: hand;" />
+                    <Button text="Remove" onAction="#removeImage" style="-fx-cursor: hand; -fx-text-fill: red;" />
+                </HBox>
+            </VBox>
+        </HBox>
 
         <VBox spacing="5">
             <children>
