@@ -167,7 +167,7 @@ public class StudentResultsGUI {
             if (EventBus.getDefault().isRegistered(this)) {
                 EventBus.getDefault().unregister(this);
             }
-
+            StudentViewResultGUI.returnScreen = "studentResults";
             App.setRoot("studentViewResult");
 
         } catch (IOException e) {

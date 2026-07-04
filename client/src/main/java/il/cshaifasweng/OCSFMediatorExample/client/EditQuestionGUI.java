@@ -4,16 +4,17 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
-import javafx.stage.Stage;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.stage.FileChooser;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
-
+import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
-import java.util.List;
+import java.nio.file.Files;
+
 
 public class EditQuestionGUI {
 
@@ -41,10 +42,13 @@ public class EditQuestionGUI {
     private Button cancelEditBtn;
     @FXML
     private Button saveChangesBtn;
+    @FXML
+    private ImageView editImageView;
 
     // We keep a reference to the original question to update its fields later
     private Question currentQuestion;
     private static EditQuestionGUI instance;
+    private byte[] currentImageBytes = null;
 
     // Automatically called by JavaFX after the FXML is loaded.
     @FXML
@@ -69,7 +73,8 @@ public class EditQuestionGUI {
     public void loadQuestion(Question question) {
         currentQuestion = question;
 
-        if (question != null) {
+        if (question != null)
+        {
             questionIdDisplayLabel.setText("Editing ID: " + question.getId());
             lockedCourseField.setText(question.getCourseID()); // Locked field
 
@@ -82,12 +87,50 @@ public class EditQuestionGUI {
             editAnswer3Field.setText(question.getAnswer(2));
             editAnswer4Field.setText(question.getAnswer(3));
             editCorrectAnswerComboBox.setValue(question.getCorrectAnswer());
+            currentImageBytes = question.getQuestionDrawing();
+            if (currentImageBytes != null)
+            {
+                editImageView.setImage(new Image(new ByteArrayInputStream(currentImageBytes)));
+            }
+            else
+            {
+                editImageView.setImage(null);
+            }
         }
     }
 
     @FXML
-    void saveEditedQuestion(ActionEvent event) throws IOException {
-        if (currentQuestion == null) return;
+    void uploadImage(ActionEvent event)
+    {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif"));
+        File file = fileChooser.showOpenDialog(null);
+        if (file != null)
+        {
+            try
+            {
+                currentImageBytes = Files.readAllBytes(file.toPath());
+                editImageView.setImage(new Image(new ByteArrayInputStream(currentImageBytes)));
+            }
+            catch (IOException e)
+            {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    @FXML
+    void removeImage(ActionEvent event)
+    {
+        currentImageBytes = null;
+        editImageView.setImage(null);
+    }
+
+    @FXML
+    void saveEditedQuestion(ActionEvent event) throws IOException
+    {
+        if (currentQuestion == null)
+            return;
 
         // 1. Update the local object with the new text from the GUI fields
         currentQuestion.setDifficultyLevel(editDifficultyComboBox.getValue());
@@ -98,16 +141,20 @@ public class EditQuestionGUI {
         currentQuestion.setAnswer(2, editAnswer3Field.getText());
         currentQuestion.setAnswer(3, editAnswer4Field.getText());
         currentQuestion.setCorrectAnswer(editCorrectAnswerComboBox.getValue());
+        currentQuestion.setQuestionDrawing(currentImageBytes);
         SimpleClient.getClient().sendToServer(new Message("UPDATE_QUESTION", currentQuestion));
-        TeacherControl.getInstance().requestQuestionBank(null);
-
     }
+
     @Subscribe
-    public void onQuestionBankReceived(Message message) {
+    public void onEditQuestion(Message message) {
         String command = message.getCommand();
 
-        if (message.getCommand().equals("UPDATE_SUCCESS")) {
-            javafx.application.Platform.runLater(this::returnToDashboard);
+        if (message.getCommand().equals("UPDATE_SUCCESS"))
+        {
+            Platform.runLater(()->{
+                TeacherControl.getInstance().requestQuestionBank(null);
+                returnToDashboard();
+            });
         }
         else if (command.equals("UPDATE_FAILED"))
         {

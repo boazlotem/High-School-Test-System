@@ -1,15 +1,15 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
+import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.stage.Stage;
-
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.List;
+
 
 public class ViewQuestionGUI {
 
@@ -34,7 +34,8 @@ public class ViewQuestionGUI {
     @FXML
     private Label correctAnswerLabel;
     @FXML
-    private Button backBtn;
+    private ImageView questionImageView;
+
 
     public static ViewQuestionGUI instance;
 
@@ -58,10 +59,22 @@ public class ViewQuestionGUI {
             return instance;
         }
 
-        public void loadQuestion(Question question) {
-            if (question != null) {
+        public void loadQuestion(Question question)
+        {
+            if (question != null)
+            {
+                List<Course> courses = TeacherControl.getInstance().getLoggedInTeacher().getCourseList();
+                String courseName;
+                for(Course course : courses)
+                {
+                    if(course.getId().equals(question.getCourseID()))
+                    {
+                        courseName = course.getCourseName();
+                        courseLabel.setText(courseName+" (ID: "+question.getCourseID()+")");
+                        break;
+                    }
+                }
                 idLabel.setText("ID: " + question.getId());
-                courseLabel.setText(question.getCourseID());
                 topicLabel.setText(question.getTopic());
                 difficultyLabel.setText(question.getDifficultyLevel());
                 questionTextLabel.setText(question.getQuestionText());
@@ -70,7 +83,19 @@ public class ViewQuestionGUI {
                 ans2Label.setText("2. " + question.getAnswer(1));
                 ans3Label.setText("3. " + question.getAnswer(2));
                 ans4Label.setText("4. " + question.getAnswer(3));
-                correctAnswerLabel.setText("Option " + question.getCorrectAnswer());
+                correctAnswerLabel.setText("Option " + (question.getCorrectAnswer()+1));
+                if (question.getQuestionDrawing() != null)
+                {
+                    questionImageView.setImage(new Image(new ByteArrayInputStream(question.getQuestionDrawing())));
+                    questionImageView.setVisible(true);
+                    questionImageView.setManaged(true);
+                }
+                else
+                {
+                    questionImageView.setImage(null);
+                    questionImageView.setVisible(false);
+                    questionImageView.setManaged(false);
+                }
             }
         }
 
@@ -79,12 +104,8 @@ public class ViewQuestionGUI {
      * * @param event The button click event.
      */
     @FXML
-    void backToMain(ActionEvent event) throws IOException {
-        try {
-            App.setRoot(returnScreen);
-        }
-        catch (IOException e) {
-            e.printStackTrace();
-        }
+    void backToMain(ActionEvent event) throws IOException
+    {
+        App.setRoot(returnScreen);
     }
 }

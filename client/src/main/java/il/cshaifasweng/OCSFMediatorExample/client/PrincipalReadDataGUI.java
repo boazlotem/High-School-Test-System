@@ -54,6 +54,19 @@ public class PrincipalReadDataGUI
     @FXML private TableColumn<Exam, Integer> examDurationCol;
     @FXML private TableColumn<Exam, String> examStatusCol;
 
+    @FXML private TableView<CheckedExam> resultsTable;
+    @FXML private TableColumn<CheckedExam, String> resultExamNumCol;
+    @FXML private TableColumn<CheckedExam, String> resultCourseCol;
+    @FXML private TableColumn<CheckedExam, String> resultStudentCol;
+    @FXML private TableColumn<CheckedExam, String> resultTeacherCol;
+    @FXML private TableColumn<CheckedExam, String> resultGradeCol;
+    @FXML private TableColumn<CheckedExam, String> resultCommentsCol;
+    @FXML private ComboBox<String> resultsCourseFilter;
+    @FXML private ComboBox<String> resultsTeacherFilter;
+    @FXML private Button clearResultsFiltersBtn;
+    @FXML private Button viewResultBtn;
+
+
     // courseID -> courseName, populated once the course list arrives from the server.
     private final Map<String, String> courseNames = new HashMap<>();
 
@@ -67,12 +80,15 @@ public class PrincipalReadDataGUI
     private static String savedDifficulty = ALL;
     private static String savedExamCourse = ALL;
     private static String savedExamTeacher = ALL;
+    private static String savedResultsCourse = ALL;
+    private static String savedResultsTeacher = ALL;
 
     // One-shot guards: the remembered selections are restored on the first populate where their
     // values actually exist in the combo options (the data arrives in several messages, so the
     // first populate can run before the relevant list is loaded).
     private boolean questionFiltersRestored = false;
     private boolean examFiltersRestored = false;
+    private boolean resultsFiltersRestored = false;
 
     // Master list of every question; the table is backed by a filtered view of this list.
     private final ObservableList<Question> allQuestions = FXCollections.observableArrayList();
@@ -81,6 +97,9 @@ public class PrincipalReadDataGUI
     // Master list of every exam; the table is backed by a filtered view of this list.
     private final ObservableList<Exam> allExams = FXCollections.observableArrayList();
     private FilteredList<Exam> filteredExams;
+
+    private final ObservableList<CheckedExam> allResults = FXCollections.observableArrayList();
+    private FilteredList<CheckedExam> filteredResults;
 
     // Sets up the read-only tables, wires their columns, registers on the EventBus, and requests the data from the server.
     @FXML
@@ -96,6 +115,8 @@ public class PrincipalReadDataGUI
         // Read-only tables: no editing, no row actions.
         questionsTable.setEditable(false);
         examsTable.setEditable(false);
+        resultsTable.setEditable(false);
+
 
         questionIdCol.setCellValueFactory(new PropertyValueFactory<>("id"));
         questionCourseCol.setCellValueFactory(cellData ->
@@ -132,6 +153,37 @@ public class PrincipalReadDataGUI
         examCourseFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyExamFilter());
         examTeacherFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyExamFilter());
 
+
+        resultExamNumCol.setCellValueFactory(cellData->{
+            String examNum = cellData.getValue().getSolvedExam().getExamInstance().getExamNum();
+            return new SimpleStringProperty(examNum);
+        });
+        resultCourseCol.setCellValueFactory(cellData->{
+            String courseName = cellData.getValue().getSolvedExam().getExamInstance().getCourseName();
+            return new SimpleStringProperty(courseName);
+        });
+        resultStudentCol.setCellValueFactory(cellData->{
+            String studentID = cellData.getValue().getSolvedExam().getStudentID();
+            return new SimpleStringProperty(studentID);
+        });
+        resultTeacherCol.setCellValueFactory(cellData->{
+            String teacherName = cellData.getValue().getSolvedExam().getExamInstance().getTeacherName();
+            return new SimpleStringProperty(teacherName);
+        });
+        resultGradeCol.setCellValueFactory(cellData -> {
+            Integer grade = cellData.getValue().getGrade();
+            String gradeStr = (grade != null) ? grade.toString() : "N/A";
+            return new SimpleStringProperty(gradeStr);
+        });
+        resultCommentsCol.setCellValueFactory(new PropertyValueFactory<>("comments"));
+
+        filteredResults = new FilteredList<>(allResults, e -> true);
+        resultsTable.setItems(filteredResults);
+
+        resultsCourseFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyResultsFilter());
+        resultsTeacherFilter.valueProperty().addListener((obs, oldVal, newVal) -> applyResultsFilter());
+
+
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
         } else {
@@ -139,6 +191,7 @@ public class PrincipalReadDataGUI
             PrincipalControl.getInstance().requestAllCourses();
             PrincipalControl.getInstance().requestAllQuestions();
             PrincipalControl.getInstance().requestAllExams();
+            PrincipalControl.getInstance().requestAllCheckedExams();
         }
     }
 
@@ -255,6 +308,8 @@ public class PrincipalReadDataGUI
         restoreExamFiltersIfNeeded();
     }
 
+
+
     // Restores the remembered exam-filter selections once their values are present in the combo
     // options. Like the question version, runs only once after the data has finished loading.
     private void restoreExamFiltersIfNeeded()
@@ -286,6 +341,68 @@ public class PrincipalReadDataGUI
         });
     }
 
+    private void populateResultsFilters()
+    {
+        TreeSet<String> courses = new TreeSet<>();
+        TreeSet<String> teachers = new TreeSet<>();
+
+        for (CheckedExam ce : allResults) {
+            if (ce.getSolvedExam().getExamInstance().getCourseID() != null)
+                courses.add(courseNameFor(ce.getSolvedExam().getExamInstance().getCourseID()));
+            if (ce.getSolvedExam().getExamInstance().getTeacherName() != null)
+                teachers.add(ce.getSolvedExam().getExamInstance().getTeacherName());
+        }
+
+        rebuildFilterOptions(resultsCourseFilter, courses);
+        rebuildFilterOptions(resultsTeacherFilter, teachers);
+
+        restoreResultsFiltersIfNeeded();
+    }
+
+
+
+    // Restores the remembered exam-filter selections once their values are present in the combo
+    // options. Like the question version, runs only once after the data has finished loading.
+    private void restoreResultsFiltersIfNeeded()
+    {
+        if (resultsFiltersRestored)
+            return;
+
+        boolean allAvailable =
+                isFilterValueAvailable(resultsCourseFilter, savedResultsCourse)
+                        && isFilterValueAvailable(resultsTeacherFilter, savedResultsTeacher);
+
+        applyRememberedValue(resultsCourseFilter, savedResultsCourse);
+        applyRememberedValue(resultsTeacherFilter, savedResultsTeacher);
+
+        if (allAvailable)
+            resultsFiltersRestored = true;
+    }
+
+    private void applyResultsFilter()
+    {
+        if (filteredResults == null)
+            return;
+
+        String course = resultsCourseFilter.getValue();
+        String teacher = resultsTeacherFilter.getValue();
+
+        filteredResults.setPredicate(checkedExam -> {
+            if (course != null && !ALL.equals(course) && !course.equals(courseNameFor(checkedExam.getSolvedExam().getExamInstance().getCourseID())))
+                return false;
+            if (teacher != null && !ALL.equals(teacher) && !teacher.equals(checkedExam.getSolvedExam().getExamInstance().getTeacherName()))
+                return false;
+
+            return true;
+        });
+    }
+    @FXML
+    void clearResultsFilters(ActionEvent event)
+    {
+        resultsCourseFilter.setValue(ALL);
+        resultsTeacherFilter.setValue(ALL);
+    }
+
     // Resets both exam filters back to "All".
     @FXML
     void clearExamFilters(ActionEvent event)
@@ -313,19 +430,29 @@ public class PrincipalReadDataGUI
                 populateQuestionFilters();
                 populateExamFilters();
             });
-        } else if (command.equals("ALL_QUESTIONS_LIST")) {
+        }
+        else if (command.equals("ALL_QUESTIONS_LIST")) {
             List<Question> questions = (List<Question>) message.getData();
             Platform.runLater(() -> {
                 allQuestions.setAll(questions);
                 populateQuestionFilters();
             });
-        } else if (command.equals("ALL_EXAMS_LIST")) {
+        }
+        else if (command.equals("ALL_EXAMS_LIST")) {
             List<Exam> exams = (List<Exam>) message.getData();
             Platform.runLater(() -> {
                 allExams.setAll(exams);
                 populateExamFilters();
             });
-        } else if (command.equals("SERVER_ERROR")) {
+        }
+        else if (command.equals("ALL_CHECKED_EXAMS_LIST")) {
+            List<CheckedExam> checkedExams = (List<CheckedExam>) message.getData();
+            Platform.runLater(() -> {
+                allResults.setAll(checkedExams);
+                populateResultsFilters();
+            });
+        }
+        else if (command.equals("SERVER_ERROR")) {
             Platform.runLater(() -> {
                 javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
                 alert.setTitle("Server Error");
@@ -381,6 +508,24 @@ public class PrincipalReadDataGUI
         App.setRoot("viewExam");
     }
 
+    @FXML
+    void viewCheckedExam(ActionEvent event) throws IOException
+    {
+        CheckedExam selected = resultsTable.getSelectionModel().getSelectedItem();
+        if (selected == null)
+            return;
+
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        // Remember the current filters/tab so returning here restores them.
+        saveFilterSelections();
+        selectedTabIndex = 2;
+        StudentViewResultGUI.returnScreen = "principalReadDataScreen";
+        StudentViewResultGUI.setSelectedResult(selected);
+        App.setRoot("studentViewResult");
+    }
+
     // Unregisters from the EventBus and navigates back to the principal main screen.
     @FXML
     void back(ActionEvent event) throws IOException
@@ -402,6 +547,8 @@ public class PrincipalReadDataGUI
         savedDifficulty = difficultyFilter.getValue();
         savedExamCourse = examCourseFilter.getValue();
         savedExamTeacher = examTeacherFilter.getValue();
+        savedResultsCourse = resultsCourseFilter.getValue();
+        savedResultsTeacher = resultsTeacherFilter.getValue();
     }
 
     // Clears the remembered filter selections back to "All".
@@ -412,5 +559,7 @@ public class PrincipalReadDataGUI
         savedDifficulty = ALL;
         savedExamCourse = ALL;
         savedExamTeacher = ALL;
+        savedResultsCourse = ALL;
+        savedResultsTeacher = ALL;
     }
 }

@@ -10,6 +10,7 @@ import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -123,6 +124,13 @@ public class ActiveExamsGUI {
     void handleUpdateActiveExam(ActionEvent event) throws IOException {
         ActiveExam selected = activeExamsTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
+            return;
+        }
+        if(selected.getEndDateTime().isBefore(LocalDateTime.now())) {
+            Alert alert = new Alert(Alert.AlertType.ERROR, "Cannot update an exam that has already ended.");
+            alert.setTitle("Update Error");
+            alert.showAndWait();
+            TeacherControl.getInstance().requestActiveExamBank(null);
             return;
         }
         int minutesToAdd = Integer.parseInt(minutesToAddField.getText());

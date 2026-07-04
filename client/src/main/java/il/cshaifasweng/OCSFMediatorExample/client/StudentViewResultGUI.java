@@ -2,6 +2,7 @@ package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.CheckedExam;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -24,10 +25,8 @@ public class StudentViewResultGUI {
     private VBox questionsContainer;
 
     private static CheckedExam selectedResult;
+    public static String returnScreen = "studentResults";
 
-    public static void setSelectedResult(CheckedExam checkedExam) {
-        selectedResult = checkedExam;
-    }
 
     @FXML
     public void initialize() {
@@ -116,12 +115,19 @@ public class StudentViewResultGUI {
         }
     }
 
+    public static void setSelectedResult(CheckedExam checkedExam) {
+        selectedResult = checkedExam;
+    }
+
+
     @FXML
-    void handleBackToResults() {
+    void handleBackToResults(ActionEvent event) {
         try {
-            App.setRoot("studentResults");
+            selectedResult = null;
+            App.setRoot(returnScreen);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
+
 }

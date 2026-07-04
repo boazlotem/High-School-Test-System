@@ -35,7 +35,8 @@ public class ViewExamGUI {
 
     @FXML
     public void initialize() {
-        if (selectedExam == null) return;
+        if (selectedExam == null)
+            return;
 
         String courseName;
         if (selectedCourseName != null && !selectedCourseName.isEmpty()) {

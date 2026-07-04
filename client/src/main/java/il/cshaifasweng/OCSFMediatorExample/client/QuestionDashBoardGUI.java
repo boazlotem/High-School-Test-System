@@ -4,10 +4,7 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
+import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.util.StringConverter;
 import org.greenrobot.eventbus.EventBus;
@@ -15,7 +12,6 @@ import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import javafx.scene.control.ComboBox;
 
 public class QuestionDashBoardGUI
 {
@@ -57,6 +53,9 @@ public class QuestionDashBoardGUI
 
     @FXML
     private Button clearFilterBtn;
+
+    @FXML
+    private Button deleteBtn;
 
     private static QuestionDashBoardGUI instance;
 
@@ -147,9 +146,27 @@ public class QuestionDashBoardGUI
             });
         }
 
-        else if (command.equals("SERVER_ERROR")) {
+        else if (command.equals("DELETE_QUESTION_SUCCESS"))
+        {
             Platform.runLater(() -> {
-                javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+                TeacherControl.getInstance().requestQuestionBank(null);
+            });
+        }
+        else if (command.equals("DELETE_QUESTION_FAILED"))
+        {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setTitle("Delete Failed");
+                alert.setHeaderText("Failed to delete question");
+                alert.setContentText("The question might be used in an active exam.");
+                alert.showAndWait();
+            });
+        }
+
+        else if (command.equals("SERVER_ERROR"))
+        {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
                 alert.setTitle("Server Error");
                 alert.setHeaderText("Server Error");
                 alert.setContentText("An error occurred while communicating with the server.");
@@ -219,6 +236,27 @@ public class QuestionDashBoardGUI
             App.setRoot("createQuestionScreen");
         } catch (IOException e) {
             e.printStackTrace();
+        }
+    }
+    @FXML
+    void deleteQuestion(ActionEvent event)
+    {
+        Question selectedQuestion = questionsTable.getSelectionModel().getSelectedItem();
+        if (selectedQuestion == null)
+            return;
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Are you sure you want to delete this question?", ButtonType.YES, ButtonType.NO);
+        alert.showAndWait();
+        if (alert.getResult() == ButtonType.YES)
+        {
+            try
+            {
+                SimpleClient.getClient().sendToServer(new Message("DELETE_QUESTION", selectedQuestion));
+            }
+            catch (IOException e)
+            {
+                e.printStackTrace();
+            }
         }
     }
 }
