@@ -22,6 +22,18 @@ public class ViewExamGUI {
     private Label durationLabel;
 
     @FXML
+    private VBox teacherNotesBox;
+
+    @FXML
+    private Label teacherNotesLabel;
+
+    @FXML
+    private VBox studentNotesBox;
+
+    @FXML
+    private Label studentNotesLabel;
+
+    @FXML
     private VBox questionsContainer;
 
     private static Exam selectedExam;
@@ -57,6 +69,21 @@ public class ViewExamGUI {
         courseLabel.setText(courseName);
         durationLabel.setText(selectedExam.getExamTime() + " mins");
 
+        String teacherNotes = selectedExam.getTeacherNotes();
+        boolean hasTeacherNotes = teacherNotes != null && !teacherNotes.trim().isEmpty();
+        teacherNotesBox.setVisible(hasTeacherNotes);
+        teacherNotesBox.setManaged(hasTeacherNotes);
+        if (hasTeacherNotes) {
+            teacherNotesLabel.setText(teacherNotes);
+        }
+
+        String studentNotes = selectedExam.getStudentNotes();
+        boolean hasStudentNotes = studentNotes != null && !studentNotes.trim().isEmpty();
+        studentNotesBox.setVisible(hasStudentNotes);
+        studentNotesBox.setManaged(hasStudentNotes);
+        if (hasStudentNotes) {
+            studentNotesLabel.setText(studentNotes);
+        }
 
         List<Question> questions = selectedExam.getQuestions();
         List<Integer> points = selectedExam.getPoints();

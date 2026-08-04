@@ -19,7 +19,7 @@
             <children>
                 <Label style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Active Exams Dashboard" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white;" text="Back to Dashboard">
+                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back to Dashboard">
                <font>
                   <Font name="System Bold" size="12.0" />
                </font></Button>
@@ -33,7 +33,7 @@
                 <HBox alignment="CENTER_LEFT" spacing="15">
                     <Label text="Filter by Course:" />
                     <ComboBox fx:id="courseSelectCombo" onAction="#handleCourseSelection" prefWidth="200" promptText="Choose a course..." />
-                    <Button fx:id="clearFilterBtn" onAction="#clearFilters" text="Clear" />
+                    <Button fx:id="clearFilterBtn" onAction="#clearFilters" text="Clear" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
                 </HBox>
             </content>
         </TitledPane>
@@ -56,7 +56,7 @@
                 <HBox alignment="CENTER_LEFT" spacing="15">
                     <Label text="Minutes to add:" />
                     <TextField fx:id="minutesToAddField" prefWidth="80" promptText="e.g. 15" />
-                    <Button fx:id="updateTimeBtn" onAction="#handleUpdateActiveExam" style="-fx-background-color: #e67e22; -fx-text-fill: white; -fx-font-weight: bold;" text="Update Time" />
+                    <Button fx:id="updateTimeBtn" onAction="#handleUpdateActiveExam" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Update Time" />
                 </HBox>
             </content>
         </TitledPane>

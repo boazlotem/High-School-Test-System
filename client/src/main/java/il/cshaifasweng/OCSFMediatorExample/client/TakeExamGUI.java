@@ -29,6 +29,12 @@ public class TakeExamGUI {
     private Label examInfoLabel;
 
     @FXML
+    private VBox studentNotesBox;
+
+    @FXML
+    private Label studentNotesLabel;
+
+    @FXML
     private Label timerLabel;
 
     @FXML
@@ -91,6 +97,14 @@ public class TakeExamGUI {
             );
         }
 
+        String studentNotes = exam.getStudentNotes();
+        boolean hasStudentNotes = studentNotes != null && !studentNotes.trim().isEmpty();
+        studentNotesBox.setVisible(hasStudentNotes);
+        studentNotesBox.setManaged(hasStudentNotes);
+        if (hasStudentNotes) {
+            studentNotesLabel.setText(studentNotes);
+        }
+
         statusLabel.setText("");
         startTimeMillis = System.currentTimeMillis();
 
@@ -126,14 +140,7 @@ public class TakeExamGUI {
             questionLabel.setWrapText(true);
             questionLabel.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;");
 
-            Label metaLabel = new Label(
-                    "Topic: " + question.getTopic()
-                            + " | Difficulty: " + question.getDifficultyLevel()
-            );
-            metaLabel.setStyle("-fx-font-size: 12px; -fx-text-fill: #7f8c8d;");
-
             questionBox.getChildren().add(questionLabel);
-            questionBox.getChildren().add(metaLabel);
 
             ToggleGroup group = new ToggleGroup();
             answerGroups.add(group);

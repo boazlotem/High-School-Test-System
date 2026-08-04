@@ -28,7 +28,7 @@
             </Label>
         </left>
         <right>
-            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white;">
+            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
                 <font>
                     <Font name="System Bold" size="12.0" />
                 </font>
@@ -64,7 +64,7 @@
         </HBox>
 
         <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <Button fx:id="generateBtn" onAction="#handleGenerate" text="Generate Report" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+            <Button fx:id="generateBtn" onAction="#handleGenerate" text="Generate Report" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
             <Label fx:id="statusLabel" textFill="#a83232" />
         </HBox>
     </VBox>

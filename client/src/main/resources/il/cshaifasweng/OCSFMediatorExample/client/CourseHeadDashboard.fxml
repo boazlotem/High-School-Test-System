@@ -24,7 +24,7 @@
             </VBox>
         </left>
         <right>
-            <Button fx:id="btnLogout" onAction="#logout" text="Logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 22; -fx-background-radius: 6; -fx-cursor: hand;" />
+            <Button fx:id="btnLogout" onAction="#logout" text="Logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
         </right>
     </BorderPane>
 

@@ -9,7 +9,7 @@
             <children>
                 <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Checked Exams Dashboard" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#handleBack" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white;">
+                <Button fx:id="backBtn" onAction="#handleBack" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
                     <font>
                         <Font name="System Bold" size="12.0" />
                     </font>
@@ -22,7 +22,7 @@
         <HBox alignment="CENTER_LEFT" spacing="10">
             <Label text="Filter by Course:" />
             <ComboBox fx:id="courseSelectCombo" onAction="#handleCourseSelection" prefWidth="200" promptText="All Courses" />
-            <Button onAction="#clearFilters" text="Clear" />
+            <Button onAction="#clearFilters" text="Clear" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
         </HBox>
 
         <TableView fx:id="solvedExamsTable" VBox.vgrow="ALWAYS">
@@ -37,7 +37,7 @@
             </columnResizePolicy>
         </TableView>
 
-        <Button fx:id="viewExamBtn" maxWidth="Infinity" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold;" text="View Checked Exam" />
+        <Button fx:id="viewExamBtn" maxWidth="Infinity" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="View Checked Exam" />
     </children>
-    <Button fx:id="publishAllBtn" maxWidth="Infinity" onAction="#handlePublishAllGrades" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold;" text="Publish All Grades to Students" />
+    <Button fx:id="publishAllBtn" maxWidth="Infinity" onAction="#handlePublishAllGrades" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Publish All Grades to Students" />
 </VBox>

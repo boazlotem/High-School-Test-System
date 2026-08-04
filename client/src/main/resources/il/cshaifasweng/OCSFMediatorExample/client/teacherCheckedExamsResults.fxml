@@ -16,7 +16,7 @@
             <children>
                 <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="My Checked Exams" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white;" text="Back">
+                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back">
                     <font>
                         <Font name="System Bold" size="12.0" />
                     </font>
@@ -38,6 +38,6 @@
             </columnResizePolicy>
         </TableView>
 
-        <Button fx:id="statisticsBtn" maxWidth="Infinity" onAction="#handleStatistics" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold;" text="View My Statistics" />
+        <Button fx:id="statisticsBtn" maxWidth="Infinity" onAction="#handleStatistics" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="View My Statistics" />
     </children>
 </VBox>

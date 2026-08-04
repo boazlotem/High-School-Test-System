@@ -73,7 +73,7 @@
 
         <HBox alignment="CENTER_RIGHT">
             <children>
-                <Button fx:id="backBtn" text="Back to Dashboard" onAction="#backToMain" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-background-radius: 5; -fx-padding: 8 15; -fx-cursor: hand;" />
+                <Button fx:id="backBtn" text="Back to Dashboard" onAction="#backToMain" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
             </children>
         </HBox>
     </children>
