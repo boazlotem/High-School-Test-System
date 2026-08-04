@@ -18,7 +18,7 @@
             <children>
                 <Label fx:id="welcomeLabel" style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;" text="Exam System - Teacher Workspace" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white;" text="Back">
+                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back">
                     <font>
                         <Font name="System Bold" size="12.0" />
                     </font>
@@ -36,7 +36,7 @@
                     <children>
                         <Label style="-fx-font-size: 14px; -fx-text-fill: #2c3e50; -fx-font-weight: bold;" text="Filter by Course:" />
                         <ComboBox fx:id="courseFilterComboBox" onAction="#handleCourseFilter" prefWidth="200.0" promptText="Select Course..." style="-fx-cursor: hand;" />
-                        <Button fx:id="clearFilterBtn" onAction="#clearFilter" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" text="Clear Filter" />
+                        <Button fx:id="clearFilterBtn" onAction="#clearFilter" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Clear Filter" />
                     </children>
                 </HBox>
 
@@ -56,10 +56,10 @@
     <bottom>
         <HBox alignment="CENTER_LEFT" spacing="15" style="-fx-padding: 0 20 20 20;">
             <children>
-                <Button fx:id="viewBtn" onAction="#viewQuestion" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="View Selected Question" />
-                <Button fx:id="editBtn" onAction="#editQuestion" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20 10 20;" text="Edit Selected Question" />
-                <Button fx:id="createBtn" onAction="#createNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20;" text="Create New Question" />
-                <Button fx:id="deleteBtn" onAction="#deleteQuestion" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 20; -fx-background-radius: 5;" text="Delete Selected" />
+                <Button fx:id="viewBtn" onAction="#viewQuestion" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="View Selected Question" />
+                <Button fx:id="editBtn" onAction="#editQuestion" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Edit Selected Question" />
+                <Button fx:id="createBtn" onAction="#createNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Create New Question" />
+                <Button fx:id="deleteBtn" onAction="#deleteQuestion" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Delete Selected" />
             </children>
         </HBox>
     </bottom>

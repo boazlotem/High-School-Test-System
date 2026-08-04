@@ -28,7 +28,7 @@
 
                 <Button fx:id="backBtn"
                         onAction="#handleBackToDashboard"
-                        style="-fx-background-color: #e74c3c; -fx-text-fill: white;"
+                        style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;"
                         text="Back">
                     <font>
                         <Font name="System Bold" size="12.0" />
@@ -82,7 +82,7 @@
                         <Button fx:id="startExamBtn"
                                 onAction="#handleStartExam"
                                 maxWidth="Infinity"
-                                style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 12 20 12 20;"
+                                style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;"
                                 text="Start Exam" />
 
                     </children>

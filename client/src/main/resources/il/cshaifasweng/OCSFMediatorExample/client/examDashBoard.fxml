@@ -21,7 +21,7 @@
             <children>
                 <Label style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Exam Management Dashboard" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white;" text="Back">
+                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back">
                     <font>
                         <Font name="System Bold" size="12.0" />
                     </font>
@@ -40,7 +40,7 @@
                     </items>
                 </MenuButton>
 
-                <Button fx:id="viewSpecificBtn" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px;" text="View Exam Details" />
+                <Button fx:id="viewSpecificBtn" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="View Exam Details" />
 
                 <Button fx:id="viewActiveExamsBtn" onAction="#handleViewActiveExams" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="View Active Exams" />
                 <Button fx:id="reportsBtn" onAction="#handleReports" style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="Reports &amp; Grades" />
@@ -61,7 +61,7 @@
                             <ComboBox fx:id="statusFilterCombo" onAction="#handleFilterChange" prefWidth="150" promptText="All Statuses" />
                         </VBox>
 
-                        <Button fx:id="clearFilterBtn" onAction="#clearFilters" text="Clear Filter">
+                        <Button fx:id="clearFilterBtn" onAction="#clearFilters" text="Clear Filter" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
                             <HBox.margin>
                                 <Insets top="20.0" />
                             </HBox.margin>

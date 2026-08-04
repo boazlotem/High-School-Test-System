@@ -22,7 +22,7 @@
             <VBox spacing="10" alignment="TOP_CENTER" style="-fx-border-color: #dcdcdc; -fx-padding: 10; -fx-background-color: white;">
                 <Label text="Question Image (Optional):" />
                 <ImageView fx:id="imageView" fitHeight="120.0" fitWidth="150.0" preserveRatio="true" />
-                <Button text="Select Image" onAction="#uploadImage" style="-fx-cursor: hand; -fx-background-color: #ecf0f1;" />
+                <Button text="Select Image" onAction="#uploadImage" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
                 <Label fx:id="imageNameLabel" text="No file selected" style="-fx-font-size: 10px;" textFill="#7f8c8d"/>
             </VBox>
         </HBox>
@@ -39,8 +39,8 @@
         <ComboBox fx:id="correctAnswerComboBox" maxWidth="100" />
 
         <HBox spacing="10" alignment="CENTER_RIGHT">
-            <Button text="Cancel" onAction="#cancelCreate" />
-            <Button text="Create Question" onAction="#saveNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white;" />
+            <Button text="Cancel" onAction="#cancelCreate" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+            <Button text="Create Question" onAction="#saveNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
         </HBox>
     </children>
 </VBox>

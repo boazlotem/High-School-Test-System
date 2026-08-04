@@ -25,14 +25,14 @@
         </HBox>
 
         <HBox spacing="10">
-            <Button fx:id="approveGradeBtn" onAction="#handleApproveGrade" style="-fx-background-color: #27ae60; -fx-text-fill: white;" text="Approve Grade" />
-            <Button fx:id="changeGradeBtn" onAction="#handleShowChangeGradeFields" style="-fx-background-color: #e67e22; -fx-text-fill: white;" text="Change Grade" />
+            <Button fx:id="approveGradeBtn" onAction="#handleApproveGrade" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Approve Grade" />
+            <Button fx:id="changeGradeBtn" onAction="#handleShowChangeGradeFields" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Change Grade" />
         </HBox>
 
         <VBox fx:id="changeGradeBox" spacing="10" visible="false">
             <TextField fx:id="newGradeField" promptText="New Grade (0-100)" />
             <TextArea fx:id="changeReasonArea" prefRowCount="3" promptText="Reason for change..." />
-            <Button onAction="#handleConfirmChangeGrade" style="-fx-background-color: #c0392b; -fx-text-fill: white;" text="Confirm Change" />
+            <Button onAction="#handleConfirmChangeGrade" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Confirm Change" />
         </VBox>
     </children>
 </VBox>

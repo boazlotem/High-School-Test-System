@@ -39,7 +39,7 @@ public class StudentControl {
     }
 
     public void setSelectedActiveExam(ActiveExam selectedActiveExam) {
-        this.selectedActiveExam = selectedActiveExam;
+      this.selectedActiveExam = selectedActiveExam;
     }
 
     public void checkExamCode(String activationCode) {

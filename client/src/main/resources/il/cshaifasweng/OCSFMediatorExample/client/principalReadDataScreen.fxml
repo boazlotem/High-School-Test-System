@@ -28,7 +28,7 @@
             </Label>
         </left>
         <right>
-            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white;">
+            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
                 <font>
                     <Font name="System Bold" size="12.0" />
                 </font>
@@ -50,8 +50,8 @@
                         <ComboBox fx:id="courseFilter" prefWidth="150.0" />
                         <Label text="Difficulty:" />
                         <ComboBox fx:id="difficultyFilter" prefWidth="120.0" />
-                        <Button fx:id="clearFiltersBtn" onAction="#clearFilters" text="Clear Filters" style="-fx-cursor: hand;" />
-                        <Button fx:id="viewQuestionBtn" onAction="#viewQuestion" text="View Selected" style="-fx-background-color: #2c3e50; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+                        <Button fx:id="clearFiltersBtn" onAction="#clearFilters" text="Clear Filters" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+                        <Button fx:id="viewQuestionBtn" onAction="#viewQuestion" text="View Selected" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
                     </HBox>
                     <TableView fx:id="questionsTable" VBox.vgrow="ALWAYS">
                         <columns>
@@ -74,8 +74,8 @@
                         <ComboBox fx:id="examCourseFilter" prefWidth="150.0" />
                         <Label text="Teacher:" />
                         <ComboBox fx:id="examTeacherFilter" prefWidth="160.0" />
-                        <Button fx:id="clearExamFiltersBtn" onAction="#clearExamFilters" text="Clear Filters" style="-fx-cursor: hand;" />
-                        <Button fx:id="viewExamBtn" onAction="#viewExam" text="View Selected" style="-fx-background-color: #2c3e50; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+                        <Button fx:id="clearExamFiltersBtn" onAction="#clearExamFilters" text="Clear Filters" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+                        <Button fx:id="viewExamBtn" onAction="#viewExam" text="View Selected" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
                     </HBox>
                     <TableView fx:id="examsTable" VBox.vgrow="ALWAYS">
                         <columns>
@@ -98,8 +98,8 @@
                         <ComboBox fx:id="resultsCourseFilter" prefWidth="150.0" />
                         <Label text="Teacher:" />
                         <ComboBox fx:id="resultsTeacherFilter" prefWidth="160.0" />
-                        <Button fx:id="clearResultsFiltersBtn" onAction="#clearResultsFilters" text="Clear Filters" style="-fx-cursor: hand;" />
-                        <Button fx:id="viewResultBtn" onAction="#viewCheckedExam" text="View Results" style="-fx-background-color: #2c3e50; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+                        <Button fx:id="clearResultsFiltersBtn" onAction="#clearResultsFilters" text="Clear Filters" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+                        <Button fx:id="viewResultBtn" onAction="#viewCheckedExam" text="View Results" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
                     </HBox>
                     <TableView fx:id="resultsTable" VBox.vgrow="ALWAYS">
                         <columns>

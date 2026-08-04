@@ -21,7 +21,7 @@
             <children>
                 <Label style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;" text="Exam System - Create Bot" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white;" text="Back">
+                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back">
                     <font>
                         <Font name="System Bold" size="12.0" />
                     </font>
@@ -60,8 +60,8 @@
                                 <TextField fx:id="botNameField" disable="true" prefWidth="200.0" promptText="Enter bot name..." />
                             </children>
                         </VBox>
-                        <Button fx:id="createBtn" onAction="#handleCreate" prefHeight="35.0" prefWidth="120.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand;" text="Create" />
-                        <Button fx:id="activateBtn" onAction="#handleActivate" prefHeight="35.0" prefWidth="90.0" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; -fx-cursor: hand;" text="Activate" />
+                        <Button fx:id="createBtn" onAction="#handleCreate" prefHeight="35.0" prefWidth="120.0" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Create" />
+                        <Button fx:id="activateBtn" onAction="#handleActivate" prefHeight="35.0" prefWidth="90.0" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Activate" />
                         <Button fx:id="disableBtn" onAction="#handleDisable" prefHeight="35.0" prefWidth="90.0" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; -fx-cursor: hand;" text="Disable" />
                     </children>
                 </HBox>
@@ -87,7 +87,7 @@
     <bottom>
         <HBox alignment="CENTER" spacing="15.0" style="-fx-padding: 20;">
             <children>
-                <Button fx:id="deleteBotBtn" onAction="#handleDeleteBot" prefHeight="50.0" prefWidth="200.0" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Delete Bot" />
+                <Button fx:id="deleteBotBtn" onAction="#handleDeleteBot" prefHeight="50.0" prefWidth="200.0" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Delete Bot" />
                 <Button fx:id="addMaterialBtn" onAction="#handleAddMaterial" prefHeight="50.0" prefWidth="200.0" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Add Material" />
                 <Button fx:id="botHistoryBtn" onAction="#handleBotHistory" prefHeight="50.0" prefWidth="200.0" style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; -fx-cursor: hand;" text="Bot History" />
             </children>
