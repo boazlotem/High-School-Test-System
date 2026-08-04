@@ -179,6 +179,24 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "UPDATE_EXAM":
+					{
+						Exam examToUpdate = (Exam) message.getData();
+						boolean success = DataManager.saveEditedExam(examToUpdate);
+
+						if (success)
+						{
+							client.sendToClient(new Message("EXAM_UPDATE_SUCCESS"));
+							notifyPrincipal();
+						}
+						else
+						{
+							// saving failed, send a failure message back to the client
+							client.sendToClient(new Message("UPDATE_EXAM_FAILED"));
+						}
+						break;
+					}
+
 					case "APPROVE_EXAM":
 					{
 						User approveRequester = (User) client.getInfo("user");

@@ -419,7 +419,9 @@ public class PrincipalReadDataGUI
         if (command.equals("ALL_COURSES_LIST")) {
             List<Course> courses = (List<Course>) message.getData();
             Platform.runLater(() -> {
+                PrincipalControl.getInstance().setCoursesList(courses);
                 courseNames.clear();
+
                 for (Course c : courses) {
                     courseNames.put(c.getId(), c.getCourseName());
                 }
