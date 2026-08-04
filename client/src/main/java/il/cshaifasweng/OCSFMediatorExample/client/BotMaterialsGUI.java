@@ -22,7 +22,7 @@ import java.nio.file.Files;
 import java.util.List;
 
 // Pop-up window that manages one bot's uploaded materials: lists the files, lets the teacher
-// add a PDF (uploaded as raw bytes; the server parses it to text) or delete one.
+// add a PDF, TXT or DOCX file (uploaded as raw bytes; the server parses it to text) or delete one.
 public class BotMaterialsGUI {
 
     // Reject files larger than this so an oversized upload can't clog the socket / DB.
@@ -66,11 +66,14 @@ public class BotMaterialsGUI {
         if (bot == null) {
             return;
         }
-        // Creating a fileChooser object restricted to PDF files
+        // Creating a fileChooser object restricted to the formats the server can parse
         FileChooser fileChooser = new FileChooser();
-        fileChooser.setTitle("Select a PDF file");
-        fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter("PDF files", "*.pdf"));
+        fileChooser.setTitle("Select a material file");
+        fileChooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Course materials", "*.pdf", "*.txt", "*.docx"),
+                new FileChooser.ExtensionFilter("PDF files", "*.pdf"),
+                new FileChooser.ExtensionFilter("Text files", "*.txt"),
+                new FileChooser.ExtensionFilter("Word documents", "*.docx"));
 
         Stage owner = (Stage) addFileBtn.getScene().getWindow();
         File file = fileChooser.showOpenDialog(owner);
@@ -81,7 +84,7 @@ public class BotMaterialsGUI {
         try {
             // Rejects anything over MAX_FILE_BYTES (10 MB) with a warning alert
             if (file.length() > MAX_FILE_BYTES) {
-                showAlert("That file is too large. Please choose a PDF under 10 MB.");
+                showAlert("That file is too large. Please choose a file under 10 MB.");
                 return;
             }
             //  Reads the whole file into a byte[] and
@@ -133,8 +136,8 @@ public class BotMaterialsGUI {
                 break;
             case "SERVER_ERROR":
                 Platform.runLater(() -> showAlert(
-                        "Couldn't add that file. If it's a scanned PDF (images only), "
-                        + "the bot can't read its text. Please use a text-based PDF."));
+                        "Couldn't add that file. Supported types are PDF, TXT and DOCX, and the "
+                        + "file must contain readable text - a scanned PDF (images only) has none."));
                 break;
         }
     }

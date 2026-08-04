@@ -26,7 +26,7 @@
                 <Insets bottom="15.0" left="20.0" right="20.0" top="15.0" />
             </padding>
             <children>
-                <Label text="Uploaded PDF material the bot answers from." textFill="#555555">
+                <Label text="Uploaded material the bot answers from (PDF, TXT, DOCX)." textFill="#555555">
                     <font>
                         <Font size="14.0" />
                     </font>
