@@ -1,4 +1,5 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
+
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -22,11 +23,11 @@ import java.util.Map;
 public class ExamDashboardGUI {
     @FXML private Button backBtn;
     @FXML private Button viewSpecificBtn;
+    @FXML private Button editExamBtn; // אלמנט הכפתור החדש
     @FXML private Button clearFilterBtn;
     @FXML private MenuButton newExamButton;
     @FXML private ComboBox<Course> courseFilterCombo;
     @FXML private ComboBox<Exam.ExamStatus> statusFilterCombo;
-
 
     @FXML private TableView<Exam> examsTable;
     @FXML private TableColumn<Exam, String> examIdCol;
@@ -39,7 +40,6 @@ public class ExamDashboardGUI {
     @FXML private TableColumn<Exam, String> endTimeCol;
     @FXML private TableColumn<Exam, String> examCodeCol;
     @FXML private TableColumn<Exam, Void> publishCol;
-
 
     private Map<String, String> startDatesMap = new HashMap<>();
     private Map<String, String> endDatesMap = new HashMap<>();
@@ -84,14 +84,11 @@ public class ExamDashboardGUI {
             return new SimpleStringProperty("Rejected");
         });
 
-
-
         setupDateColumns(startDateCol, startDatesMap);
         setupDateColumns(endDateCol, endDatesMap);
         setupTimeColumns();
         setupPublishColumn();
         setupExamCodeColumn();
-
 
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
@@ -109,8 +106,6 @@ public class ExamDashboardGUI {
     public static ExamDashboardGUI getInstance() {
         return instance;
     }
-
-
 
     private void setupDateColumns(TableColumn<Exam, String> DateCol, Map<String, String> DatesMap) {
         DateCol.setCellFactory(param -> new TableCell<Exam, String>() {
@@ -137,8 +132,7 @@ public class ExamDashboardGUI {
         });
     }
 
-    private void setupTimeColumns()
-    {
+    private void setupTimeColumns() {
         startTimeCol.setCellFactory(param -> createTimeCell(startTimesMap));
         endTimeCol.setCellFactory(param -> createTimeCell(endTimesMap));
     }
@@ -251,7 +245,6 @@ public class ExamDashboardGUI {
                 btn.setMaxWidth(Double.MAX_VALUE);
                 btn.setMaxHeight(Double.MAX_VALUE);
 
-
                 btn.setOnAction(event -> {
                     Exam exam = getTableView().getItems().get(getIndex());
                     String startDate = startDatesMap.get(exam.getExamNum());
@@ -265,8 +258,7 @@ public class ExamDashboardGUI {
                         alert.show();
                         return;
                     }
-                    if(code.length()!=4)
-                    {
+                    if(code.length()!=4) {
                         Alert alert = new Alert(Alert.AlertType.WARNING, "Exam code length must equal to 4!");
                         alert.show();
                         return;
@@ -283,8 +275,7 @@ public class ExamDashboardGUI {
                             LocalDate.parse(endDate),
                             LocalTime.of(Integer.parseInt(endParts[0]), Integer.parseInt(endParts[1]))
                     );
-                    if(fullStartDateTime.isAfter(fullEndDateTime))
-                    {
+                    if(fullStartDateTime.isAfter(fullEndDateTime)) {
                         Alert alert = new Alert(Alert.AlertType.WARNING, "Start time and date must be before end time and date!");
                         alert.show();
                         return;
@@ -308,9 +299,7 @@ public class ExamDashboardGUI {
                         btn.setDisable(true);
                         btn.setStyle("-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 0;");
                         btn.setText("Published");
-                    }
-
-                    else if (currentExam.getExamStatus() != Exam.ExamStatus.APPROVED) {
+                    } else if (currentExam.getExamStatus() != Exam.ExamStatus.APPROVED) {
                         btn.setDisable(true);
                         btn.setStyle("-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 0;");
                     } else {
@@ -392,18 +381,13 @@ public class ExamDashboardGUI {
     }
 
     @Subscribe
-    public void onPublishedActiveExamReceived(Message message)
-    {
+    public void onPublishedActiveExamReceived(Message message) {
         Exam data = (Exam) message.getData();
-        if (message.getCommand().equals("PUBLISH_SUCCESS"))
-        {
+        if (message.getCommand().equals("PUBLISH_SUCCESS")) {
             Platform.runLater(()->{
                 TeacherControl.getInstance().requestExamBank(null, null);
             });
-
-        }
-        else if (message.getCommand().equals("UPDATE_EXAM_ERROR") || message.getCommand().equals("PUBLISH_FAILED"))
-        {
+        } else if (message.getCommand().equals("UPDATE_EXAM_ERROR") || message.getCommand().equals("PUBLISH_FAILED")) {
             data.setExamStatus(Exam.ExamStatus.APPROVED);
             Platform.runLater(() -> {
                 examsTable.refresh();
@@ -411,7 +395,6 @@ public class ExamDashboardGUI {
                 alert.setTitle("Server Error");
                 alert.showAndWait();
             });
-
         }
     }
 
@@ -429,40 +412,31 @@ public class ExamDashboardGUI {
             Message message=new Message("GET_TEACHER_CHECKED_EXAMS_RESULTS_LIST", TeacherControl.getInstance().getLoggedInTeacher().getUserID());
             SimpleClient.getClient().sendToServer(message);
             App.setRoot("teacherCheckedExamsResults");
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
     @FXML
-    void handleManualCreate(ActionEvent event)
-    {
-        try
-        {
+    void handleManualCreate(ActionEvent event) {
+        try {
             App.setRoot("createManualExam");
-        }
-        catch (IOException e)
-        {
-            e.printStackTrace();
-        }
-    }
-
-    @FXML void handleAutoCreate(ActionEvent event)
-    {
-        try
-        {
-            App.setRoot("createAutoExam");
-        }
-        catch (IOException e)
-        {
+        } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
     @FXML
-    void handleViewExam(ActionEvent event)
-    {
+    void handleAutoCreate(ActionEvent event) {
+        try {
+            App.setRoot("createAutoExam");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    void handleViewExam(ActionEvent event) {
         Exam exam = examsTable.getSelectionModel().getSelectedItem();
         if(exam == null) return;
         try {
@@ -470,9 +444,43 @@ public class ExamDashboardGUI {
             ViewExamGUI.setSelectedExam(exam);
             ViewExamGUI.setCourseName(null);
             App.setRoot("viewExam");
+        } catch (IOException e) {
+            e.printStackTrace();
         }
-        catch (IOException e)
-        {
+    }
+
+    // מתודה חדשה לטיפול בלחיצה על כפתור עריכת מבחן
+    @FXML
+    void handleEditExam(ActionEvent event) {
+        Exam selectedExam = examsTable.getSelectionModel().getSelectedItem();
+        if (selectedExam == null) {
+            Alert alert = new Alert(Alert.AlertType.WARNING, "Please select an exam from the table to edit.");
+            alert.setTitle("No Exam Selected");
+            alert.setHeaderText(null);
+            alert.showAndWait();
+            return;
+        }
+        else if(selectedExam.getExamStatus() == Exam.ExamStatus.APPROVED) {
+            Alert alert = new Alert(Alert.AlertType.WARNING, "You cannot edit an approved exam.");
+            alert.setTitle("Edit Not Allowed");
+            alert.setHeaderText(null);
+            alert.showAndWait();
+            return;
+        }
+        else if(selectedExam.getExamStatus() == Exam.ExamStatus.PUBLISHED) {
+            Alert alert = new Alert(Alert.AlertType.WARNING, "You cannot edit a published exam.");
+            alert.setTitle("Edit Not Allowed");
+            alert.setHeaderText(null);
+            alert.showAndWait();
+            return;
+        }
+
+        try {
+            App.setRoot("editExamScreen");
+            if (EditExamGUI.getInstance() != null) {
+                EditExamGUI.getInstance().loadExam(selectedExam);
+            }
+        } catch (IOException e) {
             e.printStackTrace();
         }
     }
@@ -480,6 +488,5 @@ public class ExamDashboardGUI {
     @FXML
     void handleViewActiveExams(ActionEvent event) throws IOException {
         App.setRoot("activeExams");
-
     }
 }

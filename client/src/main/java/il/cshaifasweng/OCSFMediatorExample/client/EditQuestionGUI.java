@@ -144,6 +144,24 @@ public class EditQuestionGUI {
         currentQuestion.setQuestionDrawing(currentImageBytes);
         SimpleClient.getClient().sendToServer(new Message("UPDATE_QUESTION", currentQuestion));
     }
+    @FXML
+    void saveAndKeepOriginalQuestion(ActionEvent event) throws IOException
+    {
+        if (currentQuestion == null)
+            return;
+
+        // Create a new Question object with the same data as the current question
+        Question newQuestion = new Question(currentQuestion.getCourseID(), currentQuestion.getTopic(), editDifficultyComboBox.getValue(), editQuestionTextArea.getText(),
+                new String[]{
+                        editAnswer1Field.getText(),
+                        editAnswer2Field.getText(),
+                        editAnswer3Field.getText(),
+                        editAnswer4Field.getText()
+                },
+                editCorrectAnswerComboBox.getValue());
+        newQuestion.setQuestionDrawing(currentImageBytes);
+        SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_QUESTION", newQuestion));
+    }
 
     @Subscribe
     public void onEditQuestion(Message message) {
@@ -163,6 +181,23 @@ public class EditQuestionGUI {
                 alert.setTitle("saving failed");
                 alert.setHeaderText("failed to update question");
                 alert.setContentText("failed to update question");
+                alert.showAndWait();
+            });
+        }
+        else if (message.getCommand().equals("SAVE_SUCCESS"))
+        {
+            Platform.runLater(()-> {
+                TeacherControl.getInstance().requestQuestionBank(null);
+                returnToDashboard();
+            });
+        }
+        else if (command.equals("SAVE_FAILED"))
+        {
+            Platform.runLater(() -> {
+                Alert alert = new Alert(Alert.AlertType.ERROR);
+                alert.setTitle("saving failed");
+                alert.setHeaderText("failed to save question");
+                alert.setContentText("failed to save question");
                 alert.showAndWait();
             });
         }
