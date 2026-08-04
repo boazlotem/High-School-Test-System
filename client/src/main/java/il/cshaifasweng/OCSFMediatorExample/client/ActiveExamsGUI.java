@@ -108,6 +108,13 @@ public class ActiveExamsGUI {
                 alert.setHeaderText(null);
                 alert.setContentText("Exam time has been changed");
                 alert.showAndWait();
+
+                List<Course> selectedCourses = null;
+                if (courseSelectCombo.getValue() != null) {
+                    selectedCourses = new ArrayList<>();
+                    selectedCourses.add(courseSelectCombo.getValue());
+                }
+                TeacherControl.getInstance().requestActiveExamBank(selectedCourses);
             });
         }
         else if (message.getCommand().equals("SERVER_ERROR")) {

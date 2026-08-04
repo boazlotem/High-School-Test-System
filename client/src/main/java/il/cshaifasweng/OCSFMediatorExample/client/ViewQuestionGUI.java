@@ -1,6 +1,7 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
 import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Question;
+import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
@@ -8,7 +9,6 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.List;
 
 
 public class ViewQuestionGUI {
@@ -42,6 +42,14 @@ public class ViewQuestionGUI {
     // Screen to return to when "Back" is pressed; callers set this before navigating here.
     public static String returnScreen = "questionDashBoard";
 
+    // Course name supplied by the caller (e.g. the principal screen). When set, it overrides the
+    // teacher-based lookup, which doesn't apply to non-teacher users such as the principal.
+    private static String selectedCourseName;
+
+    public static void setCourseName(String courseName) {
+        selectedCourseName = courseName;
+    }
+
     /**
      * Loads the selected question data into the read-only labels.
      * This method should be called right before switching the scene to this GUI.
@@ -63,17 +71,23 @@ public class ViewQuestionGUI {
         {
             if (question != null)
             {
-                List<Course> courses = TeacherControl.getInstance().getLoggedInTeacher().getCourseList();
                 String courseName;
-                for(Course course : courses)
-                {
-                    if(course.getId().equals(question.getCourseID()))
-                    {
-                        courseName = course.getCourseName();
-                        courseLabel.setText(courseName+" (ID: "+question.getCourseID()+")");
-                        break;
+                if (selectedCourseName != null && !selectedCourseName.isEmpty()) {
+                    courseName = selectedCourseName;
+                } else {
+                    courseName = "";
+                    Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
+                    if (loggedInTeacher != null && loggedInTeacher.getCourseList() != null) {
+                        for (Course course : loggedInTeacher.getCourseList()) {
+                            if (course.getId().equals(question.getCourseID())) {
+                                courseName = course.getCourseName();
+                                break;
+                            }
+                        }
                     }
                 }
+                courseLabel.setText(courseName + " (ID: " + question.getCourseID() + ")");
+
                 idLabel.setText("ID: " + question.getId());
                 topicLabel.setText(question.getTopic());
                 difficultyLabel.setText(question.getDifficultyLevel());
@@ -106,6 +120,7 @@ public class ViewQuestionGUI {
     @FXML
     void backToMain(ActionEvent event) throws IOException
     {
+        selectedCourseName = null;
         App.setRoot(returnScreen);
     }
 }
