@@ -16,6 +16,7 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
@@ -68,11 +69,11 @@ public class BotChatScreenGUI {
         if (bot == null || SimpleClient.getClient() == null) {
             return;
         }
-        // Block chatting while the student is taking an exam (activeExam is set on start, cleared on submit).
-        // Client-side check, per the exam-in-progress bot block.
+        // No study bot while the student is taking an exam (activeExam is set on start, cleared on
+        // submit). EXAM_STARTED already closes this window; this covers the gap between the two.
         Student student = StudentControl.getInstance().getLoggedInStudent();
         if (student != null && student.getActiveExam() != null) {
-            addMessage("You can't use the study bot while taking an exam.", false);
+            closeWindow();
             return;   // don't echo, don't send
         }
         // Adds a blue chat bubble for the user's text
@@ -87,6 +88,21 @@ public class BotChatScreenGUI {
     // Receives the response from Gemini
     @Subscribe
     public void onServerMessage(Message message) {
+        // The bot was disabled or deleted by a teacher (pushed), or we tried to send to one
+        // (replied). Either way this window can never work again, so close it.
+        if ("BOT_UNAVAILABLE".equals(message.getCommand())) {
+            int unavailableBotID = (int) message.getData();
+            // The EventBus broadcasts to every open chat window; only the affected one closes.
+            if (bot != null && unavailableBotID == bot.getBotID()) {
+                Platform.runLater(this::closeWindow);
+            }
+            return;
+        }
+        // The student just started an exam - no bot may stay open, whichever bot it is.
+        if ("EXAM_STARTED".equals(message.getCommand())) {
+            Platform.runLater(this::closeWindow);
+            return;
+        }
         // The saved conversation, sent when the window opens. Render it before any new replies.
         if ("CHAT_HISTORY".equals(message.getCommand())) {
             @SuppressWarnings("unchecked")
@@ -115,6 +131,15 @@ public class BotChatScreenGUI {
         }
         // Calling addMessage with "false" so the chat bubble will be left-aligned and gray
         Platform.runLater(() -> addMessage(response.getReplyText(), false));
+    }
+
+    // Shuts this window down by itself (bot disabled/deleted, or an exam started). Stage.close()
+    // does NOT fire setOnCloseRequest, so the cleanup() the opener wired there never runs on this
+    // path - unregister here or this controller keeps handling messages for a dead window.
+    private void closeWindow() {
+        cleanup();
+        Stage stage = (Stage) inputField.getScene().getWindow();
+        stage.close();
     }
 
     // Called when the chat window is closed, so we stop receiving EventBus messages.

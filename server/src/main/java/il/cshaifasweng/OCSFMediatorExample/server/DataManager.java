@@ -590,6 +590,20 @@ public class DataManager {
         return data;
     }
 
+    // The display name of one course, or null if there is no such course - used so the study bot
+    // can refer to the course by name instead of by its ID.
+    public static String getCourseName(String courseID) {
+        try (Session session = getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT c.courseName FROM Course c WHERE c.id = :courseID", String.class)
+                    .setParameter("courseID", courseID)
+                    .uniqueResult();
+        } catch (Exception e) {
+            System.err.println("Error fetching course name: " + e.getMessage());
+            return null;
+        }
+    }
+
     public static List<Exam> getExams(List<Course> courseList, Exam.ExamStatus status) {
         List<Exam> data = null;
         Session session=null;

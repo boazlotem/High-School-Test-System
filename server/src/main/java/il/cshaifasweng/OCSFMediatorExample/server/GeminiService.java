@@ -31,9 +31,11 @@ public class GeminiService {
     private static final Gson GSON = new Gson();
 
     // Always returns a String: either the real answer or a safe fallback message.
+    // courseName = the course's display name, used to frame the prompt (the caller resolves it
+    //   from the course ID, so the bot refers to the course the way students do).
     // history = the prior turns of this conversation (oldest first), NOT including userText.
     // materialText = the teacher's uploaded course material (may be null/blank if none).
-    public static String ask(String courseID, String userText, List<ChatMessage> history, String materialText) {
+    public static String ask(String courseName, String userText, List<ChatMessage> history, String materialText) {
         String apiKey = loadApiKey();
         if (apiKey == null || apiKey.trim().isEmpty() || apiKey.startsWith("PUT-YOUR")) {
             System.err.println("Gemini API key is not configured "
@@ -42,7 +44,7 @@ public class GeminiService {
         }
 
         try {
-            String requestBody = buildRequestBody(courseID, userText, history, materialText);
+            String requestBody = buildRequestBody(courseName, userText, history, materialText);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(ENDPOINT))
@@ -114,9 +116,10 @@ public class GeminiService {
     }
 
     // Builds the JSON body Gemini expects. Gson escapes the user's text correctly.
-    private static String buildRequestBody(String courseID, String userText, List<ChatMessage> history, String materialText) {
-        String systemPrompt = "You are a helpful study assistant for the course \"" + courseID
-                + "\". Answer students' questions clearly and concisely to help them learn.";
+    private static String buildRequestBody(String courseName, String userText, List<ChatMessage> history, String materialText) {
+        String systemPrompt = "You are a helpful study assistant for the course \"" + courseName
+                + "\". Answer students' questions clearly and concisely to help them learn."
+                + " Always refer to the course by this name, never by a course code or ID number.";
 
         // If the teacher uploaded course material, let the bot answer from it.
         if (materialText != null && !materialText.trim().isEmpty()) {

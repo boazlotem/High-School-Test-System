@@ -55,6 +55,7 @@ public class App
             session.save(testStudent1);
 
             Student testStudent2 = new Student(207432592, "niv", "1234", "Niv Sofir");
+            testStudent2.addCourse(math);
             testStudent2.addCourse(cs);
             session.save(testStudent2);
 

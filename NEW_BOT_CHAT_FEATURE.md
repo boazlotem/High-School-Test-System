@@ -70,8 +70,8 @@ below is the single source of truth for *what is real right now* vs. *what is pl
 | **Who can chat** | A **student**, from the **Student Bot Selection** screen (reached via the **Learning Bot** button on the student dashboard). Teachers no longer have a Chat button — they only manage bots. | Restrict *chatting* to **Active** bots (see Bot status row); enforce enrollment **server-side**. |
 | **Which bots are listed** | For a student: the **Active** bots whose course is one the student is **enrolled in** (Disabled bots are hidden — filtered **server-side** in `GET_BOTS`). For a teacher (management screen): **all** the bots for the teacher's own courses (Active *and* Disabled, so they can manage them). | Server-side enrollment check (enrolled-courses list still comes from the client). |
 | **Bot management** | Teachers can **create**, **delete**, **activate/disable**, **add/remove material**, and **view a bot's question history** on the Bot Creation screen. Delete is immediate (no confirmation). New bots start **Disabled**; two small **Activate**/**Disable** buttons sit next to **Create**. | — |
-| **Bot status (Active/Disabled)** | **Enforced.** `botStatus` `true` = Active, `false` = Disabled. Bots are **created Disabled**; a teacher toggles status (`SET_BOT_STATUS`), which pushes a live refresh so students see the bot appear/disappear. Enforced for **both** table visibility (`GET_BOTS`) **and chatting** (`CHAT_MESSAGE` rejects a Disabled/missing bot, even via an already-open window). | — |
-| **No bots during an exam** | While a student is taking an exam, they **can't chat with bots**. Blocked **client-side** in `BotChatScreenGUI.handleSend` via `getLoggedInStudent().getActiveExam() != null` (set on exam start, cleared on submit); a pre-opened chat window shows a "can't use the study bot while taking an exam" notice on send. The **Learning Bot** button is also greyed while in an exam. | Not server-authoritative — could be hardened by signalling exam start/end to the server and gating `CHAT_MESSAGE`. |
+| **Bot status (Active/Disabled)** | **Enforced.** `botStatus` `true` = Active, `false` = Disabled. Bots are **created Disabled**; a teacher toggles status (`SET_BOT_STATUS`), which pushes a live refresh so students see the bot appear/disappear. Enforced for **both** table visibility (`GET_BOTS`) **and chatting** (`CHAT_MESSAGE` rejects a Disabled/missing bot, even via an already-open window). Disabling or deleting a bot also pushes **`BOT_UNAVAILABLE`** (data = `botID`), so any chat window a student has open on that bot **closes by itself**, silently. | — |
+| **No bots during an exam** | While a student is taking an exam, they **can't chat with bots**. When the student starts the exam, `StudentPreExamIdentityGUI` posts the client-local **`EXAM_STARTED`** event and every open chat window **closes silently**. `BotChatScreenGUI.handleSend` still checks `getLoggedInStudent().getActiveExam() != null` (set on exam start, cleared on submit) and closes the window, as a safety net for the gap before the event lands. The **Learning Bot** button is also greyed while in an exam. | Not server-authoritative — could be hardened by signalling exam start/end to the server and gating `CHAT_MESSAGE`. |
 | **Live refresh (teachers & students)** | **Yes.** When any teacher creates or deletes a bot, the server pushes `BOT_LIST_UPDATED` to every connected **teacher of that course** *and* every connected **student enrolled in that course**. Both the Bot Creation screen and the Student Bot Selection screen re-fetch their list in real time (no page re-entry). Reuses `notifyTeachersOfCourse` + the parallel `notifyStudentsOfCourse`. | — |
 | **Memory** | **Persistent.** Each student↔bot conversation is stored in the `chat_messages` table and replayed both into the window (on open) and into Gemini's prompt (every message). Survives closing the window and logging out/in. | History cap / summarisation for very long chats. |
 | **Course material** | **Teacher-supplied.** A teacher uploads **PDF, TXT and DOCX** files per bot (**Add Material** → materials dialog); the server extracts their text (Apache PDFBox for PDF, Apache POI for DOCX, charset-aware decoding for TXT) and stores it in the `materials` table. On every message the bot's material is injected into Gemini's `system_instruction`, so answers use it. Unsupported types and files with no extractable text (e.g. scanned/image-only PDFs) are rejected. | RAG/embeddings for large material; legacy `.doc`; a per-message material length cap; OCR / native-PDF for scanned files. |
@@ -86,9 +86,12 @@ below is the single source of truth for *what is real right now* vs. *what is pl
 >    server pushes `BOT_LIST_UPDATED` to every teacher of that course **and** every enrolled
 >    student, so both screens re-fetch live. See [§5.3](#53-real-time-bot-list-refresh-teachers--students).
 > 3. **Bot Active/Disabled status.** New bots start **Disabled**; teachers Activate/Disable them;
->    students only see **Active** bots; and the server **rejects chatting** with a Disabled bot.
+>    students only see **Active** bots; the server **rejects chatting** with a Disabled bot; and
+>    disabling (or deleting) one **closes** any chat window a student has open on it
+>    (`BOT_UNAVAILABLE`).
 > 4. **No bots during an exam.** A student can't chat with a bot while taking an exam (client-side
->    check on `Student.activeExam`).
+>    check on `Student.activeExam`); starting an exam **closes** every open chat window
+>    (`EXAM_STARTED`).
 > 5. **Add Material (course material).** A teacher uploads PDF, TXT or DOCX files per bot; the
 >    server extracts the text (PDFBox / POI) into a `materials` table and injects it into Gemini's
 >    `system_instruction` on every message, so the bot answers from the teacher's material. See
@@ -194,9 +197,9 @@ feature uses to identify the chatter — never a value from the client payload.
 7. `BotChatScreenGUI.handleSend()`:
    - Ignores empty input; also bails if `bot == null` or `SimpleClient.getClient() == null`.
    - **Blocks chatting during an exam:** if the logged-in student's `activeExam` is set
-     (`getActiveExam() != null` — set on exam start, cleared on submit), renders a grey
-     *"You can't use the study bot while taking an exam."* notice bubble and returns —
-     nothing is echoed and nothing is sent (client-side check; see the exam row in §2).
+     (`getActiveExam() != null` — set on exam start, cleared on submit), **closes the window**
+     (`closeWindow()`) and returns — nothing is echoed and nothing is sent. This is only a
+     safety net for the gap before the `EXAM_STARTED` event lands; see the exam row in §2.
    - Immediately renders the user's text as a **right-aligned blue bubble** (local echo) and
      clears the input field.
    - Builds `new ChatRequest(bot.getBotID(), bot.getBotCourse(), text.trim())` and calls
@@ -210,10 +213,10 @@ feature uses to identify the chatter — never a value from the client payload.
    - Resolves **who is chatting** from `client.getInfo("user")` (server-side truth). If no
      user is attached → replies `SERVER_ERROR` and stops. Otherwise `studentID = chatter.getUserID()`.
    - **Checks the bot's live status** via `DataManager.getBotStatus(req.getBotID())`. If the bot
-     is Disabled (or missing) → replies with a `CHAT_REPLY` notice *"This bot has been disabled
-     and is no longer available."* and stops — **no** Gemini call and **no** persistence, so the
-     rejected turn never enters history. This is what stops an **already-open** window from
-     chatting after the bot is disabled.
+     is Disabled (or missing) → replies **`BOT_UNAVAILABLE`** (data = the `botID`), which makes the
+     window **close**, and stops — **no** Gemini call and **no** persistence, so the rejected turn
+     never enters history. This is the fallback that stops an **already-open** window from chatting
+     after the bot is disabled, for a client that somehow missed the push (see §5.3).
    - Loads prior turns: `List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID)`.
    - Loads the bot's course material: `String materialText = buildMaterialText(DataManager.getMaterials(req.getBotID()))`
      — every uploaded file's name + extracted text concatenated (`""` if the bot has none; see §5.4).
@@ -224,7 +227,10 @@ feature uses to identify the chatter — never a value from the client payload.
    - Wraps the answer: `new ChatResponse(req.getBotID(), reply)` and sends
      `Message("CHAT_REPLY", response)` back to **that client only**.
 
-10. `GeminiService.ask(courseID, userText, history, materialText)`:
+10. `GeminiService.ask(courseName, userText, history, materialText)` — the `CHAT_MESSAGE` case
+    resolves the request's `courseID` to the course's **name** first
+    (`DataManager.getCourseName`, falling back to the ID), so the bot names the course the way
+    students do:
     - `loadApiKey()` — if missing/placeholder, logs and returns *"AI is not configured…"*
       **without** calling Gemini.
     - `buildRequestBody(...)` — builds the Gemini JSON: a generic study-assistant
@@ -249,8 +255,9 @@ feature uses to identify the chatter — never a value from the client payload.
 12. On the client, `SimpleClient` receives `CHAT_REPLY` and posts it on the EventBus.
 
 13. `BotChatScreenGUI.onServerMessage(...)` (a `@Subscribe` method) receives it:
-    - It handles exactly two commands: `CHAT_HISTORY` (the saved thread, on open — §4.1
-      step 5) and `CHAT_REPLY` (a new answer); it ignores everything else.
+    - It handles four commands: `CHAT_HISTORY` (the saved thread, on open — §4.1 step 5),
+      `CHAT_REPLY` (a new answer), `BOT_UNAVAILABLE` (close this window if the `botID` matches)
+      and `EXAM_STARTED` (close unconditionally); it ignores everything else.
     - For `CHAT_REPLY`, it casts the data to `ChatResponse`.
     - **Filters by `botID`:** because EventBus broadcasts to *every* open chat window, each
       window reacts only to the reply whose `botID` matches its own bot. This keeps replies
@@ -262,6 +269,11 @@ feature uses to identify the chatter — never a value from the client payload.
 14. Closing the chat window fires `cleanup()`, which unregisters it from the EventBus so it
     stops receiving messages. The conversation is **not** lost — it is already in the
     `chat_messages` table and reloads the next time the student opens this bot's chat.
+
+15. The window also closes **by itself**, silently, in two cases: the bot was disabled or deleted
+    (`BOT_UNAVAILABLE`), or the student started an exam (`EXAM_STARTED`). Both go through
+    `closeWindow()`, which calls `cleanup()` **explicitly** — `Stage.close()` does not fire
+    `setOnCloseRequest`, so the opener's hook (`StudentBotSelectionGUI`) never runs on this path.
 
 ### 4.5 ASCII diagram
 
@@ -281,14 +293,14 @@ StudentBotSelectionGUI.handleChat() ── opens ──▶ BotChatScreenGUI (new
                        ▼                               ▼
    SimpleServer case "GET_CHAT_HISTORY"       SimpleServer case "CHAT_MESSAGE"
      requester = getInfo("user")                 chatter = getInfo("user")  (server-side truth)
-                       │                            getBotStatus(botID) Disabled/missing? → "bot
-                       │                              disabled" CHAT_REPLY, stop (no Gemini, no save)
+                       │                            getBotStatus(botID) Disabled/missing? →
+                       │                              BOT_UNAVAILABLE (window closes), stop
                        │                            studentID = chatter.getUserID()
                        ▼                               ▼
    DataManager.getChatHistory(botID,sid)      history = DataManager.getChatHistory(botID, studentID)
                        │  List<ChatMessage>            │  material = buildMaterialText(getMaterials(botID))
                        ▼                               ▼
-   Message("CHAT_HISTORY", list)              GeminiService.ask(courseID, text, history, material)
+   Message("CHAT_HISTORY", list)              GeminiService.ask(courseName, text, history, material)
                        │                               │  contents[] = history + newest user turn
                        │                               │  material → system_instruction
                        │                               │  HTTPS POST (Gson JSON, x-goog-api-key)
@@ -322,6 +334,7 @@ Every row is one `Message(command, data)`. **(NEW)** marks commands added for th
 |---|---|---|---|
 | Client → Server | `CHAT_MESSAGE` | `ChatRequest` | "This student sent this message to this bot." |
 | Server → Client | `CHAT_REPLY` | `ChatResponse` | "Here is the bot's answer (tagged with the bot's id)." |
+| Server → Client | `BOT_UNAVAILABLE` | `int botID` | "This bot is Disabled/gone — **close that chat window**." Sent as the reply to `CHAT_MESSAGE`, and pushed on disable/delete (see §5.2). **(NEW)** |
 | Client → Server | `GET_CHAT_HISTORY` | `int botID` | "Give me my saved conversation with this bot." **(NEW)** |
 | Server → Client | `CHAT_HISTORY` | `List<ChatMessage>` | The student's persisted turns with that bot, oldest first. **(NEW)** |
 
@@ -340,10 +353,14 @@ client payload — so history is always scoped to `(botID, the logged-in student
 | Client → Server | `GET_BOTS` | `List<Course>` | "List the bots for these courses." |
 | Server → Client | `BOTS_LIST` | `List<Bot>` | The bots for those courses (Active-only if the requester is a student). |
 | Server → Client | `BOT_LIST_UPDATED` | `null` | **Push:** "a bot for one of your courses changed — re-fetch your list." **(NEW)** |
+| Server → Client | `BOT_UNAVAILABLE` | `int botID` | **Push (students only):** "this bot was just disabled or deleted — close any chat window open on it." **(NEW)** |
 
 `SET_BOT_STATUS` has **no direct reply** — on success the server pushes `BOT_LIST_UPDATED` to the
 course's teachers and students (the acting teacher teaches the course, so their own table
-refreshes too); on failure it replies `SERVER_ERROR`.
+refreshes too); on failure it replies `SERVER_ERROR`. When the change was a **disable**, it also
+pushes `BOT_UNAVAILABLE` (carrying the `botID`) to the course's students, as does `DELETE_BOT`.
+Both use the payload-carrying overload `notifyStudentsOfCourse(courseID, command, data)`; the
+original two-argument version now just delegates to it with `null`.
 
 `GET_BOTS` is **role-aware**: both the teacher and the student send a `courseList` and the same
 server `case` answers both, but it inspects `client.getInfo("user")` — if the requester is a
@@ -394,6 +411,11 @@ bots sees the change without leaving the screen.
 - **Where the course comes from on delete:** `DataManager.deleteBot(int)` returns the deleted
   bot's **course ID** (`String`, or `null` on failure) so the server can notify without a
   second DB lookup — mirroring how `approveExam` / `disapproveExam` return their course/subject.
+- **A second push rides the same helper: `BOT_UNAVAILABLE`.** When a bot is **disabled**
+  (`SET_BOT_STATUS` with `active == false`) or **deleted**, the server also calls
+  `notifyStudentsOfCourse(courseID, "BOT_UNAVAILABLE", botID)` — the payload-carrying overload,
+  because unlike a list refresh this one must say **which** bot. Any `BotChatScreenGUI` whose bot
+  matches closes itself silently. Students only; a teacher has no chat window to close.
 
 ```
 Teacher A: create/delete bot
@@ -493,7 +515,7 @@ and getters/setters.
 A plain serializable payload for `CHAT_MESSAGE`. Bundles everything the server needs to
 answer one message. Fields:
 - `botID` (`int`) — which bot is being chatted with (echoed back so the right window gets the reply)
-- `courseID` (`String`) — frames the prompt now, and will fetch course material later
+- `courseID` (`String`) — the server resolves it to the course **name**, which frames the prompt
 - `userText` (`String`) — the text the student typed
 
 It is **not** a JPA entity (no `@Entity`/`@Table`) — it is only a network message, never a
@@ -588,15 +610,18 @@ Controller for the chat window. Holds one `private Bot bot;`. Methods:
 - `setBot(Bot)` — stores the bot, sets the header text, and calls
   `StudentControl.getInstance().requestChatHistory(bot.getBotID())` so any saved conversation
   is reloaded on open.
-- `handleSend(ActionEvent)` — ignores empty input and a missing bot/client; **blocks sending
-  while the student is in an exam** (`getLoggedInStudent().getActiveExam() != null` → shows a
-  "can't use the study bot while taking an exam" notice bubble and returns); otherwise
-  local-echoes the user's blue bubble, builds `new ChatRequest(bot.getBotID(),
+- `handleSend(ActionEvent)` — ignores empty input and a missing bot/client; **closes the window
+  if the student is in an exam** (`getLoggedInStudent().getActiveExam() != null` → `closeWindow()`
+  and returns); otherwise local-echoes the user's blue bubble, builds `new ChatRequest(bot.getBotID(),
   bot.getBotCourse(), text.trim())` and calls `StudentControl.getInstance().sendChatMessage(request)`.
-- `onServerMessage(Message)` `@Subscribe` — handles **`CHAT_HISTORY`** (renders each saved
-  turn whose `botID` matches this window, blue for `"user"` / grey otherwise) and
-  **`CHAT_REPLY`** (filters by `botID`, renders the grey bot bubble). Both run their UI work
+- `onServerMessage(Message)` `@Subscribe` — handles **`BOT_UNAVAILABLE`** (closes the window if the
+  `botID` matches this one), **`EXAM_STARTED`** (closes unconditionally), **`CHAT_HISTORY`**
+  (renders each saved turn whose `botID` matches this window, blue for `"user"` / grey otherwise)
+  and **`CHAT_REPLY`** (filters by `botID`, renders the grey bot bubble). All run their UI work
   in `Platform.runLater`. All other commands are ignored.
+- `closeWindow()` — closes this window by itself. Calls `cleanup()` **explicitly** first, because
+  `Stage.close()` does *not* fire `setOnCloseRequest`, so the opener's cleanup hook never runs on
+  this path and the controller would otherwise stay subscribed to a dead window.
 - `cleanup()` — unregisters from the EventBus (called on window close).
 - `addMessage(String text, boolean fromUser)` — builds a styled `Label` bubble (right-aligned
   blue `#3498db` for the user, left-aligned grey `#dfe4ea` for the bot), wraps it in an
@@ -713,8 +738,8 @@ case "CHAT_MESSAGE":
     // A disabled (or deleted) bot must never answer, even via an already-open chat window.
     Boolean botActive = DataManager.getBotStatus(req.getBotID());
     if (botActive == null || !botActive) {
-        client.sendToClient(new Message("CHAT_REPLY", new ChatResponse(req.getBotID(),
-                "This bot has been disabled and is no longer available.")));
+        // Same command the disable/delete push sends, so the window closes either way.
+        client.sendToClient(new Message("BOT_UNAVAILABLE", req.getBotID()));
         break;   // no Gemini call, no persistence — history stays clean
     }
     int studentID = chatter.getUserID();
@@ -754,6 +779,7 @@ case "DELETE_BOT":
         client.sendToClient(new Message("BOT_DELETED", botID));
         notifyTeachersOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");   // live refresh for teachers
         notifyStudentsOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");   // live refresh for enrolled students
+        notifyStudentsOfCourse(deletedBotCourse, "BOT_UNAVAILABLE", botID);   // close open chat windows
     }
     else
     {
@@ -786,6 +812,9 @@ case "SET_BOT_STATUS":
     if (statusCourse != null) {
         notifyTeachersOfCourse(statusCourse, "BOT_LIST_UPDATED");
         notifyStudentsOfCourse(statusCourse, "BOT_LIST_UPDATED");
+        if (!active) {
+            notifyStudentsOfCourse(statusCourse, "BOT_UNAVAILABLE", botID);   // close open chat windows
+        }
     } else {
         client.sendToClient(new Message("SERVER_ERROR", null));
     }
@@ -815,9 +844,11 @@ A **`GET_BOT_HISTORY`** case (Teacher-only) was added for the teacher's Bot Hist
 
 #### `GeminiService.java` — **NEW**
 The **only** class that talks to Gemini. Public API:
-`static String ask(String courseID, String userText, List<ChatMessage> history, String materialText)`
-— where `history` is the prior turns of this conversation (oldest first), **not** including
-`userText`, and `materialText` is the bot's uploaded course material (may be blank). Internals:
+`static String ask(String courseName, String userText, List<ChatMessage> history, String materialText)`
+— where `courseName` is the course's **display name** (the caller resolves it from the course ID, so
+this class needs no DB access), `history` is the prior turns of this conversation (oldest first),
+**not** including `userText`, and `materialText` is the bot's uploaded course material (may be
+blank). Internals:
 - **Constants:** `MODEL` (currently `gemini-2.5-flash`) and `ENDPOINT`
   (`https://generativelanguage.googleapis.com/v1beta/models/<MODEL>:generateContent`).
   Swapping the model is a one-line change.
@@ -835,7 +866,7 @@ The **only** class that talks to Gemini. Public API:
 - `loadApiKey()` — checks, **in order**: (1) the `GEMINI_API_KEY` environment variable,
   (2) an external `gemini.properties` in the working directory, (3) the bundled
   `gemini.properties` on the classpath. Returns `null` if none provide it. (See §8.)
-- `buildRequestBody(courseID, userText, history, materialText)` — uses Gson to construct the body,
+- `buildRequestBody(courseName, userText, history, materialText)` — uses Gson to construct the body,
   **including the history**: it loops each prior `ChatMessage` into `contents` (passing the
   stored `role` straight through — `"user"`/`"model"` already match Gemini) and appends the
   newest user message last. A small `buildTurn(role, text)` helper builds each
@@ -1000,7 +1031,7 @@ server; **only the server** calls Gemini and holds the key.
   ```json
   {
     "system_instruction": {
-      "parts": [{ "text": "You are a helpful study assistant for the course \"<courseID>\". Answer students' questions clearly and concisely to help them learn." }]
+      "parts": [{ "text": "You are a helpful study assistant for the course \"<courseName>\". Answer students' questions clearly and concisely to help them learn. Always refer to the course by this name, never by a course code or ID number." }]
     },
     "contents": [
       { "role": "user",  "parts": [{ "text": "<earlier question>" }] },
@@ -1104,9 +1135,10 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
   created **Disabled**; a teacher activates/disables via the **Activate**/**Disable** buttons
   (`SET_BOT_STATUS` → `DataManager.updateBotStatus`); students only see **Active** bots
   (filtered server-side in `GET_BOTS`). **Chatting is also gated** — `CHAT_MESSAGE` checks
-  `DataManager.getBotStatus` and returns a "bot disabled" notice (no Gemini call, no persistence)
-  if the bot is Disabled/missing, so an **already-open** chat window can't keep chatting after a
-  teacher disables the bot.
+  `DataManager.getBotStatus` and replies `BOT_UNAVAILABLE` (no Gemini call, no persistence) if the
+  bot is Disabled/missing, so an **already-open** chat window can't keep chatting after a teacher
+  disables the bot. Disabling or deleting also **pushes** `BOT_UNAVAILABLE` to the course's
+  students, so that window closes on its own rather than waiting for the next send.
 - **Bot History (teacher view of questions)** — ✅ DONE. A **Bot History** button opens a read-only
   pop-up listing every question a bot was asked (`GET_BOT_HISTORY` → `DataManager.getBotQuestions`
   → `BOT_HISTORY`), read from the existing `chat_messages`. **Still open:** show answers, filter by
@@ -1159,7 +1191,7 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `ChatMessage.java` | entities | NEW | JPA entity + wire payload: one persisted chat turn |
 | `Material.java` | entities | NEW | JPA entity + wire payload: one uploaded material (extracted file text) |
 | `botChatScreen.fxml` | client | NEW | Chat window layout |
-| `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render); blocks sending while the student is **taking an exam** |
+| `BotChatScreenGUI.java` | client | NEW | Chat window controller (send/receive/render); **closes itself** on `BOT_UNAVAILABLE` / `EXAM_STARTED` or if the student is taking an exam |
 | `studentBotSelection.fxml` | client | NEW | Student's bot-picker screen (table + Chat) |
 | `StudentBotSelectionGUI.java` | client | NEW | Lists the student's **Active** bots; opens chat; handles `BOT_LIST_UPDATED` (live refresh) |
 | `botMaterials.fxml` | client | NEW | Teacher's per-bot materials dialog (table + Add File / Delete) |
@@ -1169,12 +1201,13 @@ seconds with no current feedback); distinct styling for error/fallback bubbles.
 | `studentScreen.fxml` | client | MODIFIED | **Learning Bot** button → bot selection screen |
 | `StudentGUI.java` | client | MODIFIED | `openLearningBot()` navigates to the selection screen; greys the **Learning Bot** button while in an exam |
 | `StudentControl.java` | client | MODIFIED | Added `requestBots()`, `requestChatHistory(int)`, `sendChatMessage(ChatRequest)` |
+| `StudentPreExamIdentityGUI.java` | client | MODIFIED | Posts the client-local `EXAM_STARTED` event on exam start, so open chat windows close |
 | `botCreationScreen.fxml` | client | MODIFIED | Wired **Delete Bot** + **Add Material** + **Bot History**; added small **Activate**/**Disable** buttons next to Create; **removed** the Chat button |
 | `BotCreationScreenGUI.java` | client | MODIFIED | Creates bots **Disabled**; added `handleActivate`/`handleDisable`/**`handleAddMaterial`**/**`handleBotHistory`** + `BOT_DELETED`/`BOT_LIST_UPDATED` handling; **removed** `handleChat` |
 | `TeacherControl.java` | client | MODIFIED | Added `deleteBot(int)` (`DELETE_BOT`), `setBotStatus(int, boolean)` (`SET_BOT_STATUS`), material requests `requestMaterials`/`addMaterial`/`deleteMaterial`, and `requestBotHistory(int)` (`GET_BOT_HISTORY`) |
 | `GeminiService.java` | server | NEW | Calls Gemini; replays history into `contents` and injects the bot's **material** into `system_instruction` |
 | `MaterialExtractor.java` | server | NEW | Extracts text from an uploaded PDF (PDFBox), DOCX (POI) or TXT |
-| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history + material + **rejects Disabled/missing bots**; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse`; `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`; `GET_BOTS` filters Disabled bots for students; `ADD_MATERIAL`/`GET_MATERIALS`/`DELETE_MATERIAL`; `GET_BOT_HISTORY` |
+| `SimpleServer.java` | server | MODIFIED | `CHAT_MESSAGE` history + material + **rejects Disabled/missing bots with `BOT_UNAVAILABLE`**; `GET_CHAT_HISTORY`; `notifyStudentsOfCourse` (+ payload overload); `CREATE_BOT`/`DELETE_BOT`/`SET_BOT_STATUS` push `BOT_LIST_UPDATED`, and disable/delete also push `BOT_UNAVAILABLE`; `GET_BOTS` filters Disabled bots for students; `ADD_MATERIAL`/`GET_MATERIALS`/`DELETE_MATERIAL`; `GET_BOT_HISTORY` |
 | `DataManager.java` | server | MODIFIED | Added `deleteBot` (now also deletes the bot's materials) + `updateBotStatus` + `getBotStatus`, `saveChatMessage`, `getChatHistory`, `getBotQuestions`, `saveMaterial`/`getMaterials`/`deleteMaterial`; registered `ChatMessage` + `Material` |
 | `pom.xml` (server) | server | MODIFIED | Added Gson, **Apache PDFBox and Apache POI** dependencies |
 | `gemini.properties` | server | NEW (git-ignored) | Stores the API key |
