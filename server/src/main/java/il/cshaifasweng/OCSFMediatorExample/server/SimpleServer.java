@@ -494,20 +494,21 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "ADD_MATERIAL": // Teacher uploads a PDF; the server parses it to text and stores it.
+					case "ADD_MATERIAL": // Teacher uploads a file; the server parses it to text and stores it.
 					{
 						Object[] arr = (Object[]) message.getData();
 						int botID = (int) arr[0];
 						String fileName = (String) arr[1];
-						byte[] pdfBytes = (byte[]) arr[2];
+						byte[] fileBytes = (byte[]) arr[2];
 						// Only a teacher may attach material (server-side truth, never the payload).
 						if (!(client.getInfo("user") instanceof Teacher)) {
 							client.sendToClient(new Message("SERVER_ERROR", null));
 							break;
 						}
-						String materialText = MaterialExtractor.extractText(pdfBytes, fileName);
+						String materialText = MaterialExtractor.extractText(fileBytes, fileName);
 						if (materialText.isEmpty()) {
-							// No selectable text (e.g. a scanned/image-only PDF) - reject, save nothing.
+							// Unsupported type, or no extractable text (e.g. a scanned/image-only
+							// PDF) - reject, save nothing.
 							client.sendToClient(new Message("SERVER_ERROR", null));
 							break;
 						}
