@@ -63,17 +63,24 @@ public class ViewQuestionGUI {
         {
             if (question != null)
             {
-                List<Course> courses = TeacherControl.getInstance().getLoggedInTeacher().getCourseList();
-                String courseName;
-                for(Course course : courses)
+                List<Course> courses;
+                if(TeacherControl.getInstance()!=null) {
+                    courses = TeacherControl.getInstance().getLoggedInTeacher().getCourseList();
+                }
+                else
                 {
-                    if(course.getId().equals(question.getCourseID()))
-                    {
+                    courses=PrincipalControl.getInstance().getCoursesList();
+                }
+                String courseName;
+                for (Course course : courses) {
+                    if (course.getId().equals(question.getCourseID())) {
                         courseName = course.getCourseName();
-                        courseLabel.setText(courseName+" (ID: "+question.getCourseID()+")");
+                        courseLabel.setText(courseName + " (ID: " + question.getCourseID() + ")");
                         break;
                     }
                 }
+
+
                 idLabel.setText("ID: " + question.getId());
                 topicLabel.setText(question.getTopic());
                 difficultyLabel.setText(question.getDifficultyLevel());

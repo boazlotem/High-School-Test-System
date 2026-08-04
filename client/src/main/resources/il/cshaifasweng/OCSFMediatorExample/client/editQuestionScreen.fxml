@@ -86,6 +86,7 @@
         <HBox spacing="15" alignment="CENTER_RIGHT">
             <children>
                 <Button fx:id="cancelEditBtn" text="Cancel Changes" onAction="#cancelEdit" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+                <Button fx:id="saveAndKeepOriginalBtn" text="Save Changes &amp; Keep Original" onAction="#saveAndKeepOriginalQuestion" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
                 <Button fx:id="saveChangesBtn" text="Save Changes" onAction="#saveEditedQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
             </children>
         </HBox>

@@ -416,6 +416,25 @@ public class DataManager {
         }
         return data;
     }
+    public static boolean saveEditedExam(Exam exam) {
+        boolean isUpdated = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.update(exam);
+            session.getTransaction().commit();
+            isUpdated = true;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+
+        } finally {
+            if (session != null) session.close();
+        }
+        return isUpdated;
+    }
 
     public static boolean updateQuestion(Question question) {
         boolean isUpdated = false;

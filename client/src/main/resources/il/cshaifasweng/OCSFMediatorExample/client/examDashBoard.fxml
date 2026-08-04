@@ -42,6 +42,9 @@
 
                 <Button fx:id="viewSpecificBtn" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="View Exam Details" />
 
+                <!-- כפתור חדש לעריכת מבחן -->
+                <Button fx:id="editExamBtn" onAction="#handleEditExam" style="-fx-background-color: #16a085; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Edit Exam" />
+
                 <Button fx:id="viewActiveExamsBtn" onAction="#handleViewActiveExams" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="View Active Exams" />
                 <Button fx:id="reportsBtn" onAction="#handleReports" style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="Reports &amp; Grades" />
             </children>
@@ -61,7 +64,7 @@
                             <ComboBox fx:id="statusFilterCombo" onAction="#handleFilterChange" prefWidth="150" promptText="All Statuses" />
                         </VBox>
 
-                        <Button fx:id="clearFilterBtn" onAction="#clearFilters" text="Clear Filter" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
+                        <Button fx:id="clearFilterBtn" onAction="#clearFilters" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Clear Filter">
                             <HBox.margin>
                                 <Insets top="20.0" />
                             </HBox.margin>
