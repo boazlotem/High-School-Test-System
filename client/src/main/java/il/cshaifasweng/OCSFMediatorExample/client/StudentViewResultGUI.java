@@ -5,8 +5,13 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Question;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 
@@ -78,7 +83,21 @@ public class StudentViewResultGUI {
             Label questionText = new Label((i + 1) + ". " + question.getQuestionText());
             questionText.setWrapText(true);
             questionText.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
-            questionBox.getChildren().add(questionText);
+
+            if (question.getQuestionDrawing() != null) {
+                ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(question.getQuestionDrawing())));
+                questionImageView.setFitWidth(150);
+                questionImageView.setFitHeight(150);
+                questionImageView.setPreserveRatio(true);
+
+                HBox textAndImageRow = new HBox(10, questionText, questionImageView);
+                HBox.setHgrow(questionText, Priority.ALWAYS);
+                questionText.setMaxWidth(Double.MAX_VALUE);
+                textAndImageRow.setFillHeight(false);
+                questionBox.getChildren().add(textAndImageRow);
+            } else {
+                questionBox.getChildren().add(questionText);
+            }
 
             if (question.getOptions() != null) {
                 for (int j = 0; j < question.getOptions().size(); j++) {

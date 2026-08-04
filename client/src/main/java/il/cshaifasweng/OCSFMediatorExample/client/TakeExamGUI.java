@@ -11,11 +11,16 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -140,7 +145,20 @@ public class TakeExamGUI {
             questionLabel.setWrapText(true);
             questionLabel.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;");
 
-            questionBox.getChildren().add(questionLabel);
+            if (question.getQuestionDrawing() != null) {
+                ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(question.getQuestionDrawing())));
+                questionImageView.setFitWidth(150);
+                questionImageView.setFitHeight(150);
+                questionImageView.setPreserveRatio(true);
+
+                HBox textAndImageRow = new HBox(10, questionLabel, questionImageView);
+                HBox.setHgrow(questionLabel, Priority.ALWAYS);
+                questionLabel.setMaxWidth(Double.MAX_VALUE);
+                textAndImageRow.setFillHeight(false);
+                questionBox.getChildren().add(textAndImageRow);
+            } else {
+                questionBox.getChildren().add(questionLabel);
+            }
 
             ToggleGroup group = new ToggleGroup();
             answerGroups.add(group);

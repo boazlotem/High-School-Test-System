@@ -10,16 +10,22 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
 
-public class CourseHeadViewExamGUI {
+public class
+CourseHeadViewExamGUI {
 
     @FXML
     private Label examNumLabel;
@@ -138,7 +144,22 @@ public class CourseHeadViewExamGUI {
         text.setWrapText(true);
         text.setStyle("-fx-font-size: 14px;");
 
-        card.getChildren().addAll(header, text);
+        card.getChildren().add(header);
+
+        if (question.getQuestionDrawing() != null) {
+            ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(question.getQuestionDrawing())));
+            questionImageView.setFitWidth(150);
+            questionImageView.setFitHeight(150);
+            questionImageView.setPreserveRatio(true);
+
+            HBox textAndImageRow = new HBox(10, text, questionImageView);
+            HBox.setHgrow(text, Priority.ALWAYS);
+            text.setMaxWidth(Double.MAX_VALUE);
+            textAndImageRow.setFillHeight(false);
+            card.getChildren().add(textAndImageRow);
+        } else {
+            card.getChildren().add(text);
+        }
 
         for (int i = 0; i < 4; i++) {
             boolean isCorrect = (i + 1) == question.getCorrectAnswer();
