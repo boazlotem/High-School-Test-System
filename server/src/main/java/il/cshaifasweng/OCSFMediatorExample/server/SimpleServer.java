@@ -406,8 +406,9 @@ public class SimpleServer extends AbstractServer
 						// A disabled (or deleted) bot must never answer, even via an already-open chat window.
 						Boolean botActive = DataManager.getBotStatus(req.getBotID());
 						if (botActive == null || !botActive) {
-							client.sendToClient(new Message("CHAT_REPLY",
-									new ChatResponse(req.getBotID(), "This bot has been disabled and is no longer available.")));
+							// Same command the disable/delete push sends, so the window closes either way
+							// (this is the fallback for a client that missed the push).
+							client.sendToClient(new Message("BOT_UNAVAILABLE", req.getBotID()));
 							break;   // do NOT call Gemini, do NOT persist the turn
 						}
 						int studentID = chatter.getUserID();
@@ -415,8 +416,13 @@ public class SimpleServer extends AbstractServer
 						List<ChatMessage> history = DataManager.getChatHistory(req.getBotID(), studentID);
 						// Load the teacher's uploaded material for this bot so the reply can use it.
 						String materialText = buildMaterialText(DataManager.getMaterials(req.getBotID()));
+						// Name the course in the prompt, so the bot says "Physics 1" and not "101".
+						String courseName = DataManager.getCourseName(req.getCourseID());
+						if (courseName == null || courseName.trim().isEmpty()) {
+							courseName = req.getCourseID();   // no such course - the ID still reads better than "null"
+						}
 						// Send the conversation to GeminiService (the only class that talks to Gemini).
-						String reply = GeminiService.ask(req.getCourseID(), req.getUserText(), history, materialText);
+						String reply = GeminiService.ask(courseName, req.getUserText(), history, materialText);
 						// Persist both the user's message and the bot's reply so the conversation survives.
 						DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "user", req.getUserText()));
 						DataManager.saveChatMessage(new ChatMessage(req.getBotID(), studentID, "model", reply));
@@ -447,6 +453,8 @@ public class SimpleServer extends AbstractServer
 							// Notify every other teacher AND enrolled student of this course so their bot list refreshes live.
 							notifyTeachersOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
 							notifyStudentsOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
+							// The bot is gone - close any chat window a student still has open on it.
+							notifyStudentsOfCourse(deletedBotCourse, "BOT_UNAVAILABLE", botID);
 						}
 						else
 						{
@@ -465,6 +473,10 @@ public class SimpleServer extends AbstractServer
 								// Refresh the actor + other teachers, and make the bot appear/disappear for students.
 								notifyTeachersOfCourse(statusCourse, "BOT_LIST_UPDATED");
 								notifyStudentsOfCourse(statusCourse, "BOT_LIST_UPDATED");
+								if (!active) {
+									// Just disabled - close any chat window a student still has open on it.
+									notifyStudentsOfCourse(statusCourse, "BOT_UNAVAILABLE", botID);
+								}
 							}
 							else
 							{
@@ -1144,6 +1156,12 @@ public class SimpleServer extends AbstractServer
 	// Student-side counterpart of notifyTeachersOfCourse: pushes command to every connected
 	// student enrolled in the given course (their Student.courseList is EAGER, so it is safe here).
 	private synchronized void notifyStudentsOfCourse(String courseID, String command) {
+		notifyStudentsOfCourse(courseID, command, null);
+	}
+
+	// Same push, but carrying a payload - e.g. BOT_UNAVAILABLE needs the botID so an open chat
+	// window can tell whether it is the one that must close.
+	private synchronized void notifyStudentsOfCourse(String courseID, String command, Object data) {
 		Thread[] connections = getClientConnections();
 		if (courseID == null) return;
 		for (Thread t : connections) {
@@ -1156,7 +1174,7 @@ public class SimpleServer extends AbstractServer
 						student.getCourseList().stream().anyMatch(c -> courseID.equals(c.getId()));
 					if (enrolledInThisCourse) {
 						try {
-							conn.sendToClient(new Message(command, null));
+							conn.sendToClient(new Message(command, data));
 						} catch (IOException e) {
 							System.err.println("Error notifying student: " + e.getMessage());
 						}

@@ -2,7 +2,9 @@ package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.ActiveExam;
 import il.cshaifasweng.OCSFMediatorExample.entities.Exam;
+import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.Student;
+import org.greenrobot.eventbus.EventBus;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -102,6 +104,8 @@ public class StudentPreExamIdentityGUI {
         try {
             loggedInStudent.setInExam(true);
             loggedInStudent.setActiveExam(activeExam);
+            // Client-local event (the server never sends this): closes any open study-bot chat window.
+            EventBus.getDefault().post(new Message("EXAM_STARTED", null));
             App.setRoot("takeExamScreen");
         } catch (IOException e) {
             e.printStackTrace();
