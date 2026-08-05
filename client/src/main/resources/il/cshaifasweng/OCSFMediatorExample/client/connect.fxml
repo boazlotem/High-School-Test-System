@@ -6,6 +6,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox alignment="CENTER" prefHeight="550.0" prefWidth="500.0" spacing="0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ConnectGUI">
@@ -31,12 +32,22 @@
 
             <Label fx:id="statusLabel" alignment="CENTER" maxWidth="Infinity" styleClass="text-danger, text-small, text-strong" wrapText="true" />
 
-            <VBox maxWidth="Infinity" spacing="6.0">
+            <HBox maxWidth="Infinity" spacing="12.0">
                <children>
-                  <Label styleClass="field-label" text="Server IP Address" />
-                  <TextField fx:id="ipField" maxWidth="Infinity" promptText="e.g. 192.168.1.42" />
+                  <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                     <children>
+                        <Label styleClass="field-label" text="Server IP Address" />
+                        <TextField fx:id="ipField" maxWidth="Infinity" promptText="e.g. 192.168.1.42" />
+                     </children>
+                  </VBox>
+                  <VBox prefWidth="90.0" spacing="6.0">
+                     <children>
+                        <Label styleClass="field-label" text="Port" />
+                        <TextField fx:id="portField" maxWidth="Infinity" promptText="3000" />
+                     </children>
+                  </VBox>
                </children>
-            </VBox>
+            </HBox>
 
             <Button fx:id="connectBtn" maxWidth="Infinity" onAction="#connectAction" styleClass="btn-primary" text="Connect">
                <VBox.margin>
