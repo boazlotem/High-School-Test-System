@@ -69,7 +69,9 @@ UI mutations from EventBus callbacks must be wrapped in `Platform.runLater()`.
 
 ### Screen Navigation
 
-`App.setRoot(fxmlName)` swaps the single JavaFX scene CHANGE_ME. FXML files live in `client/src/main/resources/il/cshaifasweng/OCSFMediatorExample/client/`. Screens: `login` → `teacherScreen` → `viewQuestionScreen` / `editQuestionScreen`.
+`App.setRoot(fxmlName)` swaps the single JavaFX scene CHANGE_ME. FXML files live in `client/src/main/resources/il/cshaifasweng/OCSFMediatorExample/client/`. Screens: `connect` → `login` → `teacherScreen` → `viewQuestionScreen` / `editQuestionScreen`.
+
+The server address is **not** hardcoded — `connect` is the first screen and asks for the server's IP (port is fixed at 3000). `ConnectGUI` calls `SimpleClient.configure(host, port)` before the first `SimpleClient.getClient()` call, then opens the connection on a background thread and only advances to `login` on success. The last successful address is remembered via `java.util.prefs.Preferences`. All other controllers keep using `SimpleClient.getClient()` unchanged.
 
 ## User Roles
 
