@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="650.0" prefWidth="950.0" styleClass="app-shell" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CreateExamChoiceGUI">
+
+    <top>
+        <BorderPane styleClass="topbar">
+            <left>
+                <Label styleClass="brand-logo" text="HSTS" BorderPane.alignment="CENTER_LEFT" />
+            </left>
+            <right>
+                <HBox alignment="CENTER" spacing="12" BorderPane.alignment="CENTER_RIGHT">
+                    <children>
+                        <Label fx:id="usernameLabel" styleClass="topbar-username" />
+                        <Label styleClass="role-badge" text="Teacher Portal" />
+                        <Button onAction="#logout" styleClass="btn-outline-danger" text="Logout" />
+                    </children>
+                </HBox>
+            </right>
+        </BorderPane>
+    </top>
+
+    <center>
+        <BorderPane>
+            <left>
+                <VBox prefWidth="210.0" spacing="4" styleClass="sidebar">
+                    <children>
+                        <Button maxWidth="Infinity" onAction="#goHome" styleClass="nav-item" text="Home" />
+                        <Button maxWidth="Infinity" onAction="#handleExamDashBoard" styleClass="nav-item" text="Exam Dashboard" />
+                        <Button maxWidth="Infinity" styleClass="nav-item, nav-item-active" text="Create Exam" />
+                        <Button maxWidth="Infinity" onAction="#handleQuestionBank" styleClass="nav-item" text="Question Bank" />
+                        <Button maxWidth="Infinity" onAction="#handleCheckedExams" styleClass="nav-item" text="Checked Exams" />
+                        <Button maxWidth="Infinity" onAction="#handleCreateBot" styleClass="nav-item" text="Create Bot" />
+                    </children>
+                </VBox>
+            </left>
+            <center>
+                <VBox spacing="20" styleClass="content-area">
+                    <children>
+                        <VBox spacing="4">
+                            <children>
+                                <Label styleClass="page-title" text="Create Exam" />
+                                <Label styleClass="text-muted" text="Build a new exam manually or generate one automatically." />
+                            </children>
+                        </VBox>
+                        <HBox spacing="20">
+                            <children>
+                                <VBox onMouseClicked="#goManual" prefWidth="280.0" spacing="8" styleClass="choice-card">
+                                    <children>
+                                        <Label styleClass="choice-card-eyebrow" text="BUILD IT YOURSELF" />
+                                        <Label styleClass="choice-card-title" text="Manual Exam" />
+                                        <Label styleClass="choice-card-desc" text="Write and order every question yourself." wrapText="true" />
+                                    </children>
+                                </VBox>
+                                <VBox onMouseClicked="#goAuto" prefWidth="280.0" spacing="8" styleClass="choice-card">
+                                    <children>
+                                        <Label styleClass="choice-card-eyebrow" text="LET THE SYSTEM HELP" />
+                                        <Label styleClass="choice-card-title" text="Auto-Generate" />
+                                        <Label styleClass="choice-card-desc" text="Set course, count and difficulty, then generate a draft." wrapText="true" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </center>
+        </BorderPane>
+    </center>
+
+</BorderPane>

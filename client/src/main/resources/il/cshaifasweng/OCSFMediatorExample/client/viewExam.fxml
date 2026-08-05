@@ -3,63 +3,61 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.text.Font?>
 
-<VBox spacing="20" prefHeight="750.0" prefWidth="850.0" style="-fx-background-color: #f4f6f8; -fx-padding: 25;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ViewExamGUI">
+<VBox spacing="20" prefHeight="750.0" prefWidth="850.0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ViewExamGUI">
+    <padding>
+        <Insets bottom="25.0" left="25.0" right="25.0" top="25.0" />
+    </padding>
 
     <children>
-        <Label text="Exam Preview (Read-Only)" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+        <Label styleClass="page-title" text="Exam Preview (Read-Only)" />
 
-        <HBox spacing="30" alignment="CENTER_LEFT" style="-fx-background-color: #ffffff; -fx-padding: 20; -fx-border-radius: 8; -fx-effect: dropshadow(three-pass-box, rgba(0,0,0,0.1), 5, 0, 0, 2);">
+        <HBox alignment="CENTER_LEFT" spacing="30" styleClass="card-flush">
             <children>
                 <VBox spacing="5">
-                    <Label text="Exam Code:" style="-fx-text-fill: #7f8fa6; -fx-font-size: 13px;" />
-                    <Label fx:id="examIdLabel" text="N/A" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                    <Label styleClass="text-muted, text-small" text="Exam Code:" />
+                    <Label fx:id="examIdLabel" styleClass="section-title" text="N/A" />
                 </VBox>
 
                 <VBox spacing="5">
-                    <Label text="Course:" style="-fx-text-fill: #7f8fa6; -fx-font-size: 13px;" />
-                    <Label fx:id="courseLabel" text="N/A" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                    <Label styleClass="text-muted, text-small" text="Course:" />
+                    <Label fx:id="courseLabel" styleClass="section-title" text="N/A" />
                 </VBox>
 
                 <Region HBox.hgrow="ALWAYS" />
 
-                <VBox spacing="5" alignment="CENTER_RIGHT">
-                    <Label text="Time Limit:" style="-fx-text-fill: #7f8fa6; -fx-font-size: 13px;" />
-                    <Label fx:id="durationLabel" text="N/A mins" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #e74c3c;" />
+                <VBox alignment="CENTER_RIGHT" spacing="5">
+                    <Label styleClass="text-muted, text-small" text="Time Limit:" />
+                    <Label fx:id="durationLabel" styleClass="section-title" text="N/A mins" />
                 </VBox>
             </children>
         </HBox>
 
-        <VBox fx:id="teacherNotesBox" spacing="4" style="-fx-background-color: #ffffff; -fx-padding: 15; -fx-background-radius: 8; -fx-border-color: #dcdde1; -fx-border-radius: 8;">
+        <VBox fx:id="teacherNotesBox" spacing="4" styleClass="card-flush">
             <children>
-                <Label text="Teacher Notes (Internal):" style="-fx-font-weight: bold; -fx-text-fill: #7f8fa6; -fx-font-size: 13px;" />
-                <Label fx:id="teacherNotesLabel" wrapText="true" style="-fx-font-size: 14px; -fx-text-fill: #2c3e50;" />
+                <Label styleClass="text-muted, text-small" text="Teacher Notes (Internal):" />
+                <Label fx:id="teacherNotesLabel" wrapText="true" />
             </children>
         </VBox>
 
-        <VBox fx:id="studentNotesBox" spacing="4" style="-fx-background-color: #ffffff; -fx-padding: 15; -fx-background-radius: 8; -fx-border-color: #dcdde1; -fx-border-radius: 8;">
+        <VBox fx:id="studentNotesBox" spacing="4" styleClass="card-flush">
             <children>
-                <Label text="Student Notes (Visible on Exam):" style="-fx-font-weight: bold; -fx-text-fill: #7f8fa6; -fx-font-size: 13px;" />
-                <Label fx:id="studentNotesLabel" wrapText="true" style="-fx-font-size: 14px; -fx-text-fill: #2c3e50;" />
+                <Label styleClass="text-muted, text-small" text="Student Notes (Visible on Exam):" />
+                <Label fx:id="studentNotesLabel" wrapText="true" />
             </children>
         </VBox>
 
-        <Label text="Questions:" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #34495e;" />
+        <Label styleClass="section-title" text="Questions:" />
 
-        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-background: #f4f6f8;" VBox.vgrow="ALWAYS">
+        <ScrollPane fitToWidth="true" styleClass="scroll-pane" VBox.vgrow="ALWAYS">
             <content>
-                <VBox fx:id="questionsContainer" spacing="20" style="-fx-padding: 5 15 15 5; -fx-background-color: transparent;" />
+                <VBox fx:id="questionsContainer" spacing="20" />
             </content>
         </ScrollPane>
 
-        <HBox alignment="CENTER_RIGHT" style="-fx-padding: 10 0 0 0;">
+        <HBox alignment="CENTER_RIGHT">
             <children>
-                <Button text="Back to Dashboard" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
-                    <font>
-                        <Font name="System Bold" size="12.0" />
-                    </font>
-                </Button>
+                <Button onAction="#handleBack" styleClass="button" text="Back to Dashboard" />
             </children>
         </HBox>
     </children>

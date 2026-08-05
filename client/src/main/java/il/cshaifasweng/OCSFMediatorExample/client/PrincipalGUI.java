@@ -6,6 +6,7 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 
@@ -13,6 +14,9 @@ import java.io.IOException;
 
 public class PrincipalGUI
 {
+    @FXML
+    private Label usernameLabel;
+
     @FXML
     private Button btnReadData;
 
@@ -28,6 +32,8 @@ public class PrincipalGUI
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
     }
 
     @FXML

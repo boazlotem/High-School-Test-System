@@ -3,10 +3,14 @@ import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import java.io.IOException;
 
 public class CourseHeadDashboardGUI
 {
+    @FXML
+    private Label usernameLabel;
+
     @FXML
     private Button Exams;
 
@@ -25,6 +29,8 @@ public class CourseHeadDashboardGUI
     public void initialize()
     {
         instance = this;
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
     }
 
     public static CourseHeadDashboardGUI getInstance()

@@ -1,46 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.image.ImageView?>
 
-<VBox spacing="15" prefHeight="650.0" prefWidth="600.0" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CreateNewQuestionGUI">
+<VBox spacing="15" prefHeight="650.0" prefWidth="600.0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CreateNewQuestionGUI">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
     <children>
-        <Label text="Create New Question" style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+        <Label styleClass="page-title" text="Create New Question" />
         <Separator />
 
         <HBox spacing="15">
             <VBox spacing="10" HBox.hgrow="ALWAYS">
-                <Label text="Course:" />
+                <Label styleClass="field-label" text="Course:" />
                 <ComboBox fx:id="newCourseComboBox" maxWidth="Infinity" />
 
-                <Label text="Topic:" />
+                <Label styleClass="field-label" text="Topic:" />
                 <TextField fx:id="newTopicField" />
 
-                <Label text="Difficulty Level:" />
+                <Label styleClass="field-label" text="Difficulty Level:" />
                 <ComboBox fx:id="difficultyComboBox" maxWidth="Infinity" />
             </VBox>
-            <VBox spacing="10" alignment="TOP_CENTER" style="-fx-border-color: #dcdcdc; -fx-padding: 10; -fx-background-color: white;">
-                <Label text="Question Image (Optional):" />
+            <VBox alignment="TOP_CENTER" spacing="10" styleClass="card-flush">
+                <Label styleClass="field-label" text="Question Image (Optional):" />
                 <ImageView fx:id="imageView" fitHeight="120.0" fitWidth="150.0" preserveRatio="true" />
-                <Button text="Select Image" onAction="#uploadImage" style="-fx-background-color: #ecf0f1; -fx-text-fill: #2c3e50; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
-                <Label fx:id="imageNameLabel" text="No file selected" style="-fx-font-size: 10px;" textFill="#7f8c8d"/>
+                <Button onAction="#uploadImage" styleClass="button" text="Select Image" />
+                <Label fx:id="imageNameLabel" styleClass="text-faint, text-small" text="No file selected" />
             </VBox>
         </HBox>
-        <Label text="Question Text:" />
+        <Label styleClass="field-label" text="Question Text:" />
         <TextArea fx:id="newQuestionTextArea" prefHeight="100.0" />
 
-        <Label text="Answers:" />
+        <Label styleClass="field-label" text="Answers:" />
         <TextField fx:id="newAns1" promptText="Option 1" />
         <TextField fx:id="newAns2" promptText="Option 2" />
         <TextField fx:id="newAns3" promptText="Option 3" />
         <TextField fx:id="newAns4" promptText="Option 4" />
 
-        <Label text="Correct Answer (1-4):" />
+        <Label styleClass="field-label" text="Correct Answer (1-4):" />
         <ComboBox fx:id="correctAnswerComboBox" maxWidth="100" />
 
-        <HBox spacing="10" alignment="CENTER_RIGHT">
-            <Button text="Cancel" onAction="#cancelCreate" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
-            <Button text="Create Question" onAction="#saveNewQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+        <HBox alignment="CENTER_RIGHT" spacing="10">
+            <Button onAction="#cancelCreate" styleClass="button" text="Cancel" />
+            <Button onAction="#saveNewQuestion" styleClass="btn-primary" text="Create Question" />
         </HBox>
     </children>
 </VBox>

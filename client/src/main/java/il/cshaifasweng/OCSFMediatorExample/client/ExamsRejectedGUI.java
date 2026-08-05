@@ -2,12 +2,15 @@ package il.cshaifasweng.OCSFMediatorExample.client;
 
 import il.cshaifasweng.OCSFMediatorExample.entities.Exam;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
+import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -18,6 +21,9 @@ import java.io.IOException;
 import java.util.List;
 
 public class ExamsRejectedGUI {
+
+    @FXML
+    private Label usernameLabel;
 
     @FXML
     private Button backBtn;
@@ -56,10 +62,24 @@ public class ExamsRejectedGUI {
                 : cellData.getValue().getCourseID()));
         subjectCol.setCellValueFactory(new PropertyValueFactory<>("teacherName"));
         statusCol.setCellValueFactory(cellData -> new SimpleStringProperty("Rejected"));
+        statusCol.setCellFactory(col -> new TableCell<Exam, String>() {
+            private final Label pill = new Label();
+            { pill.getStyleClass().addAll("status-pill", "status-pill-outline"); }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) { setGraphic(null); return; }
+                pill.setText(item);
+                setGraphic(pill);
+            }
+        });
         rejectionReasonCol.setCellValueFactory(cellData -> {
             String reason = cellData.getValue().getRejectionReason();
             return new SimpleStringProperty(reason != null ? reason : "");
         });
+
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
 
         CourseHeadControl.getInstance().requestRejectedExams();
     }
@@ -90,6 +110,40 @@ public class ExamsRejectedGUI {
         try {
             EventBus.getDefault().unregister(this);
             App.setRoot("CourseHeadDashboard");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    void goPending(ActionEvent event) {
+        try {
+            EventBus.getDefault().unregister(this);
+            App.setRoot("examsPending");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    void goApproved(ActionEvent event) {
+        try {
+            EventBus.getDefault().unregister(this);
+            App.setRoot("examsApproved");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    @FXML
+    void logout(ActionEvent event) {
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        if (currentUser != null) {
+            UserControl.getInstance().logout(currentUser.getUserID());
+        }
+        try {
+            EventBus.getDefault().unregister(this);
+            App.setRoot("login");
         } catch (IOException e) {
             e.printStackTrace();
         }

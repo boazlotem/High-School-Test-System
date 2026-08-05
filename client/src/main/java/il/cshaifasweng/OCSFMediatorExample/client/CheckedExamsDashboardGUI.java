@@ -17,6 +17,9 @@ import java.util.List;
 public class CheckedExamsDashboardGUI {
 
     @FXML
+    private Label usernameLabel;
+
+    @FXML
     private TableView<SolvedExam> solvedExamsTable;
     @FXML
     private TableColumn<SolvedExam, String> examNumCol;
@@ -44,6 +47,9 @@ public class CheckedExamsDashboardGUI {
             EventBus.getDefault().register(this);
             System.out.println("CheckedExamsDashboardGUI registered to EventBus");
         }
+
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
 
         examNumCol.setCellValueFactory(cellData -> {
             if (cellData.getValue() == null || cellData.getValue().getExamInstance() == null) {
@@ -87,10 +93,28 @@ public class CheckedExamsDashboardGUI {
         }
 
         if (cellData.getValue().isGradeApproved()) {
-            return new SimpleStringProperty("✓ Approved");
+            return new SimpleStringProperty("Approved");
         }
 
         return new SimpleStringProperty("Pending Approval");
+        });
+        gradeStatusCol.setCellFactory(col -> new TableCell<SolvedExam, String>() {
+            private final Label pill = new Label();
+            {
+                pill.getStyleClass().add("status-pill");
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                pill.setText(item);
+                pill.getStyleClass().removeAll("status-pill-neutral", "status-pill-solid");
+                pill.getStyleClass().add("Approved".equals(item) ? "status-pill-solid" : "status-pill-neutral");
+                setGraphic(pill);
+            }
         });
 
         Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
@@ -248,6 +272,41 @@ public class CheckedExamsDashboardGUI {
     void handleBack(ActionEvent event) throws IOException
     {
         returnToDashboard();
+    }
+
+    @FXML
+    void handleExamDashBoard(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("examDashBoard");
+    }
+
+    @FXML
+    void handleCreateExam(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("createExamChoice");
+    }
+
+    @FXML
+    void handleQuestionBank(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("questionDashBoard");
+    }
+
+    @FXML
+    void handleCreateBot(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("botCreationScreen");
+    }
+
+    @FXML
+    void logout(ActionEvent event) throws IOException {
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        if (currentUser != null) {
+            UserControl.getInstance().logout(currentUser.getUserID());
+            TeacherControl.getInstance().setLoggedInTeacher(null);
+        }
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("login");
     }
 
 

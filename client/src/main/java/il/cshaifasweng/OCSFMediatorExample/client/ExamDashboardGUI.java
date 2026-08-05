@@ -21,11 +21,14 @@ import java.util.List;
 import java.util.Map;
 
 public class ExamDashboardGUI {
-    @FXML private Button backBtn;
+    @FXML private Label usernameLabel;
+    @FXML private Label totalCountLabel;
+    @FXML private Label pendingCountLabel;
+    @FXML private Label approvedCountLabel;
+    @FXML private Label rejectedCountLabel;
     @FXML private Button viewSpecificBtn;
     @FXML private Button editExamBtn; // אלמנט הכפתור החדש
     @FXML private Button clearFilterBtn;
-    @FXML private MenuButton newExamButton;
     @FXML private ComboBox<Course> courseFilterCombo;
     @FXML private ComboBox<Exam.ExamStatus> statusFilterCombo;
 
@@ -56,7 +59,11 @@ public class ExamDashboardGUI {
             EventBus.getDefault().register(this);
         }
 
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
+
         examsTable.setEditable(true);
+        examsTable.getItems().addListener((javafx.collections.ListChangeListener<Exam>) change -> updateStatCounts());
 
         examIdCol.setCellValueFactory(new PropertyValueFactory<>("examID"));
 
@@ -82,6 +89,31 @@ public class ExamDashboardGUI {
             if( status== Exam.ExamStatus.PUBLISHED)
                 return new SimpleStringProperty("Published");
             return new SimpleStringProperty("Rejected");
+        });
+        statusCol.setCellFactory(col -> new TableCell<Exam, String>() {
+            private final Label pill = new Label();
+            {
+                pill.getStyleClass().add("status-pill");
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Exam.ExamStatus status = getTableView().getItems().get(getIndex()).getExamStatus();
+                pill.setText(item);
+                pill.getStyleClass().removeAll("status-pill-neutral", "status-pill-solid", "status-pill-outline");
+                if (status == Exam.ExamStatus.APPROVED || status == Exam.ExamStatus.PUBLISHED) {
+                    pill.getStyleClass().add("status-pill-solid");
+                } else if (status == Exam.ExamStatus.REJECTED) {
+                    pill.getStyleClass().add("status-pill-outline");
+                } else {
+                    pill.getStyleClass().add("status-pill-neutral");
+                }
+                setGraphic(pill);
+            }
         });
 
         setupDateColumns(startDateCol, startDatesMap);
@@ -122,7 +154,7 @@ public class ExamDashboardGUI {
                 super.updateItem(item, empty);
                 if (empty) { setGraphic(null); } else {
                     Exam exam = getTableView().getItems().get(getIndex());
-                    setStyle("-fx-padding: 0;");
+                    if (!getStyleClass().contains("cell-pad-0")) getStyleClass().add("cell-pad-0");
                     String savedDate = DatesMap.get(exam.getExamNum());
                     datePicker.setValue(savedDate != null ? LocalDate.parse(savedDate) : null);
                     datePicker.setDisable(exam.getExamStatus() != Exam.ExamStatus.APPROVED || exam.getExamStatus() == Exam.ExamStatus.PUBLISHED);
@@ -153,7 +185,7 @@ public class ExamDashboardGUI {
                     setGraphic(null);
                 } else {
                     Exam exam = getTableView().getItems().get(getIndex());
-                    setStyle("-fx-padding: 2;");
+                    if (!getStyleClass().contains("cell-pad-sm")) getStyleClass().add("cell-pad-sm");
                     textField.setText(examCodesMap.getOrDefault(exam.getExamNum(), ""));
                     textField.setDisable(exam.getExamStatus() != Exam.ExamStatus.APPROVED || exam.getExamStatus() == Exam.ExamStatus.PUBLISHED);
                     setGraphic(textField);
@@ -173,8 +205,8 @@ public class ExamDashboardGUI {
             {
                 for (int i = 0; i < 24; i++) hourCombo.getItems().add(String.format("%02d", i));
                 for (int i = 0; i < 60; i++) minuteCombo.getItems().add(String.format("%02d", i));
-                hourCombo.setPrefWidth(55);
-                minuteCombo.setPrefWidth(55);
+                hourCombo.setPrefWidth(72);
+                minuteCombo.setPrefWidth(72);
                 hbox.setAlignment(javafx.geometry.Pos.CENTER);
 
                 javafx.event.EventHandler<ActionEvent> updateTimeEvent = event -> {
@@ -217,7 +249,7 @@ public class ExamDashboardGUI {
                     setGraphic(null);
                 } else {
                     Exam exam = getTableView().getItems().get(getIndex());
-                    setStyle("-fx-padding: 2;");
+                    if (!getStyleClass().contains("cell-pad-sm")) getStyleClass().add("cell-pad-sm");
 
                     String savedTime = targetMap.get(exam.getExamNum());
                     if (savedTime != null && savedTime.contains(":")) {
@@ -293,18 +325,19 @@ public class ExamDashboardGUI {
                     setGraphic(null);
                 } else {
                     Exam currentExam = getTableView().getItems().get(getIndex());
-                    setStyle("-fx-padding: 0;");
+                    if (!getStyleClass().contains("cell-pad-0")) getStyleClass().add("cell-pad-0");
 
+                    btn.getStyleClass().removeAll("btn-primary", "btn-disabled-tone");
                     if (currentExam.getExamStatus() == Exam.ExamStatus.PUBLISHED) {
                         btn.setDisable(true);
-                        btn.setStyle("-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 0;");
+                        btn.getStyleClass().add("btn-disabled-tone");
                         btn.setText("Published");
                     } else if (currentExam.getExamStatus() != Exam.ExamStatus.APPROVED) {
                         btn.setDisable(true);
-                        btn.setStyle("-fx-background-color: #95a5a6; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 0;");
+                        btn.getStyleClass().add("btn-disabled-tone");
                     } else {
                         btn.setDisable(false);
-                        btn.setStyle("-fx-background-color: #2980b9; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-background-radius: 0;");
+                        btn.getStyleClass().add("btn-primary");
                     }
                     setGraphic(btn);
                 }
@@ -399,11 +432,59 @@ public class ExamDashboardGUI {
     }
 
     @FXML
-    void back(ActionEvent event) throws IOException {
+    void goHome(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().unregister(this);
         }
         App.setRoot("teacherMainScreen");
+    }
+
+    @FXML
+    void handleCreateExam(ActionEvent event) throws IOException {
+        App.setRoot("createExamChoice");
+    }
+
+    @FXML
+    void handleQuestionBank(ActionEvent event) throws IOException {
+        App.setRoot("questionDashBoard");
+    }
+
+    @FXML
+    void handleCheckedExams(ActionEvent event) throws IOException {
+        App.setRoot("checkedExamsDashBoard");
+    }
+
+    @FXML
+    void handleCreateBot(ActionEvent event) throws IOException {
+        App.setRoot("botCreationScreen");
+    }
+
+    @FXML
+    void logout(ActionEvent event) throws IOException {
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        if (currentUser != null) {
+            UserControl.getInstance().logout(currentUser.getUserID());
+            TeacherControl.getInstance().setLoggedInTeacher(null);
+        }
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("login");
+    }
+
+    private void updateStatCounts() {
+        List<Exam> exams = examsTable.getItems();
+        int pending = 0, approved = 0, rejected = 0;
+        for (Exam exam : exams) {
+            Exam.ExamStatus status = exam.getExamStatus();
+            if (status == Exam.ExamStatus.PENDING) pending++;
+            else if (status == Exam.ExamStatus.APPROVED || status == Exam.ExamStatus.PUBLISHED) approved++;
+            else if (status == Exam.ExamStatus.REJECTED) rejected++;
+        }
+        totalCountLabel.setText(String.valueOf(exams.size()));
+        pendingCountLabel.setText(String.valueOf(pending));
+        approvedCountLabel.setText(String.valueOf(approved));
+        rejectedCountLabel.setText(String.valueOf(rejected));
     }
 
     @FXML
@@ -413,24 +494,6 @@ public class ExamDashboardGUI {
             SimpleClient.getClient().sendToServer(message);
             App.setRoot("teacherCheckedExamsResults");
         } catch (Exception e) {
-            e.printStackTrace();
-        }
-    }
-
-    @FXML
-    void handleManualCreate(ActionEvent event) {
-        try {
-            App.setRoot("createManualExam");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
-    @FXML
-    void handleAutoCreate(ActionEvent event) {
-        try {
-            App.setRoot("createAutoExam");
-        } catch (IOException e) {
             e.printStackTrace();
         }
     }

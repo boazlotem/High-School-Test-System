@@ -1,0 +1,705 @@
+/*
+ * HSTS shared theme.
+ * Single source of truth for color, typography and spacing.
+ * Referenced from every screen CHANGE_ME via stylesheets="@theme.css".
+ */
+
+.CHANGE_ME {
+    /* -- palette -- */
+    -bg-app: #f8fafc;
+    -bg-surface: #ffffff;
+    -bg-subtle: #f1f5f9;
+    -bg-subtle-hover: #e2e8f0;
+
+    -border: #e2e8f0;
+    -border-strong: #cbd5e1;
+
+    -text: #1e293b;
+    -text-muted: #64748b;
+    -text-faint: #94a3b8;
+    -text-on-dark: #f8fafc;
+    -text-on-dark-muted: #94a3b8;
+
+    -header-bg: #1e293b;
+
+    -primary: #4f46e5;
+    -primary-hover: #4338ca;
+    -primary-active: #3730a3;
+    -primary-subtle: #eef2ff;
+
+    -danger: #dc2626;
+    -danger-hover: #b91c1c;
+    -danger-subtle-bg: #fef2f2;
+    -danger-subtle-border: #fecaca;
+    -danger-subtle-text: #991b1b;
+
+    -success: #16a34a;
+    -success-hover: #15803d;
+    -success-subtle-bg: #f0fdf4;
+    -success-subtle-border: #bbf7d0;
+    -success-subtle-text: #166534;
+
+    -warning: #d97706;
+    -warning-subtle-bg: #fffbeb;
+    -warning-subtle-border: #fde68a;
+    -warning-subtle-text: #92400e;
+
+    -info: #0284c7;
+    -info-subtle-bg: #f0f9ff;
+    -info-subtle-border: #bae6fd;
+    -info-subtle-text: #075985;
+
+    -font-family: "Segoe UI", Arial, sans-serif;
+
+    -fx-font-family: -font-family;
+    -fx-background-color: -bg-app;
+    -fx-text-fill: -text;
+    -fx-font-size: 13px;
+}
+
+/* ===================== Layout ===================== */
+
+.screen-CHANGE_ME {
+    -fx-background-color: -bg-app;
+    -fx-font-family: -font-family;
+}
+
+.app-header {
+    -fx-background-color: -header-bg;
+    -fx-padding: 16 24;
+}
+
+.app-header-inset {
+    -fx-background-color: -header-bg;
+    -fx-background-radius: 10;
+    -fx-padding: 18 24;
+}
+
+.header-title {
+    -fx-text-fill: -text-on-dark;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.header-subtitle {
+    -fx-text-fill: -text-on-dark-muted;
+    -fx-font-size: 12px;
+}
+
+.card {
+    -fx-background-color: -bg-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -border;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 24;
+    -fx-effect: dropshadow(gaussian, rgba(15,23,42,0.06), 14, 0, 0, 3);
+}
+
+.card-flush {
+    -fx-background-color: -bg-surface;
+    -fx-background-radius: 10;
+    -fx-border-color: -border;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 16;
+}
+
+.panel {
+    -fx-background-color: -bg-subtle;
+    -fx-background-radius: 8;
+    -fx-padding: 16;
+}
+
+/* ===================== Typography ===================== */
+
+.page-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+
+.section-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+
+.card-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+
+.field-label {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+
+.text-muted {
+    -fx-text-fill: -text-muted;
+}
+
+.text-faint {
+    -fx-text-fill: -text-faint;
+}
+
+.text-small {
+    -fx-font-size: 12px;
+}
+
+.text-strong {
+    -fx-font-weight: bold;
+}
+
+.text-success { -fx-text-fill: -success; }
+.text-danger { -fx-text-fill: -danger; }
+.text-warning { -fx-text-fill: -warning; }
+.text-info { -fx-text-fill: -info; }
+.text-primary { -fx-text-fill: -primary; }
+
+/* ===================== Buttons ===================== */
+
+.button {
+    -fx-background-color: -bg-surface;
+    -fx-text-fill: -text;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 18;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: -bg-subtle;
+}
+
+.button:pressed {
+    -fx-background-color: -bg-subtle-hover;
+}
+
+.button:disabled {
+    -fx-opacity: 0.55;
+    -fx-cursor: default;
+}
+
+.btn-primary {
+    -fx-background-color: -primary;
+    -fx-text-fill: white;
+    -fx-border-width: 0;
+}
+.btn-primary:hover { -fx-background-color: -primary-hover; }
+.btn-primary:pressed { -fx-background-color: -primary-active; }
+
+.btn-danger {
+    -fx-background-color: -danger;
+    -fx-text-fill: white;
+    -fx-border-width: 0;
+}
+.btn-danger:hover { -fx-background-color: -danger-hover; }
+
+.btn-success {
+    -fx-background-color: -success;
+    -fx-text-fill: white;
+    -fx-border-width: 0;
+}
+.btn-success:hover { -fx-background-color: -success-hover; }
+
+.btn-neutral {
+    -fx-background-color: -bg-subtle;
+    -fx-text-fill: -text;
+    -fx-border-color: -border-strong;
+}
+.btn-neutral:hover { -fx-background-color: -bg-subtle-hover; }
+
+/* Buttons that sit on the dark header bar (e.g. logout) */
+.btn-ghost {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-on-dark;
+    -fx-border-color: rgba(255,255,255,0.35);
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+.btn-ghost:hover {
+    -fx-background-color: rgba(255,255,255,0.12);
+}
+
+/* Disabled state that must stay legible on colored/status buttons (e.g. table-cell action buttons) */
+.btn-disabled-tone {
+    -fx-background-color: -border-strong;
+    -fx-text-fill: -text-on-dark;
+    -fx-border-width: 0;
+}
+
+.btn-lg {
+    -fx-font-size: 15px;
+    -fx-padding: 12 22;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+}
+
+/* ===================== Form controls ===================== */
+
+.text-field, .password-field, .text-area {
+    -fx-background-color: -bg-app;
+    -fx-border-color: -border-strong;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-font-size: 13px;
+    -fx-text-fill: -text;
+    -fx-prompt-text-fill: -text-faint;
+    -fx-padding: 9 11;
+}
+
+/* ComboBox/DatePicker keep their own internal cell padding - an outer
+   -fx-padding here crowds out the display text on narrow combos (e.g.
+   the hour/minute pickers), so only background/border/font are shared. */
+.combo-box, .date-picker {
+    -fx-background-color: -bg-app;
+    -fx-border-color: -border-strong;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-font-size: 13px;
+    -fx-prompt-text-fill: -text-faint;
+}
+
+.text-field:focused, .password-field:focused, .text-area:focused,
+.combo-box:focused, .date-picker:focused {
+    -fx-border-color: -primary;
+}
+
+.combo-box .list-cell, .date-picker .list-cell {
+    -fx-text-fill: -text;
+    -fx-padding: 4 4 4 8;
+}
+
+/* Keep the dropdown arrow compact so narrow combo boxes (e.g. the hour/minute
+   pickers) have enough room left for the selected value's text to render. */
+.combo-box .arrow-button {
+    -fx-padding: 0 8 0 4;
+}
+.combo-box .arrow {
+    -fx-background-color: -text-muted;
+}
+
+/* ===================== Tables & lists ===================== */
+
+.table-view, .list-view {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -bg-subtle;
+    -fx-background-radius: 8 8 0 0;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -text-muted;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-row-cell {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: transparent transparent -border transparent;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: -bg-subtle;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -primary-subtle;
+    -fx-text-fill: -text;
+}
+
+.table-cell {
+    -fx-text-fill: -text;
+    -fx-font-size: 13px;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.list-cell {
+    -fx-background-color: -bg-surface;
+    -fx-text-fill: -text;
+    -fx-padding: 8 10;
+}
+.list-cell:filled:selected {
+    -fx-background-color: -primary-subtle;
+}
+
+.cell-pad-0 { -fx-padding: 0; }
+.cell-pad-sm { -fx-padding: 2; }
+
+/* ===================== Containers ===================== */
+
+.titled-pane > .title {
+    -fx-background-color: -bg-subtle;
+    -fx-background-radius: 8;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+.titled-pane > .content {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border;
+    -fx-border-width: 0 1 1 1;
+}
+
+.menu-button {
+    -fx-background-color: -primary;
+    -fx-text-fill: white;
+    -fx-background-radius: 6;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+.menu-button:hover { -fx-background-color: -primary-hover; }
+
+.tab-pane .tab-header-area .tab {
+    -fx-background-color: -bg-subtle;
+}
+.tab-pane .tab-header-area .tab:selected {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -primary transparent transparent transparent;
+    -fx-border-width: 2 0 0 0;
+}
+.tab .tab-label {
+    -fx-text-fill: -text-muted;
+    -fx-font-weight: bold;
+}
+.tab-pane .tab-header-area .tab:selected .tab-label {
+    -fx-text-fill: -primary;
+}
+
+.scroll-pane, .scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.separator *.line {
+    -fx-border-color: -border;
+}
+
+/* ===================== Feedback callouts ===================== */
+/* Reusable, non-decorative status colors for real correct/incorrect,
+   success/error and pending/approved/rejected feedback. */
+
+.callout {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 0 0 0 4;
+    -fx-padding: 14 16;
+}
+
+.callout-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.callout-body {
+    -fx-font-size: 12px;
+}
+
+.callout-danger {
+    -fx-background-color: -danger-subtle-bg;
+    -fx-border-color: -danger;
+}
+.callout-danger .callout-title, .callout-danger .callout-body { -fx-text-fill: -danger-subtle-text; }
+
+.callout-success {
+    -fx-background-color: -success-subtle-bg;
+    -fx-border-color: -success;
+}
+.callout-success .callout-title, .callout-success .callout-body { -fx-text-fill: -success-subtle-text; }
+
+.callout-warning {
+    -fx-background-color: -warning-subtle-bg;
+    -fx-border-color: -warning;
+}
+.callout-warning .callout-title, .callout-warning .callout-body { -fx-text-fill: -warning-subtle-text; }
+
+.callout-info {
+    -fx-background-color: -info-subtle-bg;
+    -fx-border-color: -info;
+}
+.callout-info .callout-title, .callout-info .callout-body { -fx-text-fill: -info-subtle-text; }
+
+/* Status badges/pills, e.g. exam status or answer correctness chips */
+
+.badge {
+    -fx-background-radius: 20;
+    -fx-padding: 4 12;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.badge-neutral { -fx-background-color: -bg-subtle; -fx-text-fill: -text-muted; }
+.badge-success { -fx-background-color: -success-subtle-bg; -fx-text-fill: -success-subtle-text; }
+.badge-danger { -fx-background-color: -danger-subtle-bg; -fx-text-fill: -danger-subtle-text; }
+.badge-warning { -fx-background-color: -warning-subtle-bg; -fx-text-fill: -warning-subtle-text; }
+.badge-info { -fx-background-color: -info-subtle-bg; -fx-text-fill: -info-subtle-text; }
+
+.pill {
+    -fx-background-color: -bg-subtle;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1;
+    -fx-background-radius: 20;
+    -fx-border-radius: 20;
+    -fx-padding: 8 16;
+    -fx-font-size: 13px;
+    -fx-text-fill: -text;
+}
+
+/* Outline logout/danger pill button (readable on the light topbar) */
+.btn-outline-danger {
+    -fx-background-color: transparent;
+    -fx-text-fill: -danger;
+    -fx-border-color: -danger-subtle-border;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 20;
+    -fx-background-radius: 20;
+    -fx-padding: 6 16;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.btn-outline-danger:hover {
+    -fx-background-color: -danger-subtle-bg;
+    -fx-border-color: -danger;
+}
+
+/* Large icon card for landing/portal dashboards (no sidebar) */
+.portal-card {
+    -fx-background-color: -bg-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -border;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(15,23,42,0.06), 12, 0, 0, 3);
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+    -fx-cursor: hand;
+}
+.portal-card:hover {
+    -fx-border-color: -primary;
+    -fx-effect: dropshadow(gaussian, rgba(79,70,229,0.18), 16, 0, 0, 4);
+}
+
+.page-title-hero {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -text;
+}
+
+/* ===================== App shell (sidebar + topbar hub screens) ===================== */
+
+.app-shell {
+    -fx-background-color: -bg-app;
+}
+
+.topbar {
+    -fx-background-color: -bg-surface;
+    -fx-padding: 14 24;
+    -fx-border-color: transparent transparent -border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.brand-logo {
+    -fx-text-fill: -text;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.role-badge {
+    -fx-background-color: -primary-subtle;
+    -fx-text-fill: -primary;
+    -fx-background-radius: 6;
+    -fx-padding: 4 10;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.topbar-username {
+    -fx-text-fill: -text-muted;
+    -fx-font-size: 13px;
+}
+
+.sidebar {
+    -fx-background-color: -bg-surface;
+    -fx-padding: 16 12;
+    -fx-border-color: transparent -border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: -text-muted;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 10 14;
+    -fx-background-radius: 6;
+    -fx-border-width: 0;
+    -fx-cursor: hand;
+}
+.nav-item:hover {
+    -fx-background-color: -bg-subtle;
+    -fx-text-fill: -text;
+}
+.nav-item-active, .nav-item-active:hover {
+    -fx-background-color: -primary-subtle;
+    -fx-text-fill: -primary;
+}
+
+.content-area {
+    -fx-padding: 28 32;
+}
+
+/* Stat tiles */
+.stat-card {
+    -fx-background-color: -bg-subtle;
+    -fx-background-radius: 8;
+    -fx-padding: 18 20;
+}
+.stat-label {
+    -fx-text-fill: -primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.stat-value {
+    -fx-text-fill: -text;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+/* Choice cards (e.g. Create Exam: Manual vs Auto-Generate) */
+.choice-card {
+    -fx-background-color: -bg-subtle;
+    -fx-background-radius: 8;
+    -fx-border-color: -border-strong;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 22 24;
+    -fx-cursor: hand;
+}
+.choice-card:hover {
+    -fx-border-color: -primary;
+    -fx-background-color: -primary-subtle;
+}
+.choice-card-eyebrow {
+    -fx-text-fill: -primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.choice-card-title {
+    -fx-text-fill: -text;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+.choice-card-desc {
+    -fx-text-fill: -text-muted;
+    -fx-font-size: 13px;
+}
+
+/* Outlined feature/aside card */
+.highlight-card {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -text;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 20;
+}
+
+/* Flat list-row card used inside dashboards */
+.list-item-card {
+    -fx-background-color: -bg-subtle;
+    -fx-background-radius: 8;
+    -fx-padding: 16 18;
+}
+
+/* Workflow status pills (Pending / Approved / Rejected, etc.) */
+.status-pill {
+    -fx-background-radius: 20;
+    -fx-padding: 4 12;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.status-pill-neutral {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -border-strong;
+    -fx-border-width: 1;
+    -fx-border-radius: 20;
+    -fx-text-fill: -text-muted;
+}
+.status-pill-solid {
+    -fx-background-color: -primary-subtle;
+    -fx-text-fill: -primary;
+}
+.status-pill-outline {
+    -fx-background-color: -bg-surface;
+    -fx-border-color: -primary;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 20;
+    -fx-text-fill: -primary;
+}
+
+/* Answer-option rows (e.g. exam review) */
+.option-row {
+    -fx-padding: 6;
+    -fx-background-radius: 3;
+    -fx-background-color: -bg-subtle;
+}
+.option-row-correct {
+    -fx-background-color: -success-subtle-bg;
+    -fx-text-fill: -success-subtle-text;
+    -fx-font-weight: bold;
+}
+
+/* Chat bubbles */
+.chat-bubble {
+    -fx-padding: 8 12;
+    -fx-background-radius: 12;
+    -fx-font-size: 13px;
+}
+.chat-bubble-user {
+    -fx-background-color: -primary;
+    -fx-text-fill: white;
+}
+.chat-bubble-bot {
+    -fx-background-color: -bg-subtle-hover;
+    -fx-text-fill: -text;
+}
+
+/* ===================== Charts ===================== */
+
+.chart {
+    -fx-padding: 10;
+}
+.chart-title {
+    -fx-text-fill: -text;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+.axis {
+    -fx-tick-label-fill: -text-muted;
+}
+.chart-bar {
+    -fx-bar-fill: -primary;
+}

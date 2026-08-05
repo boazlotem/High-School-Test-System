@@ -1,21 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.image.ImageView?>
 
 
-<VBox spacing="15" prefHeight="700.0" prefWidth="650.0" style="-fx-font-family: 'Arial, sans-serif'; -fx-padding: 20; -fx-background-color: #f0f2f5;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ViewQuestionGUI">
+<VBox spacing="15" prefHeight="700.0" prefWidth="650.0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ViewQuestionGUI">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
     <children>
         <HBox alignment="CENTER_LEFT">
             <children>
-                <Label text="Question Details" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                <Label styleClass="page-title" text="Question Details" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Label fx:id="idLabel" text="ID: Q-0000" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
+                <Label fx:id="idLabel" styleClass="badge, badge-neutral" text="ID: Q-0000" />
             </children>
         </HBox>
         <Separator />
 
-        <GridPane hgap="20" vgap="10" style="-fx-background-color: #ffffff; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #dcdcdc; -fx-border-radius: 5;">
+        <GridPane hgap="20" vgap="10" styleClass="card-flush">
             <columnConstraints>
                 <ColumnConstraints prefWidth="100.0" />
                 <ColumnConstraints hgrow="ALWAYS" />
@@ -26,21 +30,21 @@
                 <RowConstraints />
             </rowConstraints>
             <children>
-                <Label text="Course:" style="-fx-font-weight: bold;" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Course:" GridPane.rowIndex="0" GridPane.columnIndex="0" />
                 <Label fx:id="courseLabel" text="[Course]" GridPane.rowIndex="0" GridPane.columnIndex="1" />
-                <Label text="Topic:" style="-fx-font-weight: bold;" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Topic:" GridPane.rowIndex="1" GridPane.columnIndex="0" />
                 <Label fx:id="topicLabel" text="[Topic]" GridPane.rowIndex="1" GridPane.columnIndex="1" />
-                <Label text="Difficulty:" style="-fx-font-weight: bold;" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Difficulty:" GridPane.rowIndex="2" GridPane.columnIndex="0" />
                 <Label fx:id="difficultyLabel" text="[Level]" GridPane.rowIndex="2" GridPane.columnIndex="1" />
             </children>
         </GridPane>
 
-        <HBox spacing="15" style="-fx-background-color: #ffffff; -fx-padding: 15; -fx-border-color: #dcdcdc; -fx-border-radius: 5;">
+        <HBox spacing="15" styleClass="card-flush">
             <children>
                 <VBox spacing="10" HBox.hgrow="ALWAYS">
                     <children>
-                        <Label text="Question text:" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
-                        <Label fx:id="questionTextLabel" wrapText="true" maxWidth="400.0" style="-fx-font-size: 15px; -fx-text-fill: #2c3e50;" />
+                        <Label styleClass="text-muted" text="Question text:" />
+                        <Label fx:id="questionTextLabel" maxWidth="Infinity" wrapText="true" />
                     </children>
                 </VBox>
                 <VBox alignment="TOP_RIGHT">
@@ -51,20 +55,20 @@
             </children>
         </HBox>
 
-        <VBox spacing="10" style="-fx-background-color: #ffffff; -fx-padding: 15; -fx-border-color: #dcdcdc; -fx-border-radius: 5;">
+        <VBox spacing="10" styleClass="card-flush">
             <children>
-                <Label text="Options:" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
-                <Label fx:id="ans1Label" style="-fx-padding: 10; -fx-background-color: #f8f9fa; -fx-border-color: #e9ecef; -fx-border-radius: 3;" maxWidth="Infinity" wrapText="true" />
-                <Label fx:id="ans2Label" style="-fx-padding: 10; -fx-background-color: #f8f9fa; -fx-border-color: #e9ecef; -fx-border-radius: 3;" maxWidth="Infinity" wrapText="true" />
-                <Label fx:id="ans3Label" style="-fx-padding: 10; -fx-background-color: #f8f9fa; -fx-border-color: #e9ecef; -fx-border-radius: 3;" maxWidth="Infinity" wrapText="true" />
-                <Label fx:id="ans4Label" style="-fx-padding: 10; -fx-background-color: #f8f9fa; -fx-border-color: #e9ecef; -fx-border-radius: 3;" maxWidth="Infinity" wrapText="true" />
+                <Label styleClass="text-muted" text="Options:" />
+                <Label fx:id="ans1Label" maxWidth="Infinity" styleClass="panel" wrapText="true" />
+                <Label fx:id="ans2Label" maxWidth="Infinity" styleClass="panel" wrapText="true" />
+                <Label fx:id="ans3Label" maxWidth="Infinity" styleClass="panel" wrapText="true" />
+                <Label fx:id="ans4Label" maxWidth="Infinity" styleClass="panel" wrapText="true" />
             </children>
         </VBox>
 
-        <HBox spacing="10" alignment="CENTER_LEFT" style="-fx-background-color: #e8f8f5; -fx-padding: 10; -fx-background-radius: 5; -fx-border-color: #a3e4d7; -fx-border-radius: 5;">
+        <HBox alignment="CENTER_LEFT" spacing="10" styleClass="callout, callout-success">
             <children>
-                <Label text="Correct Answer:" style="-fx-font-weight: bold; -fx-text-fill: #27ae60;" />
-                <Label fx:id="correctAnswerLabel" style="-fx-font-weight: bold; -fx-text-fill: #27ae60;" />
+                <Label styleClass="callout-title" text="Correct Answer:" />
+                <Label fx:id="correctAnswerLabel" styleClass="callout-title" />
             </children>
         </HBox>
 
@@ -73,7 +77,7 @@
 
         <HBox alignment="CENTER_RIGHT">
             <children>
-                <Button fx:id="backBtn" text="Back to Dashboard" onAction="#backToMain" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+                <Button fx:id="backBtn" onAction="#backToMain" styleClass="button" text="Back to Dashboard" />
             </children>
         </HBox>
     </children>

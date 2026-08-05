@@ -78,11 +78,11 @@ public class StudentViewResultGUI {
 
             VBox questionBox = new VBox(6);
             questionBox.setPadding(new javafx.geometry.Insets(10));
-            questionBox.setStyle("-fx-border-color: #bdc3c7; -fx-border-width: 1; -fx-border-radius: 5; -fx-background-color: #ffffff;");
+            questionBox.getStyleClass().add("card-flush");
 
             Label questionText = new Label((i + 1) + ". " + question.getQuestionText());
             questionText.setWrapText(true);
-            questionText.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+            questionText.getStyleClass().add("text-strong");
 
             if (question.getQuestionDrawing() != null) {
                 ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(question.getQuestionDrawing())));
@@ -109,15 +109,15 @@ public class StudentViewResultGUI {
 
                     if (isCorrectOption && isStudentAnswer) {
                         optionLabel.setText(optionLabel.getText() + "  (Your answer - Correct)");
-                        optionLabel.setStyle("-fx-text-fill: green; -fx-font-weight: bold;");
+                        optionLabel.getStyleClass().addAll("text-success", "text-strong");
                     }
                     else if (isCorrectOption) {
                         optionLabel.setText(optionLabel.getText() + "  (Correct answer)");
-                        optionLabel.setStyle("-fx-text-fill: green; -fx-font-weight: bold;");
+                        optionLabel.getStyleClass().addAll("text-success", "text-strong");
                     }
                     else if (isStudentAnswer) {
                         optionLabel.setText(optionLabel.getText() + "  (Your answer - Incorrect)");
-                        optionLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                        optionLabel.getStyleClass().addAll("text-danger", "text-strong");
                     }
 
                     questionBox.getChildren().add(optionLabel);
@@ -126,7 +126,7 @@ public class StudentViewResultGUI {
 
             if (studentAnswer == -1) {
                 Label unansweredLabel = new Label("No answer selected.");
-                unansweredLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                unansweredLabel.getStyleClass().addAll("text-danger", "text-strong");
                 questionBox.getChildren().add(unansweredLabel);
             }
 

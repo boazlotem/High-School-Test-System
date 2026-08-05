@@ -314,7 +314,7 @@ void handleGenerate(ActionEvent event)
             GradeStatistics sample = result.getStats(0);
             for (String band : sample.getDistribution().keySet()) {
                 TableColumn<Map<String, Object>, Number> bandCol = new TableColumn<>(band);
-                bandCol.setPrefWidth(70.0);
+                bandCol.setPrefWidth(85.0);
                 bandCol.setCellValueFactory(cd -> {
                     GradeStatistics st = (GradeStatistics) cd.getValue().get("stats");
                     Integer c = st.getDistribution().get(band);
