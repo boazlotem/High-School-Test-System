@@ -114,9 +114,9 @@ public class PrincipalControl
         ReportResult result = new ReportResult();
         if(obj instanceof Course)
         {
-            String course = (String) ((Course) obj).getId();
-            result.setTitle("Grades of course: " + course);
-        } else if (obj instanceof Teacher)
+            result.setTitle("Grades of course: " + ((Course) obj).getCourseName());
+        }
+        else if (obj instanceof Teacher)
         {
             String teacher=(String) ((Teacher)obj).getPersonalName();
             result.setTitle("Grades of teacher: " + teacher);

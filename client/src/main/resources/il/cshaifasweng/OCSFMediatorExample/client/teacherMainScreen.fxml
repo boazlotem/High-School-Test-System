@@ -64,7 +64,7 @@
                         <Button onAction="#handleQuestionBank" prefHeight="110.0" prefWidth="260.0" styleClass="portal-card" text="📖  Question Bank" GridPane.columnIndex="0" GridPane.rowIndex="0" />
                         <Button onAction="#handleExamDashBoard" prefHeight="110.0" prefWidth="260.0" styleClass="portal-card" text="🎓  Exam Dashboard" GridPane.columnIndex="1" GridPane.rowIndex="0" />
                         <Button onAction="#handleCheckedExams" prefHeight="110.0" prefWidth="260.0" styleClass="portal-card" text="✅  Checked Exams Dashboard" wrapText="true" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-                        <Button onAction="#handleCreateBot" prefHeight="110.0" prefWidth="260.0" styleClass="portal-card" text="🤖  Create Bot" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <Button onAction="#handleCreateBot" prefHeight="110.0" prefWidth="260.0" styleClass="portal-card" text="🤖  Bot Dashboard" GridPane.columnIndex="1" GridPane.rowIndex="1" />
                     </children>
                 </GridPane>
             </children>
