@@ -2,8 +2,6 @@ package il.cshaifasweng.OCSFMediatorExample.server;
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import org.hibernate.Session;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 public class App
 {
@@ -15,160 +13,122 @@ public class App
 
         try {
             // ==========================================
-            // 1.  יצירת קורסים, מורה, סטודנט
+            // 1. Courses  (courseID, name, subjectID)
             // ==========================================
-            Course math = new Course("10", "Math", "12");
-            Course cs = new Course("11", "Computer Science", "13");
-            Course physics = new Course("14", "Physics", "15");
-
-            Teacher testTeacher = new Teacher(123456789, "admin", "1234", "Test");
-            testTeacher.addCourse(math);
-            testTeacher.addCourse(cs);
-            testTeacher.addCourse(physics);
+            Course math    = new Course("101", "Math",             "20");
+            Course cs      = new Course("102", "Computer Science", "21");
+            Course physics = new Course("103", "Physics",          "22");
+            Course english = new Course("104", "English",          "23");
 
             session.save(math);
             session.save(cs);
             session.save(physics);
-            Principal principal = new Principal(67676767, "principal", "1234", "Test2");
+            session.save(english);
 
-            testTeacher.addCourse(math);
-            testTeacher.addCourse(cs);
+            // ==========================================
+            // 2. Teachers
+            // ==========================================
+            Teacher teacher1 = new Teacher(100000001, "teacher1", "1234", "Tomer Bercovich");
+            teacher1.addCourse(math);
+            teacher1.addCourse(cs);
 
-            Teacher testTeacher2 = new Teacher(111111111, "teacher2", "1234", "Test2");
-            testTeacher2.addCourse(math);
+            Teacher teacher2 = new Teacher(100000002, "teacher2", "1234", "Boaz Lotem");
+            teacher2.addCourse(physics);
+            teacher2.addCourse(english);
 
-            CourseHead h1 = new CourseHead(111,"amit","1111","amiti","12");
-            session.save(h1);
+            Teacher teacher3 = new Teacher(100000003, "teacher3", "1234", "Yossi Cohen");
+            teacher3.addCourse(math);
+            teacher3.addCourse(physics);
 
-            session.save(math);
-            session.save(cs);
-            session.save(testTeacher);
-            session.save(testTeacher2);
+            session.save(teacher1);
+            session.save(teacher2);
+            session.save(teacher3);
+
+            // ==========================================
+            // 3. Course Heads - one per subject
+            // ==========================================
+            CourseHead mathHead    = new CourseHead(200000001, "head_math",    "1234", "Ruth Mizrahi", "20");
+            CourseHead csHead      = new CourseHead(200000002, "head_cs",      "1234", "Netanel Siso ",  "21");
+            CourseHead physicsHead = new CourseHead(200000003, "head_physics", "1234", "Maya Shani",   "22");
+            CourseHead englishHead = new CourseHead(200000004, "head_english", "1234", "Niv Sofir",   "23");
+
+            session.save(mathHead);
+            session.save(csHead);
+            session.save(physicsHead);
+            session.save(englishHead);
+
+            // ==========================================
+            // 4. Principal
+            // ==========================================
+            Principal principal = new Principal(300000001, "principal", "1234", "Amit Erez");
             session.save(principal);
 
-            Student testStudent = new Student(0, "student", "1234", "Student Test");
-            testStudent.addCourse(math);
-            session.save(testStudent);
+            // ==========================================
+            // 5. Students
+            // ==========================================
+            Student student1 = new Student(400000001, "student1", "1234", "Omer Katz");
+            student1.addCourse(math);
+            student1.addCourse(cs);
 
-            Student testStudent1 = new Student(1, "student1", "1234", "Student Test1");
-            testStudent1.addCourse(math);
-            session.save(testStudent1);
+            Student student2 = new Student(400000002, "student2", "1234", "Lior Ben-David");
+            student2.addCourse(physics);
+            student2.addCourse(english);
 
-            Student testStudent2 = new Student(207432592, "niv", "1234", "Niv Sofir");
-            testStudent2.addCourse(cs);
-            session.save(testStudent2);
+            Student student3 = new Student(400000003, "student3", "1234", "Tal Avraham");
+            student3.addCourse(math);
+            student3.addCourse(physics);
+            student3.addCourse(english);
+
+            session.save(student1);
+            session.save(student2);
+            session.save(student3);
 
             // ==========================================
-            // 2. שאלות - קורס מתמטיקה ("10")
+            // 6. Questions - 2 per course
             // ==========================================
+            // NOTE: correctAnswer is a 0-BASED index into the options array
+            // (that is how DataManager.calculateGrade and TakeExamGUI treat it).
+
+            // Math ("101")
             String[] mOpt1 = {"90 degrees", "180 degrees", "270 degrees", "360 degrees"};
-            Question mQ1 = new Question("10", "Geometry", "Easy",
-                    "What is the sum of the internal angles in a triangle?", mOpt1, 1, "000");
+            Question mQ1 = new Question("101", "Geometry", "Easy",
+                    "What is the sum of the internal angles in a triangle?", mOpt1, 1, "001");
 
-            String[] mOpt2 = {"11", "25", "30", "35"};
-            Question mQ2 = new Question("10", "Algebra", "Easy",
-                    "What is 5 * 6?", mOpt2, 2, "001");
+            String[] mOpt2 = {"x", "2x", "x^2", "2"};
+            Question mQ2 = new Question("101", "Calculus", "Medium",
+                    "What is the derivative of x^2?", mOpt2, 1, "002");
 
-            String[] mOpt3 = {"x", "2x", "x^2", "2"};
-            Question mQ3 = new Question("10", "Calculus", "Medium", "What is the derivative of x^2?", mOpt3, 2, "002");
-
-            String[] mOpt4 = {"a^2+b^2=c^2", "a+b=c", "E=mc^2", "2a+2b=c"};
-            Question mQ4 = new Question("10", "Geometry", "Hard", "What is the Pythagorean theorem?", mOpt4, 1, "003");
-
-            session.save(mQ1); session.save(mQ2); session.save(mQ3); session.save(mQ4);
-
-            // ==========================================
-            // 3. שאלות - קורס מדעי המחשב ("11")
-            // ==========================================
+            // Computer Science ("102")
             String[] cOpt1 = {"Object Oriented Programming", "Only Object Programming", "Overload Object Parameter", "None of the above"};
-            Question cQ1 = new Question("11", "Basics", "Easy", "What does OOP stand for?", cOpt1, 1, "000");
+            Question cQ1 = new Question("102", "Basics", "Easy",
+                    "What does OOP stand for?", cOpt1, 0, "001");
 
-            String[] cOpt2 = {"int", "boolean", "String", "double"};
-            Question cQ2 = new Question("11", "Java Basics", "Medium", "Which of the following is NOT a primitive type in Java?", cOpt2, 3, "001");
+            String[] cOpt2 = {"O(1)", "O(n)", "O(n log n)", "O(log n)"};
+            Question cQ2 = new Question("102", "Algorithms", "Hard",
+                    "What is the worst-case time complexity of Binary Search?", cOpt2, 3, "002");
 
-            String[] cOpt3 = {"O(1)", "O(n)", "O(n log n)", "O(log n)"};
-            Question cQ3 = new Question("11", "Algorithms", "Hard", "What is the worst-case time complexity of Binary Search?", cOpt3, 4, "002");
+            // Physics ("103")
+            String[] pOpt1 = {"Newton", "Joule", "Watt", "Pascal"};
+            Question pQ1 = new Question("103", "Mechanics", "Easy",
+                    "What is the SI unit of force?", pOpt1, 0, "001");
 
-            String[] cOpt4 = {"Server Query Language", "Structured Query Language", "System Query Logic", "Simple Question Language"};
-            Question cQ4 = new Question("11", "Databases", "Medium", "What does SQL stand for?", cOpt4, 2, "003");
+            String[] pOpt2 = {"E=mc^2", "F=ma", "V=IR", "PV=nRT"};
+            Question pQ2 = new Question("103", "Relativity", "Medium",
+                    "Which equation expresses mass-energy equivalence?", pOpt2, 0, "002");
 
-            session.save(cQ1); session.save(cQ2); session.save(cQ3); session.save(cQ4);
+            // English ("104")
+            String[] eOpt1 = {"Noun", "Verb", "Adjective", "Adverb"};
+            Question eQ1 = new Question("104", "Grammar", "Easy",
+                    "Which part of speech describes an action?", eOpt1, 1, "001");
 
-            // ==========================================
-            // 4. מבחנים - קורס מתמטיקה
-            // ==========================================
-            List<Question> mathExam1Questions = new ArrayList<>(java.util.Arrays.asList(mQ1, mQ2));
-            List<Integer> mathExam1Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
-            // מבחן 1: מאושר (status = true)
-            Exam mathExam1 = new Exam("00", "10", "12", "No calculators allowed", "Good luck!", "123456789","testTeacher", 90, mathExam1Questions, mathExam1Points, "Math");
-            mathExam1.setExamStatus(Exam.ExamStatus.APPROVED);
-            session.save(mathExam1);
+            String[] eOpt2 = {"William Shakespeare", "Charles Dickens", "Jane Austen", "Mark Twain"};
+            Question eQ2 = new Question("104", "Literature", "Medium",
+                    "Who wrote the play 'Hamlet'?", eOpt2, 0, "002");
 
-            List<Integer> ans=new ArrayList<>();
-            ans.add(2);
-            ans.add(3);
-            SolvedExam solvedExam1=new SolvedExam(mathExam1, "123", ans, 45);
-            session.save(solvedExam1);
-            List<Integer> ans1=new ArrayList<>();
-            ans1.add(2);
-            ans1.add(1);
-            SolvedExam solvedExam2=new SolvedExam(mathExam1, "124", ans1, 55);
-            session.save(solvedExam2);
-
-
-            List<Question> mathExam2Questions = new ArrayList<>(java.util.Arrays.asList(mQ3, mQ4));
-            List<Integer> mathExam2Points = new ArrayList<>(java.util.Arrays.asList(40, 60));
-            // מבחן 2: ממתין לאישור
-            Exam mathExam2 = new Exam("01", "10", "12", "Check formulas carefully", " ", "123456789", "testTeacher", 120, mathExam2Questions, mathExam2Points, "Math");
-            session.save(mathExam2);
-
-            // מבחן 3: ממתין לאישור - של teacher2
-            List<Question> mathExam3Questions = new ArrayList<>(java.util.Arrays.asList(mQ1, mQ3));
-            List<Integer> mathExam3Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
-            Exam mathExam3 = new Exam("02", "10", "12", "Teacher2 notes", "Good luck!", "111111111", "Test2", 60, mathExam3Questions, mathExam3Points, "Math");
-            session.save(mathExam3);
-
-            // ==========================================
-            // 5. מבחנים - קורס מדעי המחשב
-            // ==========================================
-            List<Question> csExam1Questions = new ArrayList<>(java.util.Arrays.asList(cQ1, cQ2, cQ4));
-            List<Integer> csExam1Points = new ArrayList<>(java.util.Arrays.asList(30, 30, 40));
-            // מבחן 1: מאושר (status = true)
-            Exam csExam1 = new Exam("00", "11", "13", "Open material", "Write clean code", "123456789", "testTeacher", 60, csExam1Questions, csExam1Points, "Computer Science");
-            csExam1.setExamStatus(Exam.ExamStatus.APPROVED);
-            session.save(csExam1);
-
-            List<Question> csExam2Questions = new ArrayList<>(java.util.Arrays.asList(cQ3, cQ4));
-            List<Integer> csExam2Points = new ArrayList<>(java.util.Arrays.asList(50, 50));
-            // מבחן 2: ממתין לאישור
-            Exam csExam2 = new Exam("01", "11", "13", "Focus on complexity", "Pay attention to time","123456789", "testTeacher", 180, csExam2Questions, csExam2Points, "Computer Science");
-            session.save(csExam2);
-
-            // ==========================================
-            // 6. Active Exams - מבחנים פעילים עם קוד ביצוע
-            // ==========================================
-
-            // קוד תקין: הסטודנט רשום לקורס מתמטיקה
-            ActiveExam activeMathExam = new ActiveExam(
-                    "120010",
-                    mathExam1,
-                    mathExam1.getExamTime(),
-                    java.time.LocalDateTime.now().minusMinutes(10),
-                    java.time.LocalDateTime.now().plusHours(2),
-                    "M123"
-            );
-            session.save(activeMathExam);
-
-            // קוד קיים אבל הסטודנט לא רשום לקורס מדעי המחשב
-            ActiveExam activeCsExam = new ActiveExam(
-                    "130011",
-                    csExam1,
-                    csExam1.getExamTime(),
-                    java.time.LocalDateTime.now().minusMinutes(10),
-                    java.time.LocalDateTime.now().plusHours(2),
-                    "C123"
-            );
-            session.save(activeCsExam);
+            session.save(mQ1); session.save(mQ2);
+            session.save(cQ1); session.save(cQ2);
+            session.save(pQ1); session.save(pQ2);
+            session.save(eQ1); session.save(eQ2);
 
             session.getTransaction().commit();
 
