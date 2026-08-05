@@ -84,7 +84,7 @@ CourseHeadViewExamGUI {
         currentExam = exam;
         examNumLabel.setText("Exam " + exam.getExamNum());
         examIdLabel.setText(exam.getExamID());
-        courseLabel.setText(exam.getCourseID());
+        courseLabel.setText(exam.getCourseName());
         subjectLabel.setText(exam.getSubjectID());
         teacherLabel.setText(exam.getTeacherName());
         durationLabel.setText(String.valueOf(exam.getExamTime()));
