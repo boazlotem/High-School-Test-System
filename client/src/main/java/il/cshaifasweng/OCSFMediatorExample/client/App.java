@@ -6,6 +6,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import java.io.IOException;
 import org.greenrobot.eventbus.EventBus;
@@ -17,6 +18,8 @@ public class App extends Application {
     private static Scene scene;
     private SimpleClient client;
 
+    private static final String[] ICON_SIZES = {"16", "32", "64", "128", "256", "512"};
+
     @Override
     public void start(Stage stage) throws IOException
     {
@@ -25,6 +28,10 @@ public class App extends Application {
     	client.openConnection();
         scene = new Scene(loadFXML("login"), 640, 480);
         stage.setScene(scene);
+        stage.setTitle("HSTS - High School Testing System");
+        for (String size : ICON_SIZES) {
+            stage.getIcons().add(new Image(App.class.getResourceAsStream("images/hsts-icon-" + size + ".png")));
+        }
         stage.show();
     }
 
