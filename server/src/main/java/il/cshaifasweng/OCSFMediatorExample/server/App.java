@@ -9,6 +9,16 @@ public class App
 
     public static void generateTestData() {
         Session session = DataManager.getSessionFactory().openSession();
+
+        User existingUser = session.createQuery("FROM User", User.class)
+                .setMaxResults(1)
+                .uniqueResult();
+        if (existingUser != null) {
+            System.out.println("Database already contains data — skipping seed.");
+            session.close();
+            return;
+        }
+
         session.beginTransaction();
 
         try {
