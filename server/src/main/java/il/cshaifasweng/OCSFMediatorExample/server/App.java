@@ -2,6 +2,9 @@ package il.cshaifasweng.OCSFMediatorExample.server;
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import org.hibernate.Session;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 public class App
 {
@@ -108,6 +111,22 @@ public class App
             Question mQ2 = new Question("101", "Calculus", "Medium",
                     "What is the derivative of x^2?", mOpt2, 1, "002");
 
+            String[] mOpt3 = {"11", "25", "30", "35"};
+            Question mQ3 = new Question("101", "Algebra", "Easy",
+                    "What is 5 * 6?", mOpt3, 2, "003");
+
+            String[] mOpt4 = {"a^2+b^2=c^2", "a+b=c", "E=mc^2", "2a+2b=c"};
+            Question mQ4 = new Question("101", "Geometry", "Hard",
+                    "What is the Pythagorean theorem?", mOpt4, 0, "004");
+
+            String[] mOpt5 = {"2", "4", "6", "8"};
+            Question mQ5 = new Question("101", "Algebra", "Easy",
+                    "Solve for x: 2x + 6 = 14", mOpt5, 1, "005");
+
+            String[] mOpt6 = {"3.14", "3.41", "2.14", "3.12"};
+            Question mQ6 = new Question("101", "Geometry", "Medium",
+                    "What is the value of pi rounded to two decimal places?", mOpt6, 0, "006");
+
             // Computer Science ("102")
             String[] cOpt1 = {"Object Oriented Programming", "Only Object Programming", "Overload Object Parameter", "None of the above"};
             Question cQ1 = new Question("102", "Basics", "Easy",
@@ -135,10 +154,33 @@ public class App
             Question eQ2 = new Question("104", "Literature", "Medium",
                     "Who wrote the play 'Hamlet'?", eOpt2, 0, "002");
 
-            session.save(mQ1); session.save(mQ2);
+            session.save(mQ1); session.save(mQ2); session.save(mQ3);
+            session.save(mQ4); session.save(mQ5); session.save(mQ6);
             session.save(cQ1); session.save(cQ2);
             session.save(pQ1); session.save(pQ2);
             session.save(eQ1); session.save(eQ2);
+
+            // ==========================================
+            // 7. Exam - Math, PENDING (deliberately NOT published as an ActiveExam,
+            //    so no student can enter it; the Math CourseHead reviews it first)
+            // ==========================================
+            List<Question> mathExamQuestions = new ArrayList<>(Arrays.asList(mQ1, mQ3, mQ5, mQ6));
+            List<Integer> mathExamPoints = new ArrayList<>(Arrays.asList(25, 25, 25, 25));
+
+            Exam mathExam = new Exam(
+                    "01",                // examID   -> examNum "2010101"
+                    "101",                      // courseID (Math)
+                    "20",                       // subjectID
+                    "No calculators allowed",   // teacherNotes
+                    "Good luck!",               // studentNotes
+                    "100000001",                // teacherID (admin)
+                    "Admin Teacher",            // teacherName
+                    90,                         // examTime (minutes)
+                    mathExamQuestions,
+                    mathExamPoints,
+                    "Math"
+            );
+            session.save(mathExam);
 
             session.getTransaction().commit();
 
