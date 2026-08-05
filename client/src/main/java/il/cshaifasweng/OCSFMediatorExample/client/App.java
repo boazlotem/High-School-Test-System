@@ -16,17 +16,15 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 public class App extends Application {
 
     private static Scene scene;
-    private SimpleClient client;
 
     private static final String[] ICON_SIZES = {"16", "32", "64", "128", "256", "512"};
 
     @Override
     public void start(Stage stage) throws IOException
     {
-    	client = SimpleClient.getClient();
-        // creates a connection to the server and opens the login screen
-    	client.openConnection();
-        scene = new Scene(loadFXML("login"), 640, 480);
+        // opens the connect screen, which asks for the server address and only
+        // moves on to the login screen once the connection is established
+        scene = new Scene(loadFXML("connect"), 640, 480);
         stage.setScene(scene);
         stage.setTitle("HSTS - High School Testing System");
         for (String size : ICON_SIZES) {
@@ -48,6 +46,7 @@ public class App extends Application {
 	public void stop() throws Exception {
 		// TODO Auto-generated method stub
 
+        SimpleClient client = SimpleClient.getClientIfExists();
         if (client != null && client.isConnected()) {
             try {
 
