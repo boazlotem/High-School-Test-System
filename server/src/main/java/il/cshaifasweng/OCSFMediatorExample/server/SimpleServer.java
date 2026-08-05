@@ -17,6 +17,11 @@ public class SimpleServer extends AbstractServer
 {
 	private static ArrayList<SubscribedClient> SubscribersList = new ArrayList<>();
 
+	public SimpleServer(int port) {
+		super(port);
+		
+	}
+
 	@Override
 	protected void handleMessageFromClient(Object msg, ConnectionToClient client)
 	{
@@ -26,6 +31,7 @@ public class SimpleServer extends AbstractServer
 
 			try {
 				switch (command) {
+					// ===================== Session & authentication =====================
 					case "LOGIN_REQUEST":
 					{
 						String[] details = (String[]) message.getData();
@@ -68,6 +74,23 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// on logout button clicked
+					case "LOGOUT_REQUEST":
+					{
+						int userId = (int) message.getData();
+						// update the user's login status in the database to false (logged out)
+						DataManager.updateUserLoginStatus(userId, false);
+						break;
+					}
+					// on x clicked
+					case "CLIENT_DISCONNECTING":
+					{
+						int userId = (int) message.getData();
+						DataManager.updateUserLoginStatus(userId, false);
+						break;
+					}
+
+					// ========================== Question bank ===========================
 					case "GET_QUESTIONS":
 					{
 						List<Course> courseList=(List<Course>)message.getData();
@@ -79,6 +102,33 @@ public class SimpleServer extends AbstractServer
 						{
 							ArrayList<Question> cleanQuestions = getCleanQuestionsList(questions);
 							client.sendToClient(new Message("QUESTIONS_LIST", cleanQuestions));
+						}
+						break;
+					}
+					case "GET_ALL_QUESTIONS":
+					{
+						List<Question> allQuestions = DataManager.getAllQuestions();
+						if (allQuestions == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							ArrayList<Question> cleanQuestions = getCleanQuestionsList(allQuestions);
+							client.sendToClient(new Message("ALL_QUESTIONS_LIST", cleanQuestions));
+						}
+						break;
+					}
+					case "SAVE_NEW_QUESTION":
+					{
+						Question newQuestion= (Question) message.getData();
+						boolean success = DataManager.saveNewQuestion(newQuestion);
+						if(success)
+						{
+							client.sendToClient(new Message("SAVE_SUCCESS"));
+							notifyPrincipal();
+						}
+						else
+						{
+							client.sendToClient(new Message("SAVE_FAILED"));
 						}
 						break;
 					}
@@ -115,37 +165,40 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-
-					// on x clicked
-					case "CLIENT_DISCONNECTING":
+					case "GET_TOPICS":
 					{
-						int userId = (int) message.getData();
-						DataManager.updateUserLoginStatus(userId, false);
-						break;
-					}
-					// on logout button clicked
-					case "LOGOUT_REQUEST":
-					{
-						int userId = (int) message.getData();
-						// update the user's login status in the database to false (logged out)
-						DataManager.updateUserLoginStatus(userId, false);
-						break;
-					}
-					case "SAVE_NEW_QUESTION":
-					{
-						Question newQuestion= (Question) message.getData();
-						boolean success = DataManager.saveNewQuestion(newQuestion);
-						if(success)
+						List<String> topicList=DataManager.getTopics((String) message.getData());
+						if(topicList== null)
 						{
-							client.sendToClient(new Message("SAVE_SUCCESS"));
-							notifyPrincipal();
+							client.sendToClient(new Message("TOPIC_ERROR"));
+						}
+						else
+							client.sendToClient(new Message("TOPIC_LIST", topicList));
+						break;
+					}
+					case "GET_AUTO_EXAM_QUESTIONS":
+					{
+						Object [] messageData= (Object[]) message.getData();
+						String courseID= (String) messageData[0];
+						int numOfQuestions=(int)messageData[1];
+						List<String> topics= (List<String>) messageData[2];
+						List<String> difficultyLevel= (List<String>) messageData[3];
+						List<Question> matchingQuestions = DataManager.getQuestionsForAutoExam(courseID, topics, difficultyLevel);
+						if (matchingQuestions == null || matchingQuestions.size() < numOfQuestions)
+						{
+							client.sendToClient(new Message("AUTO_EXAM_FAILED"));
 						}
 						else
 						{
-							client.sendToClient(new Message("SAVE_FAILED"));
+							shuffle(matchingQuestions);
+							List<Question> selectedQuestions = matchingQuestions.subList(0, numOfQuestions);
+							ArrayList<Question> cleanQuestions = getCleanQuestionsList(selectedQuestions);
+							client.sendToClient(new Message("AUTO_EXAM_SUCCESS", cleanQuestions));
 						}
 						break;
 					}
+
+					// ========================== Exam authoring ==========================
 					case "SAVE_NEW_EXAM":
 					{
 						Exam newExam=(Exam)message.getData();
@@ -160,22 +213,6 @@ public class SimpleServer extends AbstractServer
 						else
 						{
 							client.sendToClient(new Message("EXAM_SAVE_FAILED"));
-						}
-						break;
-					}
-					case "GET_EXAMS":
-					{
-						Object [] arr=(Object[]) message.getData();
-						List<Course> courseListExam=(List<Course>) arr[0];
-						Exam.ExamStatus status= (Exam.ExamStatus) arr[1];
-						List<Exam> exams = DataManager.getExams(courseListExam, status);
-						if (exams == null) {
-							client.sendToClient(new Message("SERVER_ERROR", null));
-						}
-						else
-						{
-							ArrayList<Exam> cleanExams = getCleanExamsList(exams);
-							client.sendToClient(new Message("EXAM_LIST", cleanExams));
 						}
 						break;
 					}
@@ -196,7 +233,52 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "GET_EXAMS":
+					{
+						Object [] arr=(Object[]) message.getData();
+						List<Course> courseListExam=(List<Course>) arr[0];
+						Exam.ExamStatus status= (Exam.ExamStatus) arr[1];
+						List<Exam> exams = DataManager.getExams(courseListExam, status);
+						if (exams == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							ArrayList<Exam> cleanExams = getCleanExamsList(exams);
+							client.sendToClient(new Message("EXAM_LIST", cleanExams));
+						}
+						break;
+					}
+					case "GET_ALL_EXAMS":
+					{
+						List<Exam> allExams = DataManager.getAllExams();
+						if (allExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else {
+							ArrayList<Exam> cleanExams = getCleanExamsList(allExams);
+							client.sendToClient(new Message("ALL_EXAMS_LIST", cleanExams));
+						}
+						break;
+					}
 
+					// ==================== Exam approval (CourseHead) ====================
+					case "GET_EXAMS_TO_APPROVE":
+					{
+						// the server checks who is the client from getInfo
+						User loggedInUser = (User) client.getInfo("user");
+						String subject = (loggedInUser instanceof CourseHead) ? ((CourseHead) loggedInUser).getSubject() : null;
+						List<Exam> examsToApprove = DataManager.getExamsByStatus(subject, Exam.ExamStatus.PENDING);
+						if (examsToApprove == null) {
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							ArrayList<Exam> cleanExamsToApprove = getCleanExamsList(examsToApprove);
+							client.sendToClient(new Message("EXAMS_PENDING_LIST", cleanExamsToApprove));
+						}
+						break;
+					}
 					case "APPROVE_EXAM":
 					{
 						User approveRequester = (User) client.getInfo("user");
@@ -244,22 +326,6 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "GET_EXAMS_TO_APPROVE":
-					{
-						// the server checks who is the client from getInfo
-						User loggedInUser = (User) client.getInfo("user");
-						String subject = (loggedInUser instanceof CourseHead) ? ((CourseHead) loggedInUser).getSubject() : null;
-						List<Exam> examsToApprove = DataManager.getExamsByStatus(subject, Exam.ExamStatus.PENDING);
-						if (examsToApprove == null) {
-							client.sendToClient(new Message("SERVER_ERROR", null));
-						}
-						else
-						{
-							ArrayList<Exam> cleanExamsToApprove = getCleanExamsList(examsToApprove);
-							client.sendToClient(new Message("EXAMS_PENDING_LIST", cleanExamsToApprove));
-						}
-						break;
-					}
 					case "GET_APPROVED_EXAMS":
 					{
 						User loggedInUser = (User) client.getInfo("user");
@@ -290,6 +356,28 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+
+					// ==================== Active exams & publishing =====================
+					case "PUBLISH_ACTIVE_EXAM":
+					{
+						ActiveExam activeExamToPublish = (ActiveExam) message.getData();
+						if(DataManager.updateExam((Exam)activeExamToPublish.getExam()))
+						{
+							boolean success = DataManager.saveActiveExam(activeExamToPublish);
+							if (success)
+							{
+								client.sendToClient(new Message("PUBLISH_SUCCESS", activeExamToPublish.getExam()));
+							}
+							else
+							{
+								client.sendToClient(new Message("PUBLISH_FAILED", activeExamToPublish.getExam()));
+							}
+						}
+						else
+							client.sendToClient(new Message("UPDATE_EXAM_ERROR", activeExamToPublish.getExam()));
+
+						break;
+					}
 					case "GET_ACTIVE_EXAMS":
 					{
 						List<Course> coursesList= (List<Course>) message.getData();
@@ -307,49 +395,180 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "GET_AUTO_EXAM_QUESTIONS":
+					case "UPDATE_ACTIVE_EXAM_TIME":
 					{
-						Object [] messageData= (Object[]) message.getData();
-						String courseID= (String) messageData[0];
-						int numOfQuestions=(int)messageData[1];
-						List<String> topics= (List<String>) messageData[2];
-						List<String> difficultyLevel= (List<String>) messageData[3];
-						List<Question> matchingQuestions = DataManager.getQuestionsForAutoExam(courseID, topics, difficultyLevel);
-						if (matchingQuestions == null || matchingQuestions.size() < numOfQuestions)
+						Object[] extensionData = (Object[]) message.getData();
+						ActiveExam activeExam = (ActiveExam) extensionData[0];
+
+						boolean success = DataManager.extendActiveExamTime(activeExam);
+
+						if (success)
 						{
-							client.sendToClient(new Message("AUTO_EXAM_FAILED"));
+							this.sendToAllClients(new Message("TIME_EXTENDED", extensionData));
+						}
+						break;
+					}
+					case "CHECK_EXAM_CODE":
+					{
+						Object[] data = (Object[]) message.getData();
+
+						int studentId = (int) data[0];
+						String activationCode = ((String) data[1]).trim();
+
+						ActiveExam activeExam = DataManager.getActiveExamByActivationCode(activationCode);
+
+						if (activeExam == null || activeExam.getExam() == null) {
+							client.sendToClient(new Message("EXAM_CODE_NOT_FOUND"));
+							break;
+						}
+
+						String courseId = activeExam.getExam().getCourseID();
+
+						boolean isRegistered = DataManager.isStudentRegisteredToCourse(studentId, courseId);
+
+						if (!isRegistered) {
+							client.sendToClient(new Message("STUDENT_NOT_REGISTERED_TO_COURSE"));
+							break;
+						}
+
+						boolean alreadySubmitted = DataManager.hasStudentSubmittedExam(
+								studentId,
+								activeExam.getExam().getExamNum()
+						);
+
+						if (alreadySubmitted) {
+							client.sendToClient(new Message("EXAM_ALREADY_SUBMITTED"));
+							break;
+						}
+
+						ArrayList<ActiveExam> activeExamList = new ArrayList<>();
+						activeExamList.add(activeExam);
+
+						ActiveExam cleanActiveExam = getCleanActiveExamsList(activeExamList).get(0);
+
+						client.sendToClient(new Message("EXAM_CODE_VALID", cleanActiveExam));
+
+						break;
+					}
+
+					// ======================= Sitting & submission =======================
+					case "SUBMIT_SOLVED_EXAM":
+					{
+						User submitter = (User) client.getInfo("user");
+
+						if (!(submitter instanceof Student)) {
+							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
+							break;
+						}
+
+						SolvedExam solvedExam = (SolvedExam) message.getData();
+						solvedExam.setStudentID(String.valueOf(submitter.getUserID()));
+
+						String courseId = null;
+
+						if (solvedExam.getExamInstance() != null) {
+							courseId = solvedExam.getExamInstance().getCourseID();
+
+							boolean alreadySubmitted = DataManager.hasStudentSubmittedExam(
+									submitter.getUserID(),
+									solvedExam.getExamInstance().getExamNum()
+							);
+
+							if (alreadySubmitted) {
+								client.sendToClient(new Message("EXAM_ALREADY_SUBMITTED"));
+								break;
+							}
+						}
+
+						boolean success = DataManager.saveSolvedExam(solvedExam);
+
+						if (success) {
+							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_SUCCESS"));
+
+							if (courseId != null) {
+								notifyTeachersOfCourse(courseId, "CHECKED_EXAMS_UPDATED");
+							}
+
+						} else {
+							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
+						}
+
+						break;
+					}
+					case "GET_SOLVED_EXAMS":
+					{
+						List<Course> coursesList= (List<Course>) message.getData();
+						List<SolvedExam> solvedExams = DataManager.getSolvedExams(coursesList);
+						if(solvedExams==null)
+						{
+							client.sendToClient(new Message("SERVER_ERROR"));
 						}
 						else
 						{
-							shuffle(matchingQuestions);
-							List<Question> selectedQuestions = matchingQuestions.subList(0, numOfQuestions);
-							ArrayList<Question> cleanQuestions = getCleanQuestionsList(selectedQuestions);
-							client.sendToClient(new Message("AUTO_EXAM_SUCCESS", cleanQuestions));
+							ArrayList<SolvedExam> cleanSolvedExams = getCleanSolvedExamsList(solvedExams);
+							System.out.println("Sending SOLVED_EXAM_LIST to client. Size = " + cleanSolvedExams.size());
+							client.sendToClient(new Message("SOLVED_EXAM_LIST", cleanSolvedExams));
 						}
 						break;
 					}
-					case "GET_ALL_QUESTIONS":
+
+					// ======================== Grading & results =========================
+					case "SAVE_CHECKED_EXAM":
 					{
-						List<Question> allQuestions = DataManager.getAllQuestions();
-						if (allQuestions == null) {
-							client.sendToClient(new Message("SERVER_ERROR", null));
+						CheckedExam checkedExam= (CheckedExam) message.getData();
+						boolean success = DataManager.saveOrUpdateCheckedExam(checkedExam, "");
+						if (success)
+						{
+							client.sendToClient(new Message("CHECKED_EXAM_SAVE_SUCCESS"));
 						}
-						else {
-							ArrayList<Question> cleanQuestions = getCleanQuestionsList(allQuestions);
-							client.sendToClient(new Message("ALL_QUESTIONS_LIST", cleanQuestions));
+						else
+						{
+							client.sendToClient(new Message("CHECKED_EXAM_SAVE_FAILED"));
 						}
 						break;
 					}
-					case "GET_ALL_EXAMS":
+					case "FIND_CHECKED_EXAM":
 					{
-						List<Exam> allExams = DataManager.getAllExams();
-						if (allExams == null) {
-							client.sendToClient(new Message("SERVER_ERROR", null));
+						SolvedExam solvedExam = (SolvedExam) message.getData();
+
+						System.out.println("FIND_CHECKED_EXAM request for solvedExam id: " + solvedExam.getId());
+
+						CheckedExam found = DataManager.findCheckedExamBySolvedExam(solvedExam);
+
+						if (found != null) {
+							CheckedExam cleanCheckedExam = getCleanCheckedExam(found);
+
+							if (cleanCheckedExam != null) {
+								System.out.println("FOUND_CHECKED_EXAM sent to client. Grade: " + cleanCheckedExam.getGrade());
+								client.sendToClient(new Message("FOUND_CHECKED_EXAM", cleanCheckedExam));
+							} else {
+								System.out.println("CheckedExam found but clean object failed.");
+								client.sendToClient(new Message("SERVER_ERROR"));
+							}
+
+						} else {
+							System.out.println("No CheckedExam found for solvedExam id: " + solvedExam.getId());
+							client.sendToClient(new Message("SERVER_ERROR"));
 						}
-						else {
-							ArrayList<Exam> cleanExams = getCleanExamsList(allExams);
-							client.sendToClient(new Message("ALL_EXAMS_LIST", cleanExams));
+
+						break;
+					}
+					case "PUBLISH_ALL_GRADES":
+					{
+						List<SolvedExam> list = (List<SolvedExam>) message.getData();
+
+						boolean success = DataManager.publishApprovedGrades(list);
+
+						if (success) {
+							client.sendToClient(new Message("PUBLISH_ALL_SUCCESS"));
+							notifyPrincipal();
+							notifyTeachersOfSolvedExamCourses(list, "CHECKED_EXAMS_UPDATED");
+							StudentResultsUpdated();
+
+						} else {
+							client.sendToClient(new Message("PUBLISH_ALL_FAILED"));
 						}
+
 						break;
 					}
 					case "GET_ALL_CHECKED_EXAMS":
@@ -364,29 +583,45 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
-					case "GET_ALL_COURSES":
+					case "GET_STUDENT_RESULTS":
 					{
-						List<Course> allCourses = DataManager.getAllCourses();
-						if (allCourses == null) {
-							client.sendToClient(new Message("SERVER_ERROR", null));
+						User loggedIn = (User) client.getInfo("user");
+						if (!(loggedIn instanceof Student)) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+							break;
 						}
-						else {
-							ArrayList<Course> cleanCourses = getCleanCoursesList(allCourses);
-							client.sendToClient(new Message("ALL_COURSES_LIST", cleanCourses));
+						int studentId = loggedIn.getUserID();
+
+						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForStudent(studentId);
+
+						if (checkedExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+						} else {
+							ArrayList<CheckedExam> cleanCheckedExams = getCleanCheckedExamList(checkedExams);
+
+							System.out.println("Sending STUDENT_RESULTS_LIST to client. Size = " + cleanCheckedExams.size());
+
+							client.sendToClient(new Message("STUDENT_RESULTS_LIST", cleanCheckedExams));
+						}
+
+						break;
+					}
+					case "GET_TEACHER_CHECKED_EXAMS_RESULTS_LIST":
+					{
+						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForTeacher((int) message.getData());
+						if (checkedExams == null) {
+							client.sendToClient(new Message("SERVER_ERROR"));
+						} else {
+							ArrayList<CheckedExam> cleanCheckedExams = getCleanCheckedExamList(checkedExams);
+
+							System.out.println("Sending TEACHER_CHECKED_EXAMS_LIST to client. Size = " + cleanCheckedExams.size());
+
+							client.sendToClient(new Message("CHECKED_EXAMS_RESULTS_LIST", cleanCheckedExams));
 						}
 						break;
 					}
-					case "GET_TOPICS":
-					{
-						List<String> topicList=DataManager.getTopics((String) message.getData());
-						if(topicList== null)
-						{
-							client.sendToClient(new Message("TOPIC_ERROR"));
-						}
-						else
-							client.sendToClient(new Message("TOPIC_LIST", topicList));
-						break;
-					}
+
+					// ========================== Bot management ==========================
 					case "CREATE_BOT":
 					{
 						Bot newBot = (Bot) message.getData();
@@ -411,6 +646,71 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
+					{
+						List<Course> botCourseList = (List<Course>) message.getData();
+
+						// Getting a list of bots for the course list
+						List<Bot> bots = DataManager.getBots(botCourseList);
+						if (bots == null)
+						{
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						else
+						{
+							// Students only see Active bots; teachers see all so they can manage Disabled ones.
+							Object requester = client.getInfo("user");
+							if (requester instanceof Student)
+							{
+								bots.removeIf(b -> !b.getBotStatus());
+							}
+							client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
+						}
+						break;
+					}
+					case "SET_BOT_STATUS": // Teacher activates (true) or disables (false) a bot
+					{
+						Object[] arr = (Object[]) message.getData();
+						int botID = (int) arr[0];
+						boolean active = (boolean) arr[1];
+						String statusCourse = DataManager.updateBotStatus(botID, active);
+						if (statusCourse != null)
+						{
+							// Refresh the actor + other teachers, and make the bot appear/disappear for students.
+							notifyTeachersOfCourse(statusCourse, "BOT_LIST_UPDATED");
+							notifyStudentsOfCourse(statusCourse, "BOT_LIST_UPDATED");
+							if (!active) {
+								// Just disabled - close any chat window a student still has open on it.
+								notifyStudentsOfCourse(statusCourse, "BOT_UNAVAILABLE", botID);
+							}
+						}
+						else
+						{
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						break;
+					}
+					case "DELETE_BOT":
+					{
+						int botID = (int) message.getData();
+						String deletedBotCourse = DataManager.deleteBot(botID);
+						if (deletedBotCourse != null)
+						{
+							client.sendToClient(new Message("BOT_DELETED", botID));
+							// Notify every other teacher AND enrolled student of this course so their bot list refreshes live.
+							notifyTeachersOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
+							notifyStudentsOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
+							// The bot is gone - close any chat window a student still has open on it.
+							notifyStudentsOfCourse(deletedBotCourse, "BOT_UNAVAILABLE", botID);
+						}
+						else
+						{
+							client.sendToClient(new Message("SERVER_ERROR", null));
+						}
+						break;
+					}
+
+					// ============================= Bot chat =============================
 					case "CHAT_MESSAGE": // For chatting with the bot
 					{
 						// Getting the request object from BotChatScreenGUI
@@ -461,69 +761,20 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message("CHAT_HISTORY", new ArrayList<>(hist)));
 						break;
 					}
-					case "DELETE_BOT":
+					case "GET_BOT_HISTORY": // Teacher views the questions a bot has been asked (all students' "user" turns).
 					{
 						int botID = (int) message.getData();
-						String deletedBotCourse = DataManager.deleteBot(botID);
-						if (deletedBotCourse != null)
-						{
-							client.sendToClient(new Message("BOT_DELETED", botID));
-							// Notify every other teacher AND enrolled student of this course so their bot list refreshes live.
-							notifyTeachersOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
-							notifyStudentsOfCourse(deletedBotCourse, "BOT_LIST_UPDATED");
-							// The bot is gone - close any chat window a student still has open on it.
-							notifyStudentsOfCourse(deletedBotCourse, "BOT_UNAVAILABLE", botID);
-						}
-						else
-						{
+						if (!(client.getInfo("user") instanceof Teacher)) {
 							client.sendToClient(new Message("SERVER_ERROR", null));
-						}
-						break;
-					}
-					case "SET_BOT_STATUS": // Teacher activates (true) or disables (false) a bot
-						{
-							Object[] arr = (Object[]) message.getData();
-							int botID = (int) arr[0];
-							boolean active = (boolean) arr[1];
-							String statusCourse = DataManager.updateBotStatus(botID, active);
-							if (statusCourse != null)
-							{
-								// Refresh the actor + other teachers, and make the bot appear/disappear for students.
-								notifyTeachersOfCourse(statusCourse, "BOT_LIST_UPDATED");
-								notifyStudentsOfCourse(statusCourse, "BOT_LIST_UPDATED");
-								if (!active) {
-									// Just disabled - close any chat window a student still has open on it.
-									notifyStudentsOfCourse(statusCourse, "BOT_UNAVAILABLE", botID);
-								}
-							}
-							else
-							{
-								client.sendToClient(new Message("SERVER_ERROR", null));
-							}
 							break;
 						}
-						case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
-					{
-						List<Course> botCourseList = (List<Course>) message.getData();
-
-						// Getting a list of bots for the course list
-						List<Bot> bots = DataManager.getBots(botCourseList);
-						if (bots == null)
-						{
-							client.sendToClient(new Message("SERVER_ERROR", null));
-						}
-						else
-						{
-							// Students only see Active bots; teachers see all so they can manage Disabled ones.
-								Object requester = client.getInfo("user");
-								if (requester instanceof Student)
-								{
-									bots.removeIf(b -> !b.getBotStatus());
-								}
-								client.sendToClient(new Message("BOTS_LIST", new ArrayList<>(bots)));
-						}
+						List<String> questions = DataManager.getBotQuestions(botID);
+						// Carry the botID back so the right history window keeps the reply (EventBus broadcasts).
+						client.sendToClient(new Message("BOT_HISTORY", new Object[]{ botID, new ArrayList<>(questions) }));
 						break;
 					}
+
+					// ========================== Bot materials ===========================
 					case "ADD_MATERIAL": // Teacher uploads a file; the server parses it to text and stores it.
 					{
 						Object[] arr = (Object[]) message.getData();
@@ -565,195 +816,18 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message(deletedMaterial ? "MATERIAL_DELETED" : "SERVER_ERROR", materialID));
 						break;
 					}
-					case "GET_BOT_HISTORY": // Teacher views the questions a bot has been asked (all students' "user" turns).
+
+					// =================== Courses & principal reports ====================
+					case "GET_ALL_COURSES":
 					{
-						int botID = (int) message.getData();
-						if (!(client.getInfo("user") instanceof Teacher)) {
+						List<Course> allCourses = DataManager.getAllCourses();
+						if (allCourses == null) {
 							client.sendToClient(new Message("SERVER_ERROR", null));
-							break;
 						}
-						List<String> questions = DataManager.getBotQuestions(botID);
-						// Carry the botID back so the right history window keeps the reply (EventBus broadcasts).
-						client.sendToClient(new Message("BOT_HISTORY", new Object[]{ botID, new ArrayList<>(questions) }));
-						break;
-					}
-					case "PUBLISH_ACTIVE_EXAM":
-					{
-						ActiveExam activeExamToPublish = (ActiveExam) message.getData();
-						if(DataManager.updateExam((Exam)activeExamToPublish.getExam()))
-						{
-							boolean success = DataManager.saveActiveExam(activeExamToPublish);
-							if (success)
-							{
-								client.sendToClient(new Message("PUBLISH_SUCCESS", activeExamToPublish.getExam()));
-							}
-							else
-							{
-								client.sendToClient(new Message("PUBLISH_FAILED", activeExamToPublish.getExam()));
-							}
+						else {
+							ArrayList<Course> cleanCourses = getCleanCoursesList(allCourses);
+							client.sendToClient(new Message("ALL_COURSES_LIST", cleanCourses));
 						}
-						else
-							client.sendToClient(new Message("UPDATE_EXAM_ERROR", activeExamToPublish.getExam()));
-
-						break;
-					}
-					case "SAVE_CHECKED_EXAM":
-					{
-						CheckedExam checkedExam= (CheckedExam) message.getData();
-						boolean success = DataManager.saveOrUpdateCheckedExam(checkedExam, "");
-						if (success)
-						{
-							client.sendToClient(new Message("CHECKED_EXAM_SAVE_SUCCESS"));
-						}
-						else
-						{
-							client.sendToClient(new Message("CHECKED_EXAM_SAVE_FAILED"));
-						}
-						break;
-					}
-					case "GET_SOLVED_EXAMS":
-					{
-						List<Course> coursesList= (List<Course>) message.getData();
-						List<SolvedExam> solvedExams = DataManager.getSolvedExams(coursesList);
-						if(solvedExams==null)
-						{
-							client.sendToClient(new Message("SERVER_ERROR"));
-						}
-						else
-						{
-							ArrayList<SolvedExam> cleanSolvedExams = getCleanSolvedExamsList(solvedExams);
-							System.out.println("Sending SOLVED_EXAM_LIST to client. Size = " + cleanSolvedExams.size());
-							client.sendToClient(new Message("SOLVED_EXAM_LIST", cleanSolvedExams));
-						}
-						break;
-					}
-					case "SUBMIT_SOLVED_EXAM":
-					{
-						User submitter = (User) client.getInfo("user");
-
-						if (!(submitter instanceof Student)) {
-							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
-							break;
-						}
-
-						SolvedExam solvedExam = (SolvedExam) message.getData();
-						solvedExam.setStudentID(String.valueOf(submitter.getUserID()));
-
-						String courseId = null;
-
-						if (solvedExam.getExamInstance() != null) {
-							courseId = solvedExam.getExamInstance().getCourseID();
-
-							boolean alreadySubmitted = DataManager.hasStudentSubmittedExam(
-									submitter.getUserID(),
-									solvedExam.getExamInstance().getExamNum()
-							);
-
-							if (alreadySubmitted) {
-								client.sendToClient(new Message("EXAM_ALREADY_SUBMITTED"));
-								break;
-							}
-						}
-
-						boolean success = DataManager.saveSolvedExam(solvedExam);
-
-						if (success) {
-							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_SUCCESS"));
-
-							if (courseId != null) {
-								notifyTeachersOfCourse(courseId, "CHECKED_EXAMS_UPDATED");
-							}
-
-						} else {
-							client.sendToClient(new Message("SUBMIT_SOLVED_EXAM_FAILED"));
-						}
-
-						break;
-					}
-					case "PUBLISH_ALL_GRADES":
-					{
-						List<SolvedExam> list = (List<SolvedExam>) message.getData();
-
-						boolean success = DataManager.publishApprovedGrades(list);
-
-						if (success) {
-							client.sendToClient(new Message("PUBLISH_ALL_SUCCESS"));
-							notifyPrincipal();
-							notifyTeachersOfSolvedExamCourses(list, "CHECKED_EXAMS_UPDATED");
-							StudentResultsUpdated();
-
-						} else {
-							client.sendToClient(new Message("PUBLISH_ALL_FAILED"));
-						}
-
-						break;
-					}
-					case "CHECK_EXAM_CODE":
-					{
-						Object[] data = (Object[]) message.getData();
-
-						int studentId = (int) data[0];
-						String activationCode = ((String) data[1]).trim();
-
-						ActiveExam activeExam = DataManager.getActiveExamByActivationCode(activationCode);
-
-						if (activeExam == null || activeExam.getExam() == null) {
-							client.sendToClient(new Message("EXAM_CODE_NOT_FOUND"));
-							break;
-						}
-
-						String courseId = activeExam.getExam().getCourseID();
-
-						boolean isRegistered = DataManager.isStudentRegisteredToCourse(studentId, courseId);
-
-						if (!isRegistered) {
-							client.sendToClient(new Message("STUDENT_NOT_REGISTERED_TO_COURSE"));
-							break;
-						}
-
-						boolean alreadySubmitted = DataManager.hasStudentSubmittedExam(
-								studentId,
-								activeExam.getExam().getExamNum()
-						);
-
-						if (alreadySubmitted) {
-							client.sendToClient(new Message("EXAM_ALREADY_SUBMITTED"));
-							break;
-						}
-
-						ArrayList<ActiveExam> activeExamList = new ArrayList<>();
-						activeExamList.add(activeExam);
-
-						ActiveExam cleanActiveExam = getCleanActiveExamsList(activeExamList).get(0);
-
-						client.sendToClient(new Message("EXAM_CODE_VALID", cleanActiveExam));
-
-						break;
-					}
-					case "FIND_CHECKED_EXAM":
-					{
-						SolvedExam solvedExam = (SolvedExam) message.getData();
-
-						System.out.println("FIND_CHECKED_EXAM request for solvedExam id: " + solvedExam.getId());
-
-						CheckedExam found = DataManager.findCheckedExamBySolvedExam(solvedExam);
-
-						if (found != null) {
-							CheckedExam cleanCheckedExam = getCleanCheckedExam(found);
-
-							if (cleanCheckedExam != null) {
-								System.out.println("FOUND_CHECKED_EXAM sent to client. Grade: " + cleanCheckedExam.getGrade());
-								client.sendToClient(new Message("FOUND_CHECKED_EXAM", cleanCheckedExam));
-							} else {
-								System.out.println("CheckedExam found but clean object failed.");
-								client.sendToClient(new Message("SERVER_ERROR"));
-							}
-
-						} else {
-							System.out.println("No CheckedExam found for solvedExam id: " + solvedExam.getId());
-							client.sendToClient(new Message("SERVER_ERROR"));
-						}
-
 						break;
 					}
 					case "GET_REPORT_FILTER_OPTIONS":
@@ -776,42 +850,6 @@ public class SimpleServer extends AbstractServer
 						}
 						else {
 							client.sendToClient(new Message("REPORT_RESULT", reportResult));
-						}
-						break;
-					}
-					case "GET_STUDENT_RESULTS":
-					{
-						User loggedIn = (User) client.getInfo("user");
-						if (!(loggedIn instanceof Student)) {
-							client.sendToClient(new Message("SERVER_ERROR"));
-							break;
-						}
-						int studentId = loggedIn.getUserID();
-
-						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForStudent(studentId);
-
-						if (checkedExams == null) {
-							client.sendToClient(new Message("SERVER_ERROR"));
-						} else {
-							ArrayList<CheckedExam> cleanCheckedExams = getCleanCheckedExamList(checkedExams);
-
-							System.out.println("Sending STUDENT_RESULTS_LIST to client. Size = " + cleanCheckedExams.size());
-
-							client.sendToClient(new Message("STUDENT_RESULTS_LIST", cleanCheckedExams));
-						}
-
-						break;
-					}
-					case "UPDATE_ACTIVE_EXAM_TIME":
-					{
-						Object[] extensionData = (Object[]) message.getData();
-						ActiveExam activeExam = (ActiveExam) extensionData[0];
-
-						boolean success = DataManager.extendActiveExamTime(activeExam);
-
-						if (success)
-						{
-							this.sendToAllClients(new Message("TIME_EXTENDED", extensionData));
 						}
 						break;
 					}
@@ -842,20 +880,6 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message("DATA", responseData));
 						break;
 					}
-					case "GET_TEACHER_CHECKED_EXAMS_RESULTS_LIST":
-					{
-						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForTeacher((int) message.getData());
-						if (checkedExams == null) {
-							client.sendToClient(new Message("SERVER_ERROR"));
-						} else {
-							ArrayList<CheckedExam> cleanCheckedExams = getCleanCheckedExamList(checkedExams);
-
-							System.out.println("Sending TEACHER_CHECKED_EXAMS_LIST to client. Size = " + cleanCheckedExams.size());
-
-							client.sendToClient(new Message("CHECKED_EXAMS_RESULTS_LIST", cleanCheckedExams));
-						}
-						break;
-					}
 				}
 			}
 			catch (IOException e)
@@ -866,9 +890,49 @@ public class SimpleServer extends AbstractServer
 
 	}
 
-	public SimpleServer(int port) {
-		super(port);
-		
+	// ================== Serialization-safe user copies ==================
+
+	private Teacher getCleanTeacher(Teacher dbTeacher)
+	{
+		Teacher safeTeacher = new Teacher(
+				dbTeacher.getUserID(),
+				dbTeacher.getUserName(),
+				dbTeacher.getPassword(),
+				dbTeacher.getPersonalName()
+		);
+		//safeTeacher.setIsLoggedIn(true);
+		if (dbTeacher.getCourseList() != null)
+		{
+			for (Course c : dbTeacher.getCourseList())
+			{
+				Course safeCourse = new Course(c.getId(), c.getCourseName(), c.getSubject());
+				safeTeacher.getCourseList().add(safeCourse);
+			}
+		}
+		return safeTeacher;
+	}
+
+	private Student getCleanStudent(Student dbStudent)
+	{
+		Student safeStudent = new Student(
+				dbStudent.getUserID(),
+				dbStudent.getUserName(),
+				dbStudent.getPassword(),
+				dbStudent.getPersonalName()
+		);
+
+		safeStudent.setIsLoggedIn(true);
+
+		if (dbStudent.getCourseList() != null)
+		{
+			for (Course c : dbStudent.getCourseList())
+			{
+				Course safeCourse = new Course(c.getId(), c.getCourseName(), c.getSubject());
+				safeStudent.getCourseList().add(safeCourse);
+			}
+		}
+
+		return safeStudent;
 	}
 
 	private Principal getCleanPrincipal(Principal dbPrincipal)
@@ -894,24 +958,58 @@ public class SimpleServer extends AbstractServer
 		return CleanCourseHead;
 	}
 
-	private Teacher getCleanTeacher(Teacher dbTeacher)
-	{
-		Teacher safeTeacher = new Teacher(
-				dbTeacher.getUserID(),
-				dbTeacher.getUserName(),
-				dbTeacher.getPassword(),
-				dbTeacher.getPersonalName()
-		);
-		//safeTeacher.setIsLoggedIn(true);
-		if (dbTeacher.getCourseList() != null)
-		{
-			for (Course c : dbTeacher.getCourseList())
-			{
-				Course safeCourse = new Course(c.getId(), c.getCourseName(), c.getSubject());
-				safeTeacher.getCourseList().add(safeCourse);
-			}
+
+	// ================== Serialization-safe list copies ==================
+
+	private ArrayList<Question> getCleanQuestionsList(List<Question> questions) {
+		ArrayList<Question> cleanQuestions = new ArrayList<>();
+		for (Question q : questions) {
+			String[] optionsArray = q.getOptions().toArray(new String[0]);
+
+			Question cleanQuestion = new Question(
+					q.getCourseID(),
+					q.getTopic(),
+					q.getDifficultyLevel(),
+					q.getQuestionText(),
+					optionsArray,
+					q.getCorrectAnswer(),
+					q.getQuestionNumber()
+			);
+			cleanQuestion.setQuestionDrawing(q.getQuestionDrawing());
+			cleanQuestions.add(cleanQuestion);
 		}
-		return safeTeacher;
+		return cleanQuestions;
+	}
+
+	private ArrayList<Course> getCleanCoursesList(List<Course> courses) {
+		ArrayList<Course> cleanCourses = new ArrayList<>();
+		for (Course c : courses) {
+			cleanCourses.add(new Course(c.getId(), c.getCourseName(), c.getSubject()));
+		}
+		return cleanCourses;
+	}
+
+	private ArrayList<Exam> getCleanExamsList(List<Exam> exams) {
+		ArrayList<Exam> cleanExams=new ArrayList<>();
+		for(Exam exam: exams)
+		{
+			ArrayList<Question> cleanQuestions = new ArrayList<>();
+			if (exam.getQuestions() != null) {
+				cleanQuestions = getCleanQuestionsList(exam.getQuestions());
+			}
+
+			ArrayList<Integer> cleanPoints = new ArrayList<>();
+			if (exam.getPoints() != null) {
+				cleanPoints.addAll(exam.getPoints());
+			}
+			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherID(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints, exam.getCourseName());
+			cleanExam.setExamStatus(exam.getExamStatus());
+			cleanExam.setRejectionReason(exam.getRejectionReason());
+			cleanExam.setCreatedAt(exam.getCreatedAt());
+			cleanExam.setCourseName(exam.getCourseName());
+			cleanExams.add(cleanExam);
+		}
+		return cleanExams;
 	}
 
 	private ArrayList<ActiveExam> getCleanActiveExamsList(List<ActiveExam> activeExams)
@@ -966,6 +1064,7 @@ public class SimpleServer extends AbstractServer
 
 		return cleanSolvedExams;
 	}
+
 	private CheckedExam getCleanCheckedExam(CheckedExam checkedExam) {
 			if (checkedExam == null) {
 				return null;
@@ -1000,7 +1099,7 @@ public class SimpleServer extends AbstractServer
 
 			return cleanCheckedExam;
 		}
-	
+
 	private ArrayList<CheckedExam> getCleanCheckedExamList(List<CheckedExam> checkedExams) {
 		ArrayList<CheckedExam> cleanCheckedExams = new ArrayList<>();
 
@@ -1018,43 +1117,6 @@ public class SimpleServer extends AbstractServer
 
 		return cleanCheckedExams;
 	}	
-		
-	private ArrayList<Exam> getCleanExamsList(List<Exam> exams) {
-		ArrayList<Exam> cleanExams=new ArrayList<>();
-		for(Exam exam: exams)
-		{
-			ArrayList<Question> cleanQuestions = new ArrayList<>();
-			if (exam.getQuestions() != null) {
-				cleanQuestions = getCleanQuestionsList(exam.getQuestions());
-			}
-
-			ArrayList<Integer> cleanPoints = new ArrayList<>();
-			if (exam.getPoints() != null) {
-				cleanPoints.addAll(exam.getPoints());
-			}
-			Exam cleanExam=new Exam(exam.getExamID(), exam.getCourseID(), exam.getSubjectID(), exam.getTeacherNotes(), exam.getStudentNotes(), exam.getTeacherID(), exam.getTeacherName(), exam.getExamTime(), cleanQuestions, cleanPoints, exam.getCourseName());
-			cleanExam.setExamStatus(exam.getExamStatus());
-			cleanExam.setRejectionReason(exam.getRejectionReason());
-			cleanExam.setCreatedAt(exam.getCreatedAt());
-			cleanExam.setCourseName(exam.getCourseName());
-			cleanExams.add(cleanExam);
-		}
-		return cleanExams;
-	}
-
-	// Concatenates a bot's materials into one text block for the Gemini system prompt,
-	// each file preceded by its name. Returns "" when the bot has no material.
-	private String buildMaterialText(List<Material> materials) {
-		if (materials == null || materials.isEmpty()) {
-			return "";
-		}
-		StringBuilder sb = new StringBuilder();
-		for (Material m : materials) {
-			sb.append("### ").append(m.getFileName()).append("\n")
-					.append(m.getContent()).append("\n\n");
-		}
-		return sb.toString();
-	}
 
 	// Copies materials into lightweight objects with the heavy `content` text dropped, so the
 	// management dialog only ever receives id + botID + fileName over the wire.
@@ -1072,56 +1134,25 @@ public class SimpleServer extends AbstractServer
 		return cleanMaterials;
 	}
 
-	private ArrayList<Course> getCleanCoursesList(List<Course> courses) {
-		ArrayList<Course> cleanCourses = new ArrayList<>();
-		for (Course c : courses) {
-			cleanCourses.add(new Course(c.getId(), c.getCourseName(), c.getSubject()));
+
+	// ====================== Bot material assembly =======================
+
+	// Concatenates a bot's materials into one text block for the Gemini system prompt,
+	// each file preceded by its name. Returns "" when the bot has no material.
+	private String buildMaterialText(List<Material> materials) {
+		if (materials == null || materials.isEmpty()) {
+			return "";
 		}
-		return cleanCourses;
+		StringBuilder sb = new StringBuilder();
+		for (Material m : materials) {
+			sb.append("### ").append(m.getFileName()).append("\n")
+					.append(m.getContent()).append("\n\n");
+		}
+		return sb.toString();
 	}
 
-	private Student getCleanStudent(Student dbStudent)
-	{
-		Student safeStudent = new Student(
-				dbStudent.getUserID(),
-				dbStudent.getUserName(),
-				dbStudent.getPassword(),
-				dbStudent.getPersonalName()
-		);
 
-		safeStudent.setIsLoggedIn(true);
-
-		if (dbStudent.getCourseList() != null)
-		{
-			for (Course c : dbStudent.getCourseList())
-			{
-				Course safeCourse = new Course(c.getId(), c.getCourseName(), c.getSubject());
-				safeStudent.getCourseList().add(safeCourse);
-			}
-		}
-
-		return safeStudent;
-	}
-
-	private ArrayList<Question> getCleanQuestionsList(List<Question> questions) {
-		ArrayList<Question> cleanQuestions = new ArrayList<>();
-		for (Question q : questions) {
-			String[] optionsArray = q.getOptions().toArray(new String[0]);
-
-			Question cleanQuestion = new Question(
-					q.getCourseID(),
-					q.getTopic(),
-					q.getDifficultyLevel(),
-					q.getQuestionText(),
-					optionsArray,
-					q.getCorrectAnswer(),
-					q.getQuestionNumber()
-			);
-			cleanQuestion.setQuestionDrawing(q.getQuestionDrawing());
-			cleanQuestions.add(cleanQuestion);
-		}
-		return cleanQuestions;
-	}
+	// ================== Push notifications to clients ===================
 
 	private synchronized void newExamCreated(String subjectID) {
 		Thread[] connections = getClientConnections();
@@ -1264,6 +1295,5 @@ public class SimpleServer extends AbstractServer
 			}
 		}
 	}
-
 
 }
