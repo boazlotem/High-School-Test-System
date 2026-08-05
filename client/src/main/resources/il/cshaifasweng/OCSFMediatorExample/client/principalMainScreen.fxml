@@ -4,57 +4,62 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<VBox prefHeight="600.0" prefWidth="700.0" spacing="20.0" style="-fx-background-color: #f0f2f5;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.PrincipalGUI">
-    <padding>
-        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-    </padding>
+<BorderPane prefHeight="600.0" prefWidth="700.0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.PrincipalGUI">
 
-    <BorderPane style="-fx-background-color: #2c3e50; -fx-padding: 10 15 10 15; -fx-background-radius: 5;">
-        <left>
-            <Label text="Exam System - Principal Workspace" textFill="WHITE">
-                <font>
-                    <Font name="System Bold" size="20.0" />
-                </font>
-            </Label>
-        </left>
-        <right>
-            <Button fx:id="btnLogout" onAction="#logout" text="Logout" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
-        </right>
-    </BorderPane>
+    <top>
+        <BorderPane styleClass="topbar">
+            <left>
+                <Label styleClass="brand-logo" text="HSTS" BorderPane.alignment="CENTER_LEFT" />
+            </left>
+            <right>
+                <HBox alignment="CENTER" spacing="12" BorderPane.alignment="CENTER_RIGHT">
+                    <children>
+                        <Label fx:id="usernameLabel" styleClass="topbar-username" />
+                        <Label styleClass="role-badge" text="Principal Portal" />
+                        <Button fx:id="btnLogout" onAction="#logout" styleClass="btn-outline-danger" text="Logout" />
+                    </children>
+                </HBox>
+            </right>
+        </BorderPane>
+    </top>
 
-    <VBox style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 20;">
-        <Label text="Principal Dashboard">
-            <font>
-                <Font name="System Bold" size="22.0" />
-            </font>
-        </Label>
-        <Label text="Welcome, School Principal" textFill="#555555">
-            <font>
-                <Font size="16.0" />
-            </font>
-        </Label>
-    </VBox>
+    <center>
+        <VBox alignment="TOP_CENTER" spacing="8" styleClass="content-area">
+            <children>
+                <VBox alignment="CENTER" spacing="6">
+                    <padding>
+                        <Insets top="30.0" />
+                    </padding>
+                    <children>
+                        <Label styleClass="page-title-hero" text="Principal Dashboard" />
+                        <Label styleClass="text-muted" text="School-wide monitoring, reporting and statistics." />
+                    </children>
+                </VBox>
 
-    <VBox spacing="15.0" style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 20;">
-        <Label text="Available Actions">
-            <font>
-                <Font name="System Bold" size="18.0" />
-            </font>
-        </Label>
+                <HBox alignment="CENTER" maxWidth="520.0" spacing="20">
+                    <padding>
+                        <Insets top="30.0" />
+                    </padding>
+                    <children>
+                        <Button fx:id="btnReadData" onAction="#handleReadData" prefHeight="110.0" prefWidth="240.0" styleClass="portal-card" text="📚  Read Data" />
+                        <Button fx:id="btnStatistics" onAction="#handleStatistics" prefHeight="110.0" prefWidth="240.0" styleClass="portal-card" text="📈  Statistics Info" />
+                    </children>
+                </HBox>
 
-        <Button fx:id="btnReadData" onAction="#handleReadData" maxWidth="Infinity" prefHeight="50.0" text="Read Data" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;" />
-        <Button fx:id="btnStatistics" onAction="#handleStatistics" maxWidth="Infinity" prefHeight="50.0" text="Statistics Info" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;" />
-    </VBox>
+                <VBox maxWidth="500.0" spacing="6" styleClass="callout, callout-info">
+                    <VBox.margin>
+                        <Insets top="20.0" />
+                    </VBox.margin>
+                    <children>
+                        <Label styleClass="callout-title" text="Current Status" />
+                        <Label styleClass="callout-body" text="System monitoring, reporting and statistics generation are active." wrapText="true" />
+                    </children>
+                </VBox>
+            </children>
+        </VBox>
+    </center>
 
-    <VBox style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 15;">
-        <Label text="Current Status">
-            <font>
-                <Font name="System Bold" size="14.0" />
-            </font>
-        </Label>
-        <Label text="System monitoring, reporting and statistics generation are active." textFill="#666666" />
-    </VBox>
-</VBox>
+</BorderPane>

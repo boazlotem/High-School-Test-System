@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
@@ -8,19 +9,17 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<VBox prefHeight="600.0" prefWidth="800.0" spacing="15" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.TeacherCheckedExamsResultsGUI">
+<VBox prefHeight="600.0" prefWidth="800.0" spacing="15" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.TeacherCheckedExamsResultsGUI">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
     <children>
         <HBox alignment="CENTER_LEFT" spacing="20">
             <children>
-                <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="My Checked Exams" />
+                <Label styleClass="page-title" text="My Checked Exams" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back">
-                    <font>
-                        <Font name="System Bold" size="12.0" />
-                    </font>
-                </Button>
+                <Button fx:id="backBtn" onAction="#handleBack" styleClass="button" text="Back" />
             </children>
         </HBox>
 
@@ -38,6 +37,6 @@
             </columnResizePolicy>
         </TableView>
 
-        <Button fx:id="statisticsBtn" maxWidth="Infinity" onAction="#handleStatistics" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="View My Statistics" />
+        <Button fx:id="statisticsBtn" maxWidth="Infinity" onAction="#handleStatistics" styleClass="btn-primary" text="View My Statistics" />
     </children>
 </VBox>

@@ -224,12 +224,11 @@ public class EditExamGUI {
 
         totalPointsLabel.setText("Total Points: " + sum + " / 100");
 
+        totalPointsLabel.getStyleClass().removeAll("text-success", "text-danger");
         if (sum == 100) {
-            totalPointsLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: green;");
+            totalPointsLabel.getStyleClass().add("text-success");
         } else if (sum > 100) {
-            totalPointsLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: red;");
-        } else {
-            totalPointsLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: black;");
+            totalPointsLabel.getStyleClass().add("text-danger");
         }
     }
 

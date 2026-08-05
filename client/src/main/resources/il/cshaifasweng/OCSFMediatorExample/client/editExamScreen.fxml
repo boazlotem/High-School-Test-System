@@ -12,57 +12,55 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox prefHeight="780.0" prefWidth="1000.0" spacing="12" style="-fx-font-family: 'Arial'; -fx-padding: 15; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.EditExamGUI">
+<VBox prefHeight="780.0" prefWidth="1000.0" spacing="12" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.EditExamGUI">
+    <padding>
+        <Insets bottom="15.0" left="15.0" right="15.0" top="15.0" />
+    </padding>
 
     <children>
-        <!-- כותרת ומזהה מבחן -->
         <HBox alignment="CENTER_LEFT">
             <children>
-                <Label style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Edit Existing Exam" />
+                <Label styleClass="page-title" text="Edit Existing Exam" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Label fx:id="examIdDisplayLabel" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #e67e22;" text="Editing Exam ID: EX-0000" />
+                <Label fx:id="examIdDisplayLabel" styleClass="badge, badge-warning" text="Editing Exam ID: EX-0000" />
             </children>
         </HBox>
         <Separator />
 
-        <!-- שדות מידע וזמן מבחן -->
         <HBox spacing="15">
             <children>
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                    <Label style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" text="Course (Locked):" />
-                    <TextField fx:id="lockedCourseField" editable="false" style="-fx-background-color: #e9ecef; -fx-text-fill: #495057;" />
+                    <Label styleClass="field-label" text="Course (Locked):" />
+                    <TextField fx:id="lockedCourseField" editable="false" />
                 </VBox>
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                    <Label style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" text="Subject ID (Locked):" />
-                    <TextField fx:id="lockedSubjectField" editable="false" style="-fx-background-color: #e9ecef; -fx-text-fill: #495057;" />
+                    <Label styleClass="field-label" text="Subject ID (Locked):" />
+                    <TextField fx:id="lockedSubjectField" editable="false" />
                 </VBox>
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                    <Label style="-fx-font-weight: bold;" text="Duration (Minutes):" />
+                    <Label styleClass="field-label" text="Duration (Minutes):" />
                     <TextField fx:id="examTimeField" promptText="e.g. 90" />
                 </VBox>
             </children>
         </HBox>
 
-        <!-- הערות מורה והערות נבחן -->
         <HBox spacing="15">
             <children>
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                    <Label style="-fx-font-weight: bold;" text="Teacher Notes (Internal):" />
+                    <Label styleClass="field-label" text="Teacher Notes (Internal):" />
                     <TextArea fx:id="teacherNotesArea" prefHeight="60.0" wrapText="true" />
                 </VBox>
                 <VBox spacing="5" HBox.hgrow="ALWAYS">
-                    <Label style="-fx-font-weight: bold;" text="Student Notes (Exam Instructions):" />
+                    <Label styleClass="field-label" text="Student Notes (Exam Instructions):" />
                     <TextArea fx:id="studentNotesArea" prefHeight="60.0" wrapText="true" />
                 </VBox>
             </children>
         </HBox>
 
-        <!-- אזור ניהול שאלות: מאגר + שאלות במבחן -->
         <HBox spacing="10" VBox.vgrow="ALWAYS">
-            <!-- מאגר שאלות זמינות -->
             <VBox prefWidth="440.0" spacing="5" HBox.hgrow="ALWAYS">
                 <children>
-                    <Label style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #34495e;" text="Available Questions (Question Bank):" />
+                    <Label styleClass="section-title" text="Available Questions (Question Bank):" />
                     <TableView fx:id="bankQuestionsTable" prefHeight="220.0" VBox.vgrow="ALWAYS">
                         <columns>
                             <TableColumn fx:id="bankIdCol" prefWidth="65.0" text="ID" />
@@ -77,22 +75,20 @@
                 </children>
             </VBox>
 
-            <!-- כפתורי העברה -->
             <VBox alignment="CENTER" spacing="10">
                 <children>
-                    <Button fx:id="addQuestionBtn" onAction="#handleAddQuestion" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 15; -fx-background-radius: 5;" text="Add  -&gt;" />
-                    <Button fx:id="removeQuestionBtn" onAction="#handleRemoveQuestion" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 15; -fx-background-radius: 5;" text="&lt;- Remove" />
+                    <Button fx:id="addQuestionBtn" onAction="#handleAddQuestion" styleClass="btn-primary" text="Add  -&gt;" />
+                    <Button fx:id="removeQuestionBtn" onAction="#handleRemoveQuestion" styleClass="btn-danger" text="&lt;- Remove" />
                 </children>
             </VBox>
 
-            <!-- שאלות שנבחרו למבחן + עמודת ניקוד עריכה -->
             <VBox prefWidth="480.0" spacing="5" HBox.hgrow="ALWAYS">
                 <children>
                     <HBox alignment="CENTER_LEFT">
                         <children>
-                            <Label style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #34495e;" text="Selected Exam Questions (Double-click points to edit):" />
+                            <Label styleClass="section-title" text="Selected Exam Questions (Double-click points to edit):" />
                             <Region HBox.hgrow="ALWAYS" />
-                            <Label fx:id="totalPointsLabel" style="-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #27ae60;" text="Total Points: 0 / 100" />
+                            <Label fx:id="totalPointsLabel" styleClass="text-success, text-strong, text-small" text="Total Points: 0 / 100" />
                         </children>
                     </HBox>
                     <TableView fx:id="examQuestionsTable" prefHeight="220.0" VBox.vgrow="ALWAYS">
@@ -112,12 +108,11 @@
 
         <Separator />
 
-        <!-- כפתורי שמירה ביטול -->
         <HBox alignment="CENTER_RIGHT" spacing="15">
             <children>
-                <Button fx:id="cancelEditBtn" onAction="#cancelEdit" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Cancel Changes" />
-                <Button fx:id="saveAndKeepOriginalBtn" onAction="#saveAndKeepOriginalExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Save Changes &amp; Keep Original" />
-                <Button fx:id="saveChangesBtn" onAction="#saveEditedExam" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Save Changes" />
+                <Button fx:id="cancelEditBtn" onAction="#cancelEdit" styleClass="button" text="Cancel Changes" />
+                <Button fx:id="saveAndKeepOriginalBtn" onAction="#saveAndKeepOriginalExam" styleClass="button" text="Save Changes &amp; Keep Original" />
+                <Button fx:id="saveChangesBtn" onAction="#saveEditedExam" styleClass="btn-primary" text="Save Changes" />
             </children>
         </HBox>
     </children>

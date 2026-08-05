@@ -57,10 +57,10 @@ public class ViewCheckedExamGUI {
 
                 VBox questionBox = new VBox(5);
                 questionBox.setPadding(new javafx.geometry.Insets(10));
-                questionBox.setStyle("-fx-border-color: #bdc3c7; -fx-border-width: 1; -fx-border-radius: 5;");
+                questionBox.getStyleClass().add("card-flush");
 
                 Label qText = new Label((i + 1) + ". " + q.getQuestionText());
-                qText.setStyle("-fx-font-weight: bold;");
+                qText.getStyleClass().add("text-strong");
 
                 if (q.getQuestionDrawing() != null) {
                     ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(q.getQuestionDrawing())));
@@ -84,7 +84,7 @@ public class ViewCheckedExamGUI {
                     boolean isStudentAnswer = (j == studentAnswer);
 
                     if (isCorrectOption) {
-                        optionLabel.setStyle("-fx-text-fill: green; -fx-font-weight: bold;");
+                        optionLabel.getStyleClass().addAll("text-success", "text-strong");
                     }
 
                     if (isStudentAnswer) {
@@ -92,7 +92,8 @@ public class ViewCheckedExamGUI {
                             optionLabel.setText(optionLabel.getText() + " (Correct)");
                         } else {
                             optionLabel.setText(optionLabel.getText() + " (Student's Incorrect Answer)");
-                            optionLabel.setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                            optionLabel.getStyleClass().removeAll("text-success");
+                            optionLabel.getStyleClass().addAll("text-danger", "text-strong");
                         }
                     }
 

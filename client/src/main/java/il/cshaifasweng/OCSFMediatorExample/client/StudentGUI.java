@@ -49,13 +49,11 @@ public class StudentGUI {
         Student student = StudentControl.getInstance().getLoggedInStudent();
 
         if (student != null) {
-            welcomeLabel.setText("Exam System - Student Workspace");
-            studentInfoLabel.setText("Welcome, " + student.getPersonalName());
+            studentInfoLabel.setText(student.getPersonalName());
             // Safety net: no study bot while taking an exam (the real gate is in BotChatScreenGUI).
             botBtn.setDisable(student.getActiveExam() != null);
         } else {
-            welcomeLabel.setText("Exam System - Student Workspace");
-            studentInfoLabel.setText("Welcome, Student");
+            studentInfoLabel.setText("Student");
         }
 
         examCodeStatusLabel.setText("");
@@ -82,15 +80,19 @@ public class StudentGUI {
         String activationCode = examCodeField.getText();
 
         if (activationCode == null || activationCode.trim().isEmpty()) {
-            examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-            examCodeStatusLabel.setText("Please enter an exam code.");
+            setStatus("Please enter an exam code.", "text-danger");
             return;
         }
 
-        examCodeStatusLabel.setStyle("-fx-text-fill: #2c3e50; -fx-font-weight: bold;");
-        examCodeStatusLabel.setText("Checking exam code...");
+        setStatus("Checking exam code...", "text-muted");
 
         StudentControl.getInstance().checkExamCode(activationCode.trim());
+    }
+
+    private void setStatus(String text, String styleClass) {
+        examCodeStatusLabel.getStyleClass().removeAll("text-danger", "text-success", "text-muted");
+        examCodeStatusLabel.getStyleClass().add(styleClass);
+        examCodeStatusLabel.setText(text);
     }
 
     @FXML
@@ -117,8 +119,7 @@ public class StudentGUI {
                 ActiveExam activeExam = (ActiveExam) message.getData();
                 StudentControl.getInstance().setSelectedActiveExam(activeExam);
 
-                examCodeStatusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
-                examCodeStatusLabel.setText("Exam found. Opening exam screen...");
+                setStatus("Exam found. Opening exam screen...", "text-success");
 
                 try {
                     if (EventBus.getDefault().isRegistered(this)) {
@@ -129,31 +130,24 @@ public class StudentGUI {
 
                 } catch (IOException e) {
                     e.printStackTrace();
-                    examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                    examCodeStatusLabel.setText("Failed to open exam screen.");
+                    setStatus("Failed to open exam screen.", "text-danger");
                 }
             }
 
             else if (command.equals("EXAM_CODE_NOT_FOUND")) {
-                examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                examCodeStatusLabel.setText("Invalid exam code or exam is not active.");
+                setStatus("Invalid exam code or exam is not active.", "text-danger");
             }
 
             else if (command.equals("STUDENT_NOT_REGISTERED_TO_COURSE")) {
-                examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                examCodeStatusLabel.setText("You are not registered to the course of this exam.");
+                setStatus("You are not registered to the course of this exam.", "text-danger");
             }
 
             else if (command.equals("EXAM_ALREADY_SUBMITTED")) {
-                Platform.runLater(() -> {
-                    examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                    examCodeStatusLabel.setText("You have already submitted this exam and cannot take it again.");
-                });
+                Platform.runLater(() -> setStatus("You have already submitted this exam and cannot take it again.", "text-danger"));
             }
 
             else if (command.equals("SERVER_ERROR")) {
-                examCodeStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                examCodeStatusLabel.setText("Server error. Please try again.");
+                setStatus("Server error. Please try again.", "text-danger");
             }
         });
     }

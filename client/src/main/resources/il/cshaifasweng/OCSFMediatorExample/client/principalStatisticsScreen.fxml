@@ -9,74 +9,56 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
-<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<VBox prefHeight="700.0" prefWidth="900.0" spacing="15.0" style="-fx-background-color: #f0f2f5;" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.PrincipalStatisticsGUI">
+<VBox prefHeight="700.0" prefWidth="900.0" spacing="16.0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.PrincipalStatisticsGUI">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
 
-    <BorderPane style="-fx-background-color: #2c3e50; -fx-padding: 10 15 10 15; -fx-background-radius: 5;">
-        <left>
-            <Label text="Statistics Info" textFill="WHITE">
-                <font>
-                    <Font name="System Bold" size="20.0" />
-                </font>
-            </Label>
-        </left>
-        <right>
-            <Button fx:id="backBtn" onAction="#back" text="Back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
-                <font>
-                    <Font name="System Bold" size="12.0" />
-                </font>
-            </Button>
-        </right>
-    </BorderPane>
+    <HBox alignment="CENTER_LEFT" styleClass="app-header">
+        <children>
+            <Label styleClass="header-title" text="Statistics Info" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="backBtn" onAction="#back" styleClass="btn-ghost" text="Back" />
+        </children>
+    </HBox>
 
-    <VBox fx:id="filtersVBox" spacing="12.0" style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 18;">
-        <Label text="Build a report">
-            <font>
-                <Font name="System Bold" size="16.0" />
-            </font>
-        </Label>
+    <VBox fx:id="filtersVBox" spacing="12.0" styleClass="card">
+        <Label styleClass="section-title" text="Build a report" />
 
-        <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <Label text="Report:" minWidth="70.0" />
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Label minWidth="70.0" styleClass="field-label" text="Report:" />
             <ComboBox fx:id="reportTypeCombo" prefWidth="320.0" />
         </HBox>
 
-        <HBox fx:id="teacherRow" spacing="10.0" alignment="CENTER_LEFT">
-            <Label text="Teacher:" minWidth="70.0" />
+        <HBox fx:id="teacherRow" alignment="CENTER_LEFT" spacing="10.0">
+            <Label minWidth="70.0" styleClass="field-label" text="Teacher:" />
             <ComboBox fx:id="teacherCombo" prefWidth="320.0" />
         </HBox>
 
-        <HBox fx:id="courseRow" spacing="10.0" alignment="CENTER_LEFT">
-            <Label text="Course:" minWidth="70.0" />
+        <HBox fx:id="courseRow" alignment="CENTER_LEFT" spacing="10.0">
+            <Label minWidth="70.0" styleClass="field-label" text="Course:" />
             <ComboBox fx:id="courseCombo" prefWidth="320.0" />
         </HBox>
 
-        <HBox fx:id="studentRow" spacing="10.0" alignment="CENTER_LEFT">
-            <Label text="Student:" minWidth="70.0" />
+        <HBox fx:id="studentRow" alignment="CENTER_LEFT" spacing="10.0">
+            <Label minWidth="70.0" styleClass="field-label" text="Student:" />
             <ComboBox fx:id="studentCombo" prefWidth="320.0" />
         </HBox>
 
-        <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <Button fx:id="generateBtn" onAction="#handleGenerate" text="Generate Report" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
-            <Label fx:id="statusLabel" textFill="#a83232" />
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Button fx:id="generateBtn" onAction="#handleGenerate" styleClass="btn-primary" text="Generate Report" />
+            <Label fx:id="statusLabel" styleClass="text-danger, text-small" />
         </HBox>
     </VBox>
 
-    <VBox spacing="12.0" VBox.vgrow="ALWAYS" style="-fx-background-color: white; -fx-border-color: #dcdcdc; -fx-border-radius: 5; -fx-background-radius: 5; -fx-padding: 18;">
-        <Label fx:id="resultTitleLabel" text="No report generated yet">
-            <font>
-                <Font name="System Bold" size="15.0" />
-            </font>
-        </Label>
+    <VBox spacing="12.0" styleClass="card" VBox.vgrow="ALWAYS">
+        <Label fx:id="resultTitleLabel" styleClass="section-title" text="No report generated yet" />
 
-        <BarChart fx:id="statsChart" prefHeight="280.0" legendVisible="true">
+        <BarChart fx:id="statsChart" legendVisible="true" prefHeight="280.0">
             <xAxis>
                 <CategoryAxis fx:id="chartXAxis" label="Group" />
             </xAxis>
@@ -87,10 +69,10 @@
 
         <TableView fx:id="statsTable" VBox.vgrow="ALWAYS">
             <columns>
-                <TableColumn fx:id="groupCol" text="Group" prefWidth="200.0" />
-                <TableColumn fx:id="meanCol" text="Mean" prefWidth="80.0" />
-                <TableColumn fx:id="medianCol" text="Median" prefWidth="80.0" />
-                <TableColumn fx:id="countCol" text="Count" prefWidth="70.0" />
+                <TableColumn fx:id="groupCol" prefWidth="200.0" text="Group" />
+                <TableColumn fx:id="meanCol" prefWidth="80.0" text="Mean" />
+                <TableColumn fx:id="medianCol" prefWidth="80.0" text="Median" />
+                <TableColumn fx:id="countCol" prefWidth="70.0" text="Count" />
             </columns>
         </TableView>
     </VBox>

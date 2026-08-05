@@ -98,15 +98,15 @@ public class ViewExamGUI {
             int pts = points.get(i);
 
             VBox singleQuestionBox = new VBox(12);
-            singleQuestionBox.setStyle("-fx-background-color: #ffffff; -fx-padding: 20; -fx-border-color: #dcdde1; -fx-border-radius: 8; -fx-border-width: 1;");
+            singleQuestionBox.getStyleClass().add("card-flush");
             singleQuestionBox.setPadding(new Insets(15));
 
             Label questionTitle = new Label("Question " + (i + 1) + "  •  " + pts + " Points");
-            questionTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #2c3e50;");
+            questionTitle.getStyleClass().add("section-title");
 
             Label questionText = new Label(q.getQuestionText());
             questionText.setWrapText(true);
-            questionText.setStyle("-fx-font-size: 14px; -fx-text-fill: #34495e;");
+            questionText.getStyleClass().add("text-muted");
 
             singleQuestionBox.getChildren().add(questionTitle);
 
@@ -138,9 +138,9 @@ public class ViewExamGUI {
 
                     if (j == q.getCorrectAnswer()) {
                         optionRb.setSelected(true);
-                        optionRb.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold; -fx-font-size: 14px;");
+                        optionRb.getStyleClass().addAll("text-success", "text-strong");
                     } else {
-                        optionRb.setStyle("-fx-text-fill: #7f8fa6; -fx-font-size: 13px;");
+                        optionRb.getStyleClass().add("text-muted");
                     }
                     singleQuestionBox.getChildren().add(optionRb);
                 }

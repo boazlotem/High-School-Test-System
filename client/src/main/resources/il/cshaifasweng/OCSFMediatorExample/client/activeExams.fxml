@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
@@ -11,29 +11,26 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<VBox prefHeight="750.0" prefWidth="1000.0" spacing="15" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ActiveExamsGUI">
+<VBox prefHeight="750.0" prefWidth="1000.0" spacing="15" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ActiveExamsGUI">
+    <padding>
+        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
     <children>
         <HBox alignment="CENTER_LEFT" spacing="20">
             <children>
-                <Label style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Active Exams Dashboard" />
+                <Label styleClass="page-title" text="Active Exams Dashboard" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#handleBack" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back to Dashboard">
-               <font>
-                  <Font name="System Bold" size="12.0" />
-               </font></Button>
+                <Button fx:id="backBtn" onAction="#handleBack" styleClass="button" text="Back to Dashboard" />
             </children>
         </HBox>
-
-        <Separator />
 
         <TitledPane collapsible="false" text="Filter Active Exams">
             <content>
                 <HBox alignment="CENTER_LEFT" spacing="15">
-                    <Label text="Filter by Course:" />
+                    <Label styleClass="text-muted, text-small" text="Filter by Course:" />
                     <ComboBox fx:id="courseSelectCombo" onAction="#handleCourseSelection" prefWidth="200" promptText="Choose a course..." />
-                    <Button fx:id="clearFilterBtn" onAction="#clearFilters" text="Clear" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+                    <Button fx:id="clearFilterBtn" onAction="#clearFilters" styleClass="button" text="Clear" />
                 </HBox>
             </content>
         </TitledPane>
@@ -54,9 +51,9 @@
         <TitledPane collapsible="false" text="Add Time to Selected Exam">
             <content>
                 <HBox alignment="CENTER_LEFT" spacing="15">
-                    <Label text="Minutes to add:" />
+                    <Label styleClass="text-muted, text-small" text="Minutes to add:" />
                     <TextField fx:id="minutesToAddField" prefWidth="80" promptText="e.g. 15" />
-                    <Button fx:id="updateTimeBtn" onAction="#handleUpdateActiveExam" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Update Time" />
+                    <Button fx:id="updateTimeBtn" onAction="#handleUpdateActiveExam" styleClass="btn-primary" text="Update Time" />
                 </HBox>
             </content>
         </TitledPane>

@@ -81,7 +81,8 @@ public class StudentPreExamIdentityGUI {
         String enteredId = studentIdField.getText();
 
         if (enteredId == null || enteredId.trim().isEmpty()) {
-            identityStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+            identityStatusLabel.getStyleClass().removeAll("text-muted");
+            identityStatusLabel.getStyleClass().addAll("text-danger", "text-strong");
             identityStatusLabel.setText("Please enter your student ID number.");
             return;
         }
@@ -96,7 +97,8 @@ public class StudentPreExamIdentityGUI {
         }
 
         if (!enteredId.equals(expectedId.trim())) {
-            identityStatusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+            identityStatusLabel.getStyleClass().removeAll("text-muted");
+            identityStatusLabel.getStyleClass().addAll("text-danger", "text-strong");
             identityStatusLabel.setText("Student ID does not match the logged in student.");
             return;
         }

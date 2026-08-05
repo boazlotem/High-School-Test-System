@@ -2,21 +2,23 @@
 
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<?import javafx.scene.text.Font?>
 
-<VBox spacing="15" prefHeight="700.0" prefWidth="700.0" style="-fx-font-family: 'Arial'; -fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CourseHeadViewExamGUI">
+<VBox spacing="15" prefHeight="700.0" prefWidth="700.0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.CourseHeadViewExamGUI">
+    <padding>
+        <javafx.geometry.Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+    </padding>
 
     <children>
         <HBox alignment="CENTER_LEFT">
             <children>
-                <Label text="Exam Details" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+                <Label styleClass="page-title" text="Exam Details" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Label fx:id="examNumLabel" text="Exam #: -" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
+                <Label fx:id="examNumLabel" styleClass="badge, badge-neutral" text="Exam #: -" />
             </children>
         </HBox>
         <Separator />
 
-        <GridPane hgap="20" vgap="10" style="-fx-background-color: #ffffff; -fx-padding: 10; -fx-background-radius: 5; -fx-border-color: #e2e8f0; -fx-border-radius: 5;">
+        <GridPane hgap="20" vgap="10" styleClass="card-flush">
             <columnConstraints>
                 <ColumnConstraints prefWidth="120.0" />
                 <ColumnConstraints hgrow="ALWAYS" />
@@ -30,45 +32,45 @@
                 <RowConstraints />
             </rowConstraints>
             <children>
-                <Label text="Exam ID:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Exam ID:" GridPane.rowIndex="0" GridPane.columnIndex="0" />
                 <Label fx:id="examIdLabel" text="[Exam ID]" GridPane.rowIndex="0" GridPane.columnIndex="1" />
 
-                <Label text="Course:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Course:" GridPane.rowIndex="1" GridPane.columnIndex="0" />
                 <Label fx:id="courseLabel" text="[Course]" GridPane.rowIndex="1" GridPane.columnIndex="1" />
 
-                <Label text="Subject:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Subject:" GridPane.rowIndex="2" GridPane.columnIndex="0" />
                 <Label fx:id="subjectLabel" text="[Subject]" GridPane.rowIndex="2" GridPane.columnIndex="1" />
 
-                <Label text="Teacher:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="3" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Teacher:" GridPane.rowIndex="3" GridPane.columnIndex="0" />
                 <Label fx:id="teacherLabel" text="[Teacher]" GridPane.rowIndex="3" GridPane.columnIndex="1" />
 
-                <Label text="Duration (min):" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="4" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Duration (min):" GridPane.rowIndex="4" GridPane.columnIndex="0" />
                 <Label fx:id="durationLabel" text="[Duration]" GridPane.rowIndex="4" GridPane.columnIndex="1" />
 
-                <Label text="Status:" style="-fx-font-weight: bold; -fx-text-fill: #34495e;" GridPane.rowIndex="5" GridPane.columnIndex="0" />
+                <Label styleClass="field-label" text="Status:" GridPane.rowIndex="5" GridPane.columnIndex="0" />
                 <Label fx:id="statusLabel" text="[Status]" GridPane.rowIndex="5" GridPane.columnIndex="1" />
             </children>
         </GridPane>
 
-        <VBox spacing="5" style="-fx-background-color: #ffffff; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #e2e8f0; -fx-border-radius: 5;">
+        <VBox spacing="5" styleClass="card-flush">
             <children>
-                <Label text="Teacher notes:" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
-                <Label fx:id="teacherNotesLabel" text="[Teacher notes]" wrapText="true" style="-fx-font-size: 14px;" />
-                <Label text="Student notes:" style="-fx-font-weight: bold; -fx-text-fill: #7f8c8d;" />
-                <Label fx:id="studentNotesLabel" text="[Student notes]" wrapText="true" style="-fx-font-size: 14px;" />
+                <Label styleClass="text-muted, text-small" text="Teacher notes:" />
+                <Label fx:id="teacherNotesLabel" text="[Teacher notes]" wrapText="true" />
+                <Label styleClass="text-muted, text-small" text="Student notes:" />
+                <Label fx:id="studentNotesLabel" text="[Student notes]" wrapText="true" />
             </children>
         </VBox>
 
-        <VBox fx:id="disapprovalReasonBox" spacing="5" style="-fx-background-color: #fdecea; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #f5b7b1; -fx-border-radius: 5;" managed="false" visible="false">
+        <VBox fx:id="disapprovalReasonBox" managed="false" spacing="5" styleClass="callout, callout-danger" visible="false">
             <children>
-                <Label text="Disapproval reason:" style="-fx-font-weight: bold; -fx-text-fill: #c0392b;" />
-                <Label fx:id="disapprovalReasonLabel" text="[Reason]" wrapText="true" style="-fx-font-size: 14px; -fx-text-fill: #c0392b;" />
+                <Label styleClass="callout-title" text="Disapproval reason:" />
+                <Label fx:id="disapprovalReasonLabel" styleClass="callout-body" text="[Reason]" wrapText="true" />
             </children>
         </VBox>
 
-        <Label text="Questions:" style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" />
+        <Label styleClass="section-title" text="Questions:" />
 
-        <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent;">
+        <ScrollPane fitToWidth="true" styleClass="scroll-pane" VBox.vgrow="ALWAYS">
             <content>
                 <VBox fx:id="questionsContainer" spacing="12" />
             </content>
@@ -78,13 +80,9 @@
 
         <HBox alignment="CENTER_RIGHT" spacing="10">
             <children>
-                <Button fx:id="backBtn" text="Back" onAction="#backToList" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;">
-                    <font>
-                        <Font name="System Bold" size="12.0" />
-                    </font>
-                </Button>
-                <Button fx:id="disapproveBtn" text="Disapprove" onAction="#handleDisapprove" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
-                <Button fx:id="approveBtn" text="Approve" onAction="#handleApprove" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" />
+                <Button fx:id="backBtn" onAction="#backToList" styleClass="button" text="Back" />
+                <Button fx:id="disapproveBtn" onAction="#handleDisapprove" styleClass="btn-danger" text="Disapprove" />
+                <Button fx:id="approveBtn" onAction="#handleApprove" styleClass="btn-success" text="Approve" />
             </children>
         </HBox>
     </children>

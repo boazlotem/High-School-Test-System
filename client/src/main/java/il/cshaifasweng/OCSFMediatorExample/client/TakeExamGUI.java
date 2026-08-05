@@ -62,6 +62,12 @@ public class TakeExamGUI {
     private Timeline timerTimeline;
     private boolean submitted = false;
 
+    private void setStatus(String text, String styleClass) {
+        statusLabel.getStyleClass().removeAll("text-danger", "text-success", "text-muted", "text-strong");
+        statusLabel.getStyleClass().add(styleClass);
+        statusLabel.setText(text);
+    }
+
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -73,8 +79,7 @@ public class TakeExamGUI {
         activeExam = StudentControl.getInstance().getSelectedActiveExam();
 
         if (activeExam == null || activeExam.getExam() == null) {
-            statusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-            statusLabel.setText("No active exam was selected.");
+            setStatus("No active exam was selected.", "text-danger");
             submitBtn.setDisable(true);
             showBackButton();
             return;
@@ -123,7 +128,7 @@ public class TakeExamGUI {
 
         if (questions == null || questions.isEmpty()) {
             Label emptyLabel = new Label("No questions found for this exam.");
-            emptyLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
+            emptyLabel.getStyleClass().addAll("text-danger", "text-strong");
             questionsContainer.getChildren().add(emptyLabel);
             submitBtn.setDisable(true);
             return;
@@ -134,16 +139,11 @@ public class TakeExamGUI {
 
             VBox questionBox = new VBox(10);
             questionBox.setPadding(new Insets(15));
-            questionBox.setStyle(
-                    "-fx-background-color: white;"
-                            + "-fx-border-color: #bdc3c7;"
-                            + "-fx-border-radius: 5;"
-                            + "-fx-background-radius: 5;"
-            );
+            questionBox.getStyleClass().add("card-flush");
 
             Label questionLabel = new Label((i + 1) + ". " + question.getQuestionText());
             questionLabel.setWrapText(true);
-            questionLabel.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;");
+            questionLabel.getStyleClass().add("section-title");
 
             if (question.getQuestionDrawing() != null) {
                 ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(question.getQuestionDrawing())));
@@ -174,7 +174,7 @@ public class TakeExamGUI {
                     // חשוב: שומרים תשובה באינדקס 0-based, כמו correctAnswer אצלכם
                     optionBtn.setUserData(j);
 
-                    optionBtn.setStyle("-fx-font-size: 14px; -fx-text-fill: #2c3e50;");
+                    optionBtn.getStyleClass().add("text-small");
                     questionBox.getChildren().add(optionBtn);
                 }
             }
@@ -222,8 +222,7 @@ public class TakeExamGUI {
         List<Integer> answers = collectAnswers(true);
 
         if (answers == null) {
-            statusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-            statusLabel.setText("Please answer all questions before submitting.");
+            setStatus("Please answer all questions before submitting.", "text-danger");
             return;
         }
 
@@ -269,8 +268,7 @@ public class TakeExamGUI {
                 (int) Math.ceil((System.currentTimeMillis() - startTimeMillis) / 60000.0)
         );
 
-        statusLabel.setStyle("-fx-text-fill: #2c3e50; -fx-font-weight: bold;");
-        statusLabel.setText("Submitting exam...");
+        setStatus("Submitting exam...", "text-strong");
 
         StudentControl.getInstance().submitSolvedExam(answers, timeUsed);
     }
@@ -281,8 +279,7 @@ public class TakeExamGUI {
             String command = message.getCommand();
 
             if (command.equals("SUBMIT_SOLVED_EXAM_SUCCESS")) {
-                statusLabel.setStyle("-fx-text-fill: #27ae60; -fx-font-weight: bold;");
-                statusLabel.setText("Exam submitted successfully.");
+                setStatus("Exam submitted successfully.", "text-success");
                 StudentControl.getInstance().getLoggedInStudent().setActiveExam(null);
                 StudentControl.getInstance().getLoggedInStudent().setInExam(false);
 
@@ -310,8 +307,7 @@ public class TakeExamGUI {
                 submitted = false;
                 submitBtn.setDisable(false);
 
-                statusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                statusLabel.setText("Failed to submit exam. Please try again.");
+                setStatus("Failed to submit exam. Please try again.", "text-danger");
             }
 
             
@@ -319,8 +315,7 @@ public class TakeExamGUI {
                 submitted = false;
                 submitBtn.setDisable(false);
 
-                statusLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
-                statusLabel.setText("Server error. Please try again.");
+                setStatus("Server error. Please try again.", "text-danger");
             }
 
             else if(message.getCommand().equals("TIME_EXTENDED"))

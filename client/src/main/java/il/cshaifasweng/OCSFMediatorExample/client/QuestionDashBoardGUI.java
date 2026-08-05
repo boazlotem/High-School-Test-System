@@ -16,7 +16,7 @@ import java.util.List;
 public class QuestionDashBoardGUI
 {
     @FXML
-    private Label welcomeLabel;
+    private Label usernameLabel;
 
     @FXML
     private TableView<Question> questionsTable;
@@ -66,6 +66,8 @@ public class QuestionDashBoardGUI
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
         idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
         courseColumn.setCellValueFactory(cellData -> {
             String qCourseId = cellData.getValue().getCourseID();
@@ -82,6 +84,32 @@ public class QuestionDashBoardGUI
         topicColumn.setCellValueFactory(new PropertyValueFactory<>("topic"));
         textColumn.setCellValueFactory(new PropertyValueFactory<>("questionText"));
         difficultyColumn.setCellValueFactory(new PropertyValueFactory<>("difficultyLevel"));
+        difficultyColumn.setCellFactory(col -> new TableCell<Question, String>() {
+            private final Label pill = new Label();
+            {
+                pill.getStyleClass().add("badge");
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                pill.setText(item);
+                pill.getStyleClass().removeAll("badge-success", "badge-warning", "badge-danger", "badge-neutral");
+                if ("Easy".equalsIgnoreCase(item)) {
+                    pill.getStyleClass().add("badge-success");
+                } else if ("Medium".equalsIgnoreCase(item)) {
+                    pill.getStyleClass().add("badge-warning");
+                } else if ("Hard".equalsIgnoreCase(item)) {
+                    pill.getStyleClass().add("badge-danger");
+                } else {
+                    pill.getStyleClass().add("badge-neutral");
+                }
+                setGraphic(pill);
+            }
+        });
         if (SimpleClient.getClient() == null) {
             System.err.println("Client is NOT connected to server!");
         } else {
@@ -180,6 +208,26 @@ public class QuestionDashBoardGUI
             EventBus.getDefault().unregister(this);
         }
         App.setRoot("teacherMainScreen");
+    }
+
+    @FXML
+    void handleExamDashBoard(ActionEvent event) throws IOException {
+        App.setRoot("examDashBoard");
+    }
+
+    @FXML
+    void handleCreateExam(ActionEvent event) throws IOException {
+        App.setRoot("createExamChoice");
+    }
+
+    @FXML
+    void handleCheckedExams(ActionEvent event) throws IOException {
+        App.setRoot("checkedExamsDashBoard");
+    }
+
+    @FXML
+    void handleCreateBot(ActionEvent event) throws IOException {
+        App.setRoot("botCreationScreen");
     }
 
     @FXML

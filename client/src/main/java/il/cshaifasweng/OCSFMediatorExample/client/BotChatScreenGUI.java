@@ -154,9 +154,7 @@ public class BotChatScreenGUI {
         Label bubble = new Label(text);
         bubble.setWrapText(true);
         bubble.setMaxWidth(280);
-        bubble.setStyle(fromUser
-                ? "-fx-background-color: #3498db; -fx-text-fill: white; -fx-padding: 8 12; -fx-background-radius: 12;"
-                : "-fx-background-color: #dfe4ea; -fx-text-fill: #2c3e50; -fx-padding: 8 12; -fx-background-radius: 12;");
+        bubble.getStyleClass().addAll("chat-bubble", fromUser ? "chat-bubble-user" : "chat-bubble-bot");
 
         HBox row = new HBox(bubble);
         row.setAlignment(fromUser ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);

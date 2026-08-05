@@ -134,15 +134,14 @@ CourseHeadViewExamGUI {
 
     private VBox buildQuestionCard(int number, Question question, Integer points) {
         VBox card = new VBox(6);
-        card.setStyle("-fx-background-color: #ffffff; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #e2e8f0; -fx-border-radius: 5;");
+        card.getStyleClass().add("card-flush");
 
         Label header = new Label("Q" + number + ". " + question.getTopic() + " (" + question.getDifficultyLevel() + ")"
                 + (points != null ? " - " + points + " pts" : ""));
-        header.setStyle("-fx-font-weight: bold; -fx-text-fill: #2c3e50;");
+        header.getStyleClass().add("text-strong");
 
         Label text = new Label(question.getQuestionText());
         text.setWrapText(true);
-        text.setStyle("-fx-font-size: 14px;");
 
         card.getChildren().add(header);
 
@@ -165,9 +164,8 @@ CourseHeadViewExamGUI {
             boolean isCorrect = (i + 1) == question.getCorrectAnswer();
             Label optionLabel = new Label((i + 1) + ". " + question.getAnswer(i) + (isCorrect ? "  (correct)" : ""));
             optionLabel.setWrapText(true);
-            optionLabel.setStyle(isCorrect
-                    ? "-fx-padding: 6; -fx-background-color: #e8f8f5; -fx-background-radius: 3; -fx-text-fill: #27ae60; -fx-font-weight: bold;"
-                    : "-fx-padding: 6; -fx-background-color: #f4f6f8; -fx-background-radius: 3;");
+            optionLabel.getStyleClass().add("option-row");
+            if (isCorrect) optionLabel.getStyleClass().add("option-row-correct");
             optionLabel.setMaxWidth(Double.MAX_VALUE);
             card.getChildren().add(optionLabel);
         }

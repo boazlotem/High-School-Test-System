@@ -1,99 +1,151 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.MenuButton?>
-<?import javafx.scene.control.MenuItem?>
-<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 
-<VBox prefHeight="750.0" prefWidth="1200.0" spacing="15" style="-fx-padding: 20; -fx-background-color: #f8f9fa;" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamDashboardGUI">
-    <children>
-        <HBox alignment="CENTER_LEFT" spacing="20">
-            <children>
-                <Label style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;" text="Exam Management Dashboard" />
-                <Region HBox.hgrow="ALWAYS" />
-                <Button fx:id="backBtn" onAction="#back" style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Back">
-                    <font>
-                        <Font name="System Bold" size="12.0" />
-                    </font>
-                </Button>
-            </children>
-        </HBox>
+<BorderPane prefHeight="750.0" prefWidth="1200.0" styleClass="app-shell" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamDashboardGUI">
 
-        <Separator />
-
-        <HBox alignment="CENTER_LEFT" spacing="15">
-            <children>
-                <MenuButton fx:id="newExamButton" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px;" text="Create New Exam">
-                    <items>
-                        <MenuItem onAction="#handleManualCreate" text="Manual Creation" />
-                        <MenuItem onAction="#handleAutoCreate" text="Automatic Creation" />
-                    </items>
-                </MenuButton>
-
-                <Button fx:id="viewSpecificBtn" onAction="#handleViewExam" style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="View Exam Details" />
-
-                <!-- כפתור חדש לעריכת מבחן -->
-                <Button fx:id="editExamBtn" onAction="#handleEditExam" style="-fx-background-color: #16a085; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Edit Exam" />
-
-                <Button fx:id="viewActiveExamsBtn" onAction="#handleViewActiveExams" style="-fx-background-color: #f39c12; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="View Active Exams" />
-                <Button fx:id="reportsBtn" onAction="#handleReports" style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold;" text="Reports &amp; Grades" />
-            </children>
-        </HBox>
-
-        <TitledPane collapsible="false" expanded="true" style="-fx-font-weight: bold;" text="Filters &amp; View Options">
-            <content>
-                <HBox alignment="CENTER_LEFT" spacing="20">
+    <top>
+        <BorderPane styleClass="topbar">
+            <left>
+                <Label styleClass="brand-logo" text="HSTS" BorderPane.alignment="CENTER_LEFT" />
+            </left>
+            <right>
+                <HBox alignment="CENTER" spacing="12" BorderPane.alignment="CENTER_RIGHT">
                     <children>
-                        <VBox spacing="5">
-                            <Label style="-fx-font-size: 12px;" text="Filter by Course:" />
-                            <ComboBox fx:id="courseFilterCombo" onAction="#handleFilterChange" prefWidth="180" promptText="Select Course..." />
-                        </VBox>
-
-                        <VBox spacing="5">
-                            <Label style="-fx-font-size: 12px;" text="Status:" />
-                            <ComboBox fx:id="statusFilterCombo" onAction="#handleFilterChange" prefWidth="150" promptText="All Statuses" />
-                        </VBox>
-
-                        <Button fx:id="clearFilterBtn" onAction="#clearFilters" style="-fx-background-color: #7f8c8d; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;" text="Clear Filter">
-                            <HBox.margin>
-                                <Insets top="20.0" />
-                            </HBox.margin>
-                        </Button>
+                        <Label fx:id="usernameLabel" styleClass="topbar-username" />
+                        <Label styleClass="role-badge" text="Teacher Portal" />
+                        <Button onAction="#logout" styleClass="btn-outline-danger" text="Logout" />
                     </children>
                 </HBox>
-            </content>
-        </TitledPane>
+            </right>
+        </BorderPane>
+    </top>
 
-        <TableView fx:id="examsTable" prefHeight="350.0" VBox.vgrow="ALWAYS">
-            <columnResizePolicy>
-                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
-            </columnResizePolicy>
-            <columns>
-                <TableColumn fx:id="examIdCol" prefWidth="70.0" text="Exam ID" />
-                <TableColumn fx:id="courseCol" prefWidth="120.0" text="Course" />
-                <TableColumn fx:id="durationCol" prefWidth="100.0" text="Duration (min)" />
-                <TableColumn fx:id="statusCol" prefWidth="110.0" text="Status" />
+    <center>
+        <BorderPane>
+            <left>
+                <VBox prefWidth="210.0" spacing="4" styleClass="sidebar">
+                    <children>
+                        <Button maxWidth="Infinity" onAction="#goHome" styleClass="nav-item" text="Home" />
+                        <Button maxWidth="Infinity" styleClass="nav-item, nav-item-active" text="Exam Dashboard" />
+                        <Button maxWidth="Infinity" onAction="#handleCreateExam" styleClass="nav-item" text="Create Exam" />
+                        <Button maxWidth="Infinity" onAction="#handleQuestionBank" styleClass="nav-item" text="Question Bank" />
+                        <Button maxWidth="Infinity" onAction="#handleCheckedExams" styleClass="nav-item" text="Checked Exams" />
+                        <Button maxWidth="Infinity" onAction="#handleCreateBot" styleClass="nav-item" text="Create Bot" />
+                    </children>
+                </VBox>
+            </left>
+            <center>
+                <VBox spacing="18" styleClass="content-area">
+                    <children>
+                        <HBox alignment="CENTER" spacing="20">
+                            <children>
+                                <VBox spacing="4">
+                                    <children>
+                                        <Label styleClass="page-title" text="Exam Dashboard" />
+                                        <Label styleClass="text-muted" text="Your exam bank across all courses." />
+                                    </children>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Button onAction="#handleCreateExam" styleClass="btn-primary" text="+ Create Exam" />
+                            </children>
+                        </HBox>
 
-                <TableColumn fx:id="startDateCol" prefWidth="130.0" text="Start Date" />
-                <TableColumn fx:id="startTimeCol" prefWidth="120.0" text="Start Time" />
+                        <HBox alignment="CENTER">
+                            <children>
+                                <HBox alignment="CENTER" maxWidth="864.0" spacing="16">
+                                    <children>
+                                        <VBox prefWidth="200.0" spacing="4" styleClass="stat-card">
+                                            <children>
+                                                <Label styleClass="stat-label" text="TOTAL" />
+                                                <Label fx:id="totalCountLabel" styleClass="stat-value" text="0" />
+                                            </children>
+                                        </VBox>
+                                        <VBox prefWidth="200.0" spacing="4" styleClass="stat-card">
+                                            <children>
+                                                <Label styleClass="stat-label" text="PENDING" />
+                                                <Label fx:id="pendingCountLabel" styleClass="stat-value" text="0" />
+                                            </children>
+                                        </VBox>
+                                        <VBox prefWidth="200.0" spacing="4" styleClass="stat-card">
+                                            <children>
+                                                <Label styleClass="stat-label" text="APPROVED" />
+                                                <Label fx:id="approvedCountLabel" styleClass="stat-value" text="0" />
+                                            </children>
+                                        </VBox>
+                                        <VBox prefWidth="200.0" spacing="4" styleClass="stat-card">
+                                            <children>
+                                                <Label styleClass="stat-label" text="REJECTED" />
+                                                <Label fx:id="rejectedCountLabel" styleClass="stat-value" text="0" />
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </HBox>
+                            </children>
+                        </HBox>
 
-                <TableColumn fx:id="endDateCol" prefWidth="130.0" text="End Date" />
-                <TableColumn fx:id="endTimeCol" prefWidth="120.0" text="End Time" />
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <children>
+                                <Button fx:id="viewSpecificBtn" onAction="#handleViewExam" styleClass="button" text="View Exam Details" />
+                                <Button fx:id="editExamBtn" onAction="#handleEditExam" styleClass="button" text="Edit Exam" />
+                                <Button fx:id="viewActiveExamsBtn" onAction="#handleViewActiveExams" styleClass="button" text="View Active Exams" />
+                                <Button fx:id="reportsBtn" onAction="#handleReports" styleClass="button" text="Reports &amp; Grades" />
+                            </children>
+                        </HBox>
 
-                <TableColumn fx:id="examCodeCol" prefWidth="90.0" text="Exam Code" />
-                <TableColumn fx:id="publishCol" prefWidth="100.0" text="Publish" />
-            </columns>
-        </TableView>
+                        <TitledPane collapsible="false" expanded="true" text="Filters &amp; View Options">
+                            <content>
+                                <HBox alignment="CENTER_LEFT" spacing="20">
+                                    <children>
+                                        <VBox spacing="5">
+                                            <Label styleClass="text-muted, text-small" text="Filter by Course:" />
+                                            <ComboBox fx:id="courseFilterCombo" onAction="#handleFilterChange" prefWidth="180" promptText="Select Course..." />
+                                        </VBox>
 
-    </children>
-</VBox>
+                                        <VBox spacing="5">
+                                            <Label styleClass="text-muted, text-small" text="Status:" />
+                                            <ComboBox fx:id="statusFilterCombo" onAction="#handleFilterChange" prefWidth="150" promptText="All Statuses" />
+                                        </VBox>
+
+                                        <Button fx:id="clearFilterBtn" onAction="#clearFilters" styleClass="button" text="Clear Filter" />
+                                    </children>
+                                </HBox>
+                            </content>
+                        </TitledPane>
+
+                        <TableView fx:id="examsTable" prefHeight="320.0" VBox.vgrow="ALWAYS">
+                            <columnResizePolicy>
+                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                            </columnResizePolicy>
+                            <columns>
+                                <TableColumn fx:id="examIdCol" prefWidth="70.0" text="Exam ID" />
+                                <TableColumn fx:id="courseCol" prefWidth="120.0" text="Course" />
+                                <TableColumn fx:id="durationCol" prefWidth="100.0" text="Duration (min)" />
+                                <TableColumn fx:id="statusCol" prefWidth="130.0" text="Status" />
+
+                                <TableColumn fx:id="startDateCol" prefWidth="130.0" text="Start Date" />
+                                <TableColumn fx:id="startTimeCol" prefWidth="170.0" text="Start Time" />
+
+                                <TableColumn fx:id="endDateCol" prefWidth="130.0" text="End Date" />
+                                <TableColumn fx:id="endTimeCol" prefWidth="170.0" text="End Time" />
+
+                                <TableColumn fx:id="examCodeCol" prefWidth="90.0" text="Exam Code" />
+                                <TableColumn fx:id="publishCol" prefWidth="100.0" text="Publish" />
+                            </columns>
+                        </TableView>
+                    </children>
+                </VBox>
+            </center>
+        </BorderPane>
+    </center>
+
+</BorderPane>

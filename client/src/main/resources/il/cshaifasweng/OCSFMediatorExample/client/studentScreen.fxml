@@ -2,116 +2,68 @@
 
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.control.TextField?>
 
-<BorderPane prefHeight="600.0" prefWidth="850.0"
-            style="-fx-font-family: 'Arial'; -fx-background-color: #eef1f5;"
-            xmlns="http://javafx.com/javafx/25"
-            xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="il.cshaifasweng.OCSFMediatorExample.client.StudentGUI">
+<BorderPane prefHeight="650.0" prefWidth="950.0" styleClass="screen-CHANGE_ME" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.StudentGUI">
 
     <top>
-        <HBox alignment="CENTER_RIGHT"
-              spacing="20"
-              style="-fx-background-color: linear-gradient(to right, #2c3e50, #34495e); -fx-padding: 18 25 18 25; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 10, 0, 0, 2);">
-            <children>
-                <Label fx:id="welcomeLabel"
-                       style="-fx-text-fill: white; -fx-font-size: 19px; -fx-font-weight: bold;"
-                       text="Exam System - Student Workspace" />
-
-                <Region HBox.hgrow="ALWAYS" />
-
-                <Button fx:id="logoutBtn"
-                        onAction="#logout"
-                        style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 9 22; -fx-background-radius: 6; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 4, 0, 0, 1);"
-                        text="Logout" />
-            </children>
-        </HBox>
+        <BorderPane styleClass="topbar">
+            <left>
+                <Label styleClass="brand-logo" text="HSTS" BorderPane.alignment="CENTER_LEFT" />
+            </left>
+            <right>
+                <HBox alignment="CENTER" spacing="12" BorderPane.alignment="CENTER_RIGHT">
+                    <children>
+                        <Label fx:id="studentInfoLabel" styleClass="topbar-username" text="Welcome, Student" />
+                        <Label styleClass="role-badge" text="Student Portal" />
+                        <Button fx:id="logoutBtn" onAction="#logout" styleClass="btn-outline-danger" text="Logout" />
+                    </children>
+                </HBox>
+            </right>
+        </BorderPane>
     </top>
 
     <center>
-        <VBox spacing="22"
-              style="-fx-padding: 28; -fx-background-color: #eef1f5;">
+        <VBox alignment="TOP_CENTER" spacing="20" styleClass="content-area">
             <children>
-
-                <VBox spacing="6"
-                      style="-fx-background-color: linear-gradient(to right, #3498db, #2c3e50); -fx-padding: 22 26; -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(44,62,80,0.35), 12, 0, 0, 4);">
+                <VBox alignment="CENTER" spacing="6">
                     <children>
-                        <Label style="-fx-font-size: 21px; -fx-font-weight: bold; -fx-text-fill: white;"
-                               text="Student Dashboard" />
-
-                        <Label fx:id="studentInfoLabel"
-                               style="-fx-font-size: 14px; -fx-text-fill: #dfe9f5;"
-                               text="Welcome, Student" />
+                        <Label fx:id="welcomeLabel" styleClass="page-title-hero" text="Welcome back" />
+                        <Label styleClass="text-muted" text="Enter an exam code, review your results, or study with a bot." />
                     </children>
                 </VBox>
 
-                <VBox spacing="16"
-                      style="-fx-background-color: white; -fx-padding: 24; -fx-background-radius: 10; -fx-border-color: #dfe6e9; -fx-border-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 10, 0, 0, 3);">
+                <VBox maxWidth="520.0" spacing="16" styleClass="card">
                     <children>
+                        <Label styleClass="section-title" text="Enter Active Exam Code" />
 
-                        <Label style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"
-                               text="Available Actions" />
-
-                        <Separator />
-
-                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"
-                               text="Enter Active Exam Code" />
-
-                        <HBox spacing="10" alignment="CENTER_LEFT">
+                        <HBox alignment="CENTER_LEFT" spacing="10">
                             <children>
-                                <TextField fx:id="examCodeField"
-                                           promptText="Example: M123"
-                                           HBox.hgrow="ALWAYS"
-                                           style="-fx-padding: 10 16; -fx-font-size: 14px; -fx-background-color: #f4f6f7; -fx-background-radius: 20; -fx-border-color: #dcdfe1; -fx-border-radius: 20; -fx-border-width: 1.5;" />
-
-                                <Button fx:id="enterExamBtn"
-                                        onAction="#enterExamCode"
-                                        style="-fx-background-color: #3498db; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 10 24; -fx-background-radius: 20; -fx-effect: dropshadow(gaussian, rgba(52,152,219,0.45), 8, 0, 0, 2);"
-                                        text="Check Code" />
+                                <TextField fx:id="examCodeField" maxWidth="Infinity" promptText="Example: M123" HBox.hgrow="ALWAYS" />
+                                <Button fx:id="enterExamBtn" onAction="#enterExamCode" styleClass="btn-primary" text="Check Code" />
                             </children>
                         </HBox>
 
-                        <Label fx:id="examCodeStatusLabel"
-                               style="-fx-font-size: 13px; -fx-text-fill: #7f8c8d;"
-                               text="" />
+                        <Label fx:id="examCodeStatusLabel" styleClass="text-muted, text-small" text="" />
 
-                        <Separator />
-
-                        <HBox spacing="10">
+                        <HBox alignment="CENTER" spacing="10">
                             <children>
-                                <Button fx:id="resultsBtn"
-                                        onAction="#handleMyResults"
-                                        style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 16; -fx-background-radius: 6;"
-                                        text="My Results" />
-
-                                <Button fx:id="botBtn"
-                                        onAction="#openLearningBot"
-                                        style="-fx-background-color: #8e44ad; -fx-text-fill: white; -fx-font-size: 13px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 16; -fx-background-radius: 6;"
-                                        text="Learning Bot" />
+                                <Button fx:id="resultsBtn" onAction="#handleMyResults" styleClass="button" text="My Results" />
+                                <Button fx:id="botBtn" onAction="#openLearningBot" styleClass="button" text="Learning Bot" />
                             </children>
                         </HBox>
-
                     </children>
                 </VBox>
 
-                <VBox spacing="6"
-                      style="-fx-background-color: #eaf4fc; -fx-padding: 16 18; -fx-background-radius: 8; -fx-border-color: #a9cce3; -fx-border-radius: 8; -fx-border-width: 0 0 0 4;">
+                <VBox maxWidth="520.0" spacing="6" styleClass="callout, callout-info">
                     <children>
-                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #21618c;"
-                               text="Tip" />
-
-                        <Label wrapText="true"
-                               style="-fx-font-size: 13px; -fx-text-fill: #21618c;"
-                               text="Enter the exam code your teacher gave you to start an active exam, or use the Learning Bot for extra study help while you wait." />
+                        <Label styleClass="callout-title" text="Tip" />
+                        <Label styleClass="callout-body" text="Enter the exam code your teacher gave you to start an active exam, or use the Learning Bot for extra study help while you wait." wrapText="true" />
                     </children>
                 </VBox>
-
             </children>
         </VBox>
     </center>

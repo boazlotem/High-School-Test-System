@@ -4,6 +4,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Bot;
 import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.Teacher;
+import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
@@ -14,6 +15,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -27,6 +30,9 @@ import java.io.IOException;
 import java.util.List;
 
 public class BotCreationScreenGUI {
+
+    @FXML
+    private Label usernameLabel;
 
     @FXML
     private ComboBox<Course> courseCombo;
@@ -76,6 +82,9 @@ public class BotCreationScreenGUI {
             EventBus.getDefault().register(this);
         }
 
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
+
         Teacher loggedInTeacher = TeacherControl.getInstance().getLoggedInTeacher();
         if (loggedInTeacher != null) {
             setupCourseComboBox(loggedInTeacher.getCourseList());
@@ -110,6 +119,24 @@ public class BotCreationScreenGUI {
 
         botStatusCol.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getBotStatus() ? "Active" : "Disabled"));
+        botStatusCol.setCellFactory(col -> new TableCell<Bot, String>() {
+            private final Label pill = new Label();
+            {
+                pill.getStyleClass().add("status-pill");
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                pill.setText(item);
+                pill.getStyleClass().removeAll("status-pill-neutral", "status-pill-solid");
+                pill.getStyleClass().add("Active".equals(item) ? "status-pill-solid" : "status-pill-neutral");
+                setGraphic(pill);
+            }
+        });
     }
 
     private void setupCourseComboBox(List<Course> courses) {
@@ -289,5 +316,40 @@ public class BotCreationScreenGUI {
             EventBus.getDefault().unregister(this);
         }
         App.setRoot("teacherMainScreen");
+    }
+
+    @FXML
+    void handleExamDashBoard(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("examDashBoard");
+    }
+
+    @FXML
+    void handleCreateExam(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("createExamChoice");
+    }
+
+    @FXML
+    void handleQuestionBank(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("questionDashBoard");
+    }
+
+    @FXML
+    void handleCheckedExams(ActionEvent event) throws IOException {
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("checkedExamsDashBoard");
+    }
+
+    @FXML
+    void logout(ActionEvent event) throws IOException {
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        if (currentUser != null) {
+            UserControl.getInstance().logout(currentUser.getUserID());
+            TeacherControl.getInstance().setLoggedInTeacher(null);
+        }
+        if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
+        App.setRoot("login");
     }
 }

@@ -4,6 +4,7 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Bot;
 import il.cshaifasweng.OCSFMediatorExample.entities.Course;
 import il.cshaifasweng.OCSFMediatorExample.entities.Message;
 import il.cshaifasweng.OCSFMediatorExample.entities.Student;
+import il.cshaifasweng.OCSFMediatorExample.entities.User;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.event.ActionEvent;
@@ -13,6 +14,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -24,6 +27,9 @@ import java.io.IOException;
 import java.util.List;
 
 public class StudentBotSelectionGUI {
+
+    @FXML
+    private Label usernameLabel;
 
     @FXML
     private Button backBtn;
@@ -48,6 +54,8 @@ public class StudentBotSelectionGUI {
         if (!EventBus.getDefault().isRegistered(this)) {
             EventBus.getDefault().register(this);
         }
+        User currentUser = UserControl.getInstance().getLoggedInUser();
+        usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
         // Configures how each of the three columns in the bots TableView pulls its display text out of a Bot object.
         setupBotsTable();
         // Load the bots for the courses this student is enrolled in.
@@ -79,6 +87,24 @@ public class StudentBotSelectionGUI {
 
         botStatusCol.setCellValueFactory(cellData ->
                 new SimpleStringProperty(cellData.getValue().getBotStatus() ? "Active" : "Disabled"));
+        botStatusCol.setCellFactory(col -> new TableCell<Bot, String>() {
+            private final Label pill = new Label();
+            {
+                pill.getStyleClass().add("status-pill");
+            }
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setGraphic(null);
+                    return;
+                }
+                pill.setText(item);
+                pill.getStyleClass().removeAll("status-pill-neutral", "status-pill-solid");
+                pill.getStyleClass().add("Active".equals(item) ? "status-pill-solid" : "status-pill-neutral");
+                setGraphic(pill);
+            }
+        });
     }
 
     @FXML
@@ -140,5 +166,18 @@ public class StudentBotSelectionGUI {
             EventBus.getDefault().unregister(this);
         }
         App.setRoot("studentScreen");
+    }
+
+    @FXML
+    void logout(ActionEvent event) throws IOException {
+        Student currentStudent = StudentControl.getInstance().getLoggedInStudent();
+        if (currentStudent != null) {
+            UserControl.getInstance().logout(currentStudent.getUserID());
+            StudentControl.getInstance().setLoggedInStudent(null);
+        }
+        if (EventBus.getDefault().isRegistered(this)) {
+            EventBus.getDefault().unregister(this);
+        }
+        App.setRoot("login");
     }
 }
