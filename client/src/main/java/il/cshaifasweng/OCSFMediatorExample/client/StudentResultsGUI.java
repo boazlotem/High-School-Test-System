@@ -17,6 +17,9 @@ import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.util.List;
 
+// Lists a student's published exam results. Selecting one opens the full marked exam.
+// The list refreshes itself when the server reports that a teacher has released a new
+// grade, so a result can appear while the student is looking at the screen.
 public class StudentResultsGUI {
 
     @FXML
@@ -34,6 +37,10 @@ public class StudentResultsGUI {
     @FXML
     private TableColumn<CheckedExam, String> commentsCol;
 
+    // Runs when the screen loads: subscribes to the EventBus, sets up the table columns and
+    // asks the server for this student's results.
+    // Each column reaches through CheckedExam to the submission and the exam behind it, so
+    // every step is checked for null and falls back to "N/A" rather than failing.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -63,6 +70,8 @@ public class StudentResultsGUI {
                 return new SimpleStringProperty("N/A");
             }
 
+            // The exam only carries a course ID, so look the name up in the student's own
+            // courses and fall back to showing the raw ID if it is not found.
             String courseId = checkedExam.getSolvedExam().getExamInstance().getCourseID();
 
             Student student = StudentControl.getInstance().getLoggedInStudent();
@@ -101,6 +110,11 @@ public class StudentResultsGUI {
         StudentControl.getInstance().requestStudentResults();
     }
 
+    // Handles the server's replies for this screen.
+    // STUDENT_RESULTS_LIST - the student's results; replaces the table's contents.
+    // STUDENT_RESULTS_UPDATED - pushed when a teacher releases a new grade, so the list is
+    //   fetched again to include it.
+    // SERVER_ERROR - shows an error pop-up.
     @Subscribe
     public void onStudentResultsReceived(Message message) {
         System.out.println("StudentResultsGUI received command: " + message.getCommand());
@@ -135,6 +149,8 @@ public class StudentResultsGUI {
         }
     }
 
+    // Returns to the student's home screen, leaving the EventBus first so this screen stops
+    // receiving pushed updates once it is gone.
     @FXML
     void handleBackToDashboard() {
         try {
@@ -148,6 +164,8 @@ public class StudentResultsGUI {
             throw new RuntimeException(e);
         }
     }
+    // Opens the full marked exam for the selected result, telling that screen to come back
+    // here. Shows a warning when no row is selected.
     @FXML
     void handleViewResult() {
         CheckedExam selected = resultsTable.getSelectionModel().getSelectedItem();

@@ -13,15 +13,35 @@ import il.cshaifasweng.OCSFMediatorExample.server.ocsf.SubscribedClient;
 
 import static java.util.Collections.shuffle;
 
+// The server side of the connection. Every message from every client arrives at
+// handleMessageFromClient, which switches on the command, calls DataManager to do the
+// work, and sends a reply back.
+//
+// Two things run through this whole class:
+// - Who a user is comes from client.getInfo("user"), recorded at login, never from the
+//   message. That is what stops a client claiming a role it does not have.
+// - Entities are never sent back as they come out of Hibernate. The getCleanXxx methods
+//   copy them into plain objects first, because lazy-loaded collections cannot be
+//   serialized once the database session has closed.
+//
+// It also pushes updates to clients that did not ask for anything: when an exam is
+// approved, a bot changes or a grade is released, the notify methods at the bottom tell
+// whoever is affected so their screen refreshes on its own.
 public class SimpleServer extends AbstractServer
 {
 	private static ArrayList<SubscribedClient> SubscribersList = new ArrayList<>();
 
+	// Starts a server listening on the given port.
 	public SimpleServer(int port) {
 		super(port);
-		
+
 	}
 
+	// Handles every message from every client. It reads the command, does the work through
+	// DataManager, and replies to the client that asked - sometimes also notifying others.
+	// Each command is one case in the switch below, grouped by area.
+	// Anything that is not a Message is ignored, and a failure is answered with an error
+	// command rather than being allowed to escape, so one bad request cannot stop the server.
 	@Override
 	protected void handleMessageFromClient(Object msg, ConnectionToClient client)
 	{
@@ -32,6 +52,10 @@ public class SimpleServer extends AbstractServer
 			try {
 				switch (command) {
 					// ===================== Session & authentication =====================
+					// Checks the username and password, and on success records who this
+					// connection belongs to. The reply carries the user as their concrete
+					// type, which is how the client learns their role and picks a screen.
+					// An account already logged in elsewhere is refused.
 					case "LOGIN_REQUEST":
 					{
 						String[] details = (String[]) message.getData();
@@ -105,6 +129,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Every question in the school, for the principal's read-only view.
+					// Replies ALL_QUESTIONS_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_ALL_QUESTIONS":
 					{
 						List<Question> allQuestions = DataManager.getAllQuestions();
@@ -117,6 +143,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Adds a question to the bank. Replies SAVE_SUCCESS or SAVE_FAILED, and
+					// on success tells the principal so their view stays current.
 					case "SAVE_NEW_QUESTION":
 					{
 						Question newQuestion= (Question) message.getData();
@@ -132,6 +160,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Overwrites an existing question.
+					// Replies UPDATE_SUCCESS or UPDATE_FAILED.
 					case "UPDATE_QUESTION":
 					{
 						Question questionToUpdate = (Question) message.getData();
@@ -150,6 +180,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Removes a question from the bank. Replies DELETE_QUESTION_SUCCESS, or
+					// DELETE_QUESTION_FAILED when an exam still uses it.
 					case "DELETE_QUESTION":
 					{
 						Question questionToDelete = (Question) message.getData();
@@ -165,6 +197,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// The topics used by one course's questions, for the topic chooser.
+					// Replies TOPIC_LIST, or TOPIC_ERROR if the lookup failed.
 					case "GET_TOPICS":
 					{
 						List<String> topicList=DataManager.getTopics((String) message.getData());
@@ -176,6 +210,11 @@ public class SimpleServer extends AbstractServer
 							client.sendToClient(new Message("TOPIC_LIST", topicList));
 						break;
 					}
+					// Picks questions at random for an automatically generated exam, from
+					// those matching the course, topics and difficulty levels asked for.
+					// The four values arrive as an array: course, count, topics, levels.
+					// Replies AUTO_EXAM_SUCCESS with the chosen questions, or
+					// AUTO_EXAM_FAILED when there are not enough to fill the exam.
 					case "GET_AUTO_EXAM_QUESTIONS":
 					{
 						Object [] messageData= (Object[]) message.getData();
@@ -216,6 +255,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Saves changes to an existing exam.
+					// Replies UPDATE_EXAM_SUCCESS or UPDATE_EXAM_FAILED.
 					case "UPDATE_EXAM":
 					{
 						Exam examToUpdate = (Exam) message.getData();
@@ -233,6 +274,9 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// A teacher's exams, optionally narrowed to one status. The course list
+					// and status arrive together as a two-item array.
+					// Replies EXAM_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_EXAMS":
 					{
 						Object [] arr=(Object[]) message.getData();
@@ -249,6 +293,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Every exam in the school, for the principal's read-only view.
+					// Replies ALL_EXAMS_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_ALL_EXAMS":
 					{
 						List<Exam> allExams = DataManager.getAllExams();
@@ -279,6 +325,11 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// A course head approves an exam. The subject used for the permission
+					// check comes from the server's own record of who this client is, never
+					// from the message, so a client cannot approve another subject's exams.
+					// Replies EXAM_APPROVE_SUCCESS or EXAM_APPROVE_FAILED, and on success
+					// notifies the teachers of that course.
 					case "APPROVE_EXAM":
 					{
 						User approveRequester = (User) client.getInfo("user");
@@ -301,6 +352,9 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// A course head rejects an exam with a reason. The exam number and the
+					// reason arrive as a two-item array, and the same subject check applies.
+					// Replies EXAM_DISAPPROVE_SUCCESS or EXAM_DISAPPROVE_FAILED.
 					case "DISAPPROVE_EXAM":
 					{
 						User disapproveRequester = (User) client.getInfo("user");
@@ -326,6 +380,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// The exams this course head has approved, found by their own subject.
+					// Replies APPROVED_EXAMS_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_APPROVED_EXAMS":
 					{
 						User loggedInUser = (User) client.getInfo("user");
@@ -341,6 +397,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// The exams this course head has rejected, found by their own subject.
+					// Replies REJECTED_EXAMS_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_REJECTED_EXAMS":
 					{
 						User loggedInUser = (User) client.getInfo("user");
@@ -378,6 +436,8 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					// The exams currently open to students for the given courses.
+					// Replies ACTIVE_EXAM_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_ACTIVE_EXAMS":
 					{
 						List<Course> coursesList= (List<Course>) message.getData();
@@ -395,6 +455,11 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Grants extra time on a running exam. The exam and the extra minutes
+					// arrive as a two-item array.
+					// On success TIME_EXTENDED is broadcast to every client, which is how a
+					// student sitting the exam sees their clock grow; otherwise the asking
+					// client gets ACTIVE_EXAM_TIME_CHANGE_FAIL.
 					case "UPDATE_ACTIVE_EXAM_TIME":
 					{
 						Object[] extensionData = (Object[]) message.getData();
@@ -408,6 +473,13 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Checks a student's exam code and decides whether they may sit it. The
+					// student ID and code arrive as a two-item array.
+					// Three checks in order, each with its own reply: the code must open a
+					// running exam (EXAM_CODE_NOT_FOUND), the student must be registered to
+					// its course (STUDENT_NOT_REGISTERED_TO_COURSE), and they must not have
+					// sat it already (EXAM_ALREADY_SUBMITTED).
+					// Only then does EXAM_CODE_VALID come back with the exam itself.
 					case "CHECK_EXAM_CODE":
 					{
 						Object[] data = (Object[]) message.getData();
@@ -495,6 +567,8 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					// The submissions still waiting to be graded for the given courses.
+					// Replies SOLVED_EXAM_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_SOLVED_EXAMS":
 					{
 						List<Course> coursesList= (List<Course>) message.getData();
@@ -527,6 +601,8 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// The grade belonging to one submission, so the teacher can review it.
+					// Replies FOUND_CHECKED_EXAM, or SERVER_ERROR if there is none.
 					case "FIND_CHECKED_EXAM":
 					{
 						SolvedExam solvedExam = (SolvedExam) message.getData();
@@ -553,6 +629,10 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					// Releases every approved grade among the given submissions at once.
+					// Grades not yet approved are skipped.
+					// Replies PUBLISH_ALL_SUCCESS or PUBLISH_ALL_FAILED, and on success
+					// notifies the affected teachers and students.
 					case "PUBLISH_ALL_GRADES":
 					{
 						List<SolvedExam> list = (List<SolvedExam>) message.getData();
@@ -571,6 +651,8 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					// Every published grade in the school, for the principal's read-only view.
+					// Replies ALL_CHECKED_EXAMS_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_ALL_CHECKED_EXAMS":
 					{
 						List<CheckedExam> allCheckedExams = DataManager.getPublishedCheckedExamsForPrincipal();
@@ -583,6 +665,9 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// One student's published results. Only published grades are returned, so
+					// a student cannot see a mark before the teacher releases it.
+					// Replies STUDENT_RESULTS_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_STUDENT_RESULTS":
 					{
 						User loggedIn = (User) client.getInfo("user");
@@ -606,6 +691,8 @@ public class SimpleServer extends AbstractServer
 
 						break;
 					}
+					// Every published grade across one teacher's exams, for their report.
+					// Replies CHECKED_EXAMS_RESULTS_LIST, or SERVER_ERROR on failure.
 					case "GET_TEACHER_CHECKED_EXAMS_RESULTS_LIST":
 					{
 						List<CheckedExam> checkedExams = DataManager.getPublishedCheckedExamsForTeacher((int) message.getData());
@@ -646,6 +733,7 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Replies BOTS_LIST, or SERVER_ERROR if the lookup failed.
 					case "GET_BOTS": // For Getting all the bots for a specific course list (Student/Teacher).
 					{
 						List<Course> botCourseList = (List<Course>) message.getData();
@@ -668,6 +756,9 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// The bot ID and the new state arrive as a two-item array. On success
+					// everyone on that course is told through BOT_LIST_UPDATED, and
+					// switching a bot off also closes any chat window open on it.
 					case "SET_BOT_STATUS": // Teacher activates (true) or disables (false) a bot
 					{
 						Object[] arr = (Object[]) message.getData();
@@ -690,6 +781,9 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Deletes a bot along with its materials and chat history.
+					// Replies BOT_DELETED, and tells that course's students and teachers so
+					// their lists refresh and any open chat on it closes.
 					case "DELETE_BOT":
 					{
 						int botID = (int) message.getData();
@@ -749,6 +843,8 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message("CHAT_REPLY", response));
 						break;
 					}
+					// The student is taken from the server's record of this connection, so
+					// one student cannot read another's chat. Replies CHAT_HISTORY.
 					case "GET_CHAT_HISTORY": // Replay a student's saved conversation with a bot
 					{
 						int botID = (int) message.getData();
@@ -761,6 +857,8 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message("CHAT_HISTORY", new ArrayList<>(hist)));
 						break;
 					}
+					// Replies BOT_HISTORY with the bot ID and the questions as a two-item
+					// array, so a window can tell whether the reply is meant for it.
 					case "GET_BOT_HISTORY": // Teacher views the questions a bot has been asked (all students' "user" turns).
 					{
 						int botID = (int) message.getData();
@@ -797,6 +895,7 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message(savedMaterial ? "MATERIAL_ADDED" : "SERVER_ERROR", fileName));
 						break;
 					}
+					// Replies MATERIALS_LIST.
 					case "GET_MATERIALS": // List a bot's uploaded materials (file names only; text is stripped).
 					{
 						int botID = (int) message.getData();
@@ -805,6 +904,7 @@ public class SimpleServer extends AbstractServer
 						client.sendToClient(new Message("MATERIALS_LIST", cleanMaterials));
 						break;
 					}
+					// Replies MATERIAL_DELETED with the removed ID, or SERVER_ERROR.
 					case "DELETE_MATERIAL": // Teacher removes one uploaded material.
 					{
 						int materialID = (int) message.getData();
@@ -830,6 +930,9 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// The options for the statistics screen's filters, as a three-item list:
+					// teachers, courses, then students, in that order.
+					// Replies REPORT_FILTER_OPTIONS, or SERVER_ERROR on failure.
 					case "GET_REPORT_FILTER_OPTIONS":
 					{
 						List<Object> filterOptions =DataManager.getReportFilterOptions();
@@ -842,6 +945,9 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Passes a report straight back to the client that sent it. The figures
+					// are worked out on the client, so the server only relays here.
+					// Replies REPORT_RESULT, or SERVER_ERROR when given nothing.
 					case "GENERATE_REPORT":
 					{
 						ReportResult reportResult = (ReportResult) message.getData();
@@ -853,6 +959,13 @@ public class SimpleServer extends AbstractServer
 						}
 						break;
 					}
+					// Collects the raw grades a statistics report is built from. The request
+					// arrives as a two-item array of report type and filter, and it is the
+					// filter's own type - Course, Teacher or Student - that decides which
+					// lookup runs, so the type string is not read here.
+					// Replies DATA with the grades and the filter together, and the client
+					// turns them into the finished report.
+					// A filter of any other type leaves the grades null and still replies.
 					case "GET_REPORT_DATA":
 					{
 						Object[] filter = (Object[]) message.getData();
@@ -892,6 +1005,9 @@ public class SimpleServer extends AbstractServer
 
 	// ================== Serialization-safe user copies ==================
 
+	// Copies a teacher into a plain object safe to send over the wire, with their courses
+	// copied across too. The database's own object cannot be sent, because its Hibernate
+	// collections fail to serialize once the session has closed.
 	private Teacher getCleanTeacher(Teacher dbTeacher)
 	{
 		Teacher safeTeacher = new Teacher(
@@ -912,6 +1028,8 @@ public class SimpleServer extends AbstractServer
 		return safeTeacher;
 	}
 
+	// Copies a student into a plain object safe to send over the wire, with their courses
+	// copied across. The copy is marked as logged in, since it is built at login.
 	private Student getCleanStudent(Student dbStudent)
 	{
 		Student safeStudent = new Student(
@@ -935,6 +1053,8 @@ public class SimpleServer extends AbstractServer
 		return safeStudent;
 	}
 
+	// Copies a principal into a plain object safe to send over the wire. There are no
+	// collections to copy, since a principal holds no course list.
 	private Principal getCleanPrincipal(Principal dbPrincipal)
 	{
 		Principal safePrincipal = new Principal(
@@ -946,6 +1066,8 @@ public class SimpleServer extends AbstractServer
 		return safePrincipal;
 	}
 
+	// Copies a course head into a plain object safe to send over the wire, keeping their
+	// subject since every permission they have depends on it.
 	private CourseHead getCleanCourseHead(CourseHead dbCourseHead)
 	{
 		CourseHead CleanCourseHead = new CourseHead(
@@ -961,6 +1083,9 @@ public class SimpleServer extends AbstractServer
 
 	// ================== Serialization-safe list copies ==================
 
+	// Copies questions into plain objects safe to send over the wire. Each question's
+	// options are copied into a plain array, because the Hibernate-managed list they come
+	// in cannot be serialized once the session has closed. The picture is carried across.
 	private ArrayList<Question> getCleanQuestionsList(List<Question> questions) {
 		ArrayList<Question> cleanQuestions = new ArrayList<>();
 		for (Question q : questions) {
@@ -981,6 +1106,8 @@ public class SimpleServer extends AbstractServer
 		return cleanQuestions;
 	}
 
+	// Copies courses into plain objects safe to send over the wire. The teacher list is
+	// deliberately left out, since the client only needs the ID, name and subject.
 	private ArrayList<Course> getCleanCoursesList(List<Course> courses) {
 		ArrayList<Course> cleanCourses = new ArrayList<>();
 		for (Course c : courses) {
@@ -989,6 +1116,8 @@ public class SimpleServer extends AbstractServer
 		return cleanCourses;
 	}
 
+	// Copies exams into plain objects safe to send over the wire, cleaning their questions
+	// the same way and copying the marks into a plain list.
 	private ArrayList<Exam> getCleanExamsList(List<Exam> exams) {
 		ArrayList<Exam> cleanExams=new ArrayList<>();
 		for(Exam exam: exams)
@@ -1012,6 +1141,8 @@ public class SimpleServer extends AbstractServer
 		return cleanExams;
 	}
 
+	// Copies active exams into plain objects safe to send over the wire, cleaning the exam
+	// inside each one and keeping its time window and access code.
 	private ArrayList<ActiveExam> getCleanActiveExamsList(List<ActiveExam> activeExams)
 	{
 		ArrayList<ActiveExam> cleanActiveExams=new ArrayList<>();
@@ -1028,6 +1159,8 @@ public class SimpleServer extends AbstractServer
 		return cleanActiveExams;
 	}
 
+	// Copies submissions into plain objects safe to send over the wire, cleaning the exam
+	// inside each one and copying the student's answers into a plain list.
 	private ArrayList<SolvedExam> getCleanSolvedExamsList(List<SolvedExam> solvedExams)
 	{
 		ArrayList<SolvedExam> cleanSolvedExams = new ArrayList<>();
@@ -1065,6 +1198,8 @@ public class SimpleServer extends AbstractServer
 		return cleanSolvedExams;
 	}
 
+	// Copies one graded exam into a plain object safe to send over the wire, cleaning the
+	// submission and the exam behind it so the client can show the whole marked paper.
 	private CheckedExam getCleanCheckedExam(CheckedExam checkedExam) {
 			if (checkedExam == null) {
 				return null;
@@ -1100,6 +1235,9 @@ public class SimpleServer extends AbstractServer
 			return cleanCheckedExam;
 		}
 
+	// Copies graded exams into plain objects safe to send over the wire. A null list gives
+	// an empty one, and any entry that could not be copied is dropped rather than sent as
+	// null.
 	private ArrayList<CheckedExam> getCleanCheckedExamList(List<CheckedExam> checkedExams) {
 		ArrayList<CheckedExam> cleanCheckedExams = new ArrayList<>();
 
@@ -1154,6 +1292,10 @@ public class SimpleServer extends AbstractServer
 
 	// ================== Push notifications to clients ===================
 
+	// Tells every connected course head for this subject that a new exam is waiting, so
+	// their pending list refreshes without them reloading it.
+	// Synchronized because it walks the live connection list, which other threads change as
+	// clients come and go.
 	private synchronized void newExamCreated(String subjectID) {
 		Thread[] connections = getClientConnections();
 		if (connections == null || subjectID == null) return;
@@ -1175,10 +1317,15 @@ public class SimpleServer extends AbstractServer
 		}
 	}
 
+	// Tells the teachers of a course that a new exam has appeared in it, so their dashboard
+	// picks it up on its own.
 	private synchronized void newExamCreatedForTeachers(String courseID) {
 		notifyTeachersOfCourse(courseID, "NEW_EXAM_IN_COURSE");
 	}
 
+	// Sends a command to every connected teacher who teaches the given course. This is the
+	// shared worker behind the exam notifications: it walks the open connections and picks
+	// out the teachers whose course list contains this course.
 	private synchronized void notifyTeachersOfCourse(String courseID, String command) {
 		Thread[] connections = getClientConnections();
 		if (courseID == null) return;
@@ -1204,12 +1351,15 @@ public class SimpleServer extends AbstractServer
 
 	// Student-side counterpart of notifyTeachersOfCourse: pushes command to every connected
 	// student enrolled in the given course (their Student.courseList is EAGER, so it is safe here).
+	// Sends a command with no data to every connected student registered to the course.
 	private synchronized void notifyStudentsOfCourse(String courseID, String command) {
 		notifyStudentsOfCourse(courseID, command, null);
 	}
 
 	// Same push, but carrying a payload - e.g. BOT_UNAVAILABLE needs the botID so an open chat
 	// window can tell whether it is the one that must close.
+	// Sends a command together with some data to every connected student registered to the
+	// course. The version above delegates here with null data.
 	private synchronized void notifyStudentsOfCourse(String courseID, String command, Object data) {
 		Thread[] connections = getClientConnections();
 		if (courseID == null) return;
@@ -1233,6 +1383,8 @@ public class SimpleServer extends AbstractServer
 		}
 	}
 
+	// Tells any connected principal that the data behind their read-only view has changed,
+	// so their screen reloads instead of showing stale figures.
 	private synchronized void notifyPrincipal() {
 		Thread[] connections = getClientConnections();
 		for (Thread t : connections) {
@@ -1252,6 +1404,8 @@ public class SimpleServer extends AbstractServer
 		}
 	}
 
+	// Tells the teachers of every course touched by these submissions that grading has
+	// changed. Each course is notified only once, however many submissions it accounts for.
 	private synchronized void notifyTeachersOfSolvedExamCourses(List<SolvedExam> solvedExams, String command) {
 		if (solvedExams == null) {
 			return;
@@ -1273,6 +1427,8 @@ public class SimpleServer extends AbstractServer
 		}
 	}
 
+	// Tells every connected student that results have changed, so an open results screen
+	// picks up a newly released grade on its own.
 	private synchronized void StudentResultsUpdated() {
 		Thread[] connections = getClientConnections();
 

@@ -18,6 +18,11 @@ import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.util.*;
 
+// The principal's read-only browser over the whole school: questions, exams and results,
+// one tab each, with filters on every tab. Nothing here can be edited.
+// Filtering happens on the client - each table is backed by a filtered view of a master
+// list - so it does not need the server. The chosen tab and filters are remembered in
+// static fields, so returning from a view screen puts the principal back where they were.
 public class PrincipalReadDataGUI
 {
     @FXML private Button backBtn;
@@ -196,6 +201,8 @@ public class PrincipalReadDataGUI
     }
 
     // Resolves a course ID to its display name, falling back to the raw ID if the name isn't loaded yet.
+    // Turns a course ID into its name for display, falling back to the raw ID when the
+    // course list has not arrived yet or the ID is unknown.
     private String courseNameFor(String courseId)
     {
         return courseNames.getOrDefault(courseId, courseId);
@@ -203,6 +210,8 @@ public class PrincipalReadDataGUI
 
     // Rebuilds the distinct values shown in the topic/course/difficulty combo boxes from the loaded questions,
     // keeping the current selection if it is still valid.
+    // Rebuilds the question tab's three filters from the questions actually loaded, so they
+    // only ever offer values that exist in the data.
     private void populateQuestionFilters()
     {
         TreeSet<String> topics = new TreeSet<>();
@@ -223,6 +232,8 @@ public class PrincipalReadDataGUI
     }
 
     // Replaces a combo box's options with "All" plus the given values, preserving the current selection when possible.
+    // Refills one filter box with "All" followed by the sorted values found in the data,
+    // keeping the current selection if it still exists and falling back to "All" if not.
     private void rebuildFilterOptions(ComboBox<String> combo, TreeSet<String> values)
     {
         String previous = combo.getValue();
@@ -236,6 +247,9 @@ public class PrincipalReadDataGUI
     // Restores the remembered question-filter selections once their values are present in the
     // combo options. Runs only once: the data arrives in several messages, so this is retried on
     // each populate until every non-"All" saved value is available, then it stops forcing.
+    // Puts back the question filters the principal had before they left this screen.
+    // It runs only once, and only when the remembered values are actually available -
+    // the data arrives in several messages, so an earlier attempt could find nothing.
     private void restoreQuestionFiltersIfNeeded()
     {
         if (questionFiltersRestored) return;
@@ -253,18 +267,24 @@ public class PrincipalReadDataGUI
     }
 
     // True if the remembered value is "All" (always available) or present in the combo's options.
+    // True when a remembered value can still be chosen in this box. "All" always counts,
+    // since every box offers it.
     private boolean isFilterValueAvailable(ComboBox<String> combo, String value)
     {
         return ALL.equals(value) || combo.getItems().contains(value);
     }
 
     // Sets the combo to the remembered value if it is currently available, otherwise leaves it as-is.
+    // Selects a remembered value in a filter box, ignoring anything that is no longer on
+    // offer so a stale filter cannot leave the box in an impossible state.
     private void applyRememberedValue(ComboBox<String> combo, String value)
     {
         if (isFilterValueAvailable(combo, value)) combo.setValue(value);
     }
 
     // Applies the three combo-box selections as a combined predicate on the questions table.
+    // Narrows the questions table to rows matching all three filters at once. A filter set
+    // to "All" places no restriction. Runs on the client, without asking the server.
     private void applyQuestionFilter()
     {
         if (filteredQuestions == null) return;
@@ -282,6 +302,7 @@ public class PrincipalReadDataGUI
     }
 
     // Resets all three filters back to "All".
+    // Resets the question tab's filters to "All", showing every question again.
     @FXML
     void clearFilters(ActionEvent event)
     {
@@ -292,6 +313,7 @@ public class PrincipalReadDataGUI
 
     // Rebuilds the distinct values shown in the exam course/teacher combo boxes from the loaded exams,
     // keeping the current selection if it is still valid.
+    // Rebuilds the exam tab's course and teacher filters from the exams actually loaded.
     private void populateExamFilters()
     {
         TreeSet<String> courses = new TreeSet<>();
@@ -312,6 +334,8 @@ public class PrincipalReadDataGUI
 
     // Restores the remembered exam-filter selections once their values are present in the combo
     // options. Like the question version, runs only once after the data has finished loading.
+    // Puts back the exam filters the principal had before they left. Runs only once, and
+    // only when the remembered values are actually available.
     private void restoreExamFiltersIfNeeded()
     {
         if (examFiltersRestored) return;
@@ -327,6 +351,8 @@ public class PrincipalReadDataGUI
     }
 
     // Applies the two combo-box selections as a combined predicate on the exams table.
+    // Narrows the exams table to rows matching both filters. A filter set to "All" places
+    // no restriction.
     private void applyExamFilter()
     {
         if (filteredExams == null) return;
@@ -341,6 +367,7 @@ public class PrincipalReadDataGUI
         });
     }
 
+    // Rebuilds the results tab's course and teacher filters from the results loaded.
     private void populateResultsFilters()
     {
         TreeSet<String> courses = new TreeSet<>();
@@ -363,6 +390,8 @@ public class PrincipalReadDataGUI
 
     // Restores the remembered exam-filter selections once their values are present in the combo
     // options. Like the question version, runs only once after the data has finished loading.
+    // Puts back the results filters the principal had before they left. Runs only once, and
+    // only when the remembered values are actually available.
     private void restoreResultsFiltersIfNeeded()
     {
         if (resultsFiltersRestored)
@@ -379,6 +408,8 @@ public class PrincipalReadDataGUI
             resultsFiltersRestored = true;
     }
 
+    // Narrows the results table to rows matching both filters. A filter set to "All" places
+    // no restriction.
     private void applyResultsFilter()
     {
         if (filteredResults == null)
@@ -396,6 +427,7 @@ public class PrincipalReadDataGUI
             return true;
         });
     }
+    // Resets both results filters back to "All".
     @FXML
     void clearResultsFilters(ActionEvent event)
     {
@@ -412,6 +444,12 @@ public class PrincipalReadDataGUI
     }
 
     // Handles server responses: fills the course-name map, populates the questions/exams tables, or shows a server error.
+    // ALL_COURSES_LIST - course names, which may arrive after the data that needs them, so
+    //   the tables are refreshed and the filters rebuilt when it lands.
+    // ALL_QUESTIONS_LIST / ALL_EXAMS_LIST / ALL_CHECKED_EXAMS_LIST - fill one tab each.
+    // SERVER_ERROR - shows an error pop-up.
+    // UPDATE_PRINCIPAL_SCREEN - pushed when the data changes elsewhere; re-requests all
+    //   three sets so the principal is not left looking at stale figures.
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
@@ -512,6 +550,9 @@ public class PrincipalReadDataGUI
         App.setRoot("viewExam");
     }
 
+    // Opens the marked exam behind the selected result, reusing the screen students see.
+    // Remembers the current tab and filters so returning lands back here unchanged.
+    // Does nothing when no row is selected.
     @FXML
     void viewCheckedExam(ActionEvent event) throws IOException
     {

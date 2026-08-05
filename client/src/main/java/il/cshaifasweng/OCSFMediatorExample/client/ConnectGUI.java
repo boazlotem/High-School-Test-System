@@ -9,6 +9,9 @@ import javafx.scene.control.TextField;
 import java.io.IOException;
 import java.util.prefs.Preferences;
 
+// The first screen the user sees. It asks where the server is, opens the connection, and
+// only moves on to the login screen once that has worked.
+// The address is remembered between runs, so it usually just needs confirming.
 public class ConnectGUI {
 
     @FXML private TextField ipField;
@@ -17,11 +20,15 @@ public class ConnectGUI {
     @FXML private Label statusLabel;
 
     private static final int DEFAULT_PORT = 3000;
+    // Keys under which the last working address is remembered between runs.
     private static final String HOST_PREF_KEY = "serverHost";
     private static final String PORT_PREF_KEY = "serverPort";
 
+    // Small per-user store the operating system provides; no file of our own is needed.
     private final Preferences prefs = Preferences.userNodeForPackage(ConnectGUI.class);
 
+    // Runs when the screen loads. Fills in the last address that worked and makes Connect
+    // the default button, so pressing Enter connects.
     @FXML
     public void initialize() {
         // pre-fill with the last address we connected to successfully
@@ -30,6 +37,11 @@ public class ConnectGUI {
         connectBtn.setDefaultButton(true);
     }
 
+    // Checks what was typed and tries to connect. The connection is opened on a background
+    // thread so the window does not freeze while it waits, and the address is only
+    // remembered once it has actually worked.
+    // On success it moves to the login screen; on failure it says so and lets the user try
+    // again.
     @FXML
     void connectAction(ActionEvent event)
     {
@@ -67,6 +79,7 @@ public class ConnectGUI {
         setBusy(true);
 
         Task<Void> connectTask = new Task<>() {
+            // Runs on a background thread, so the window stays responsive while the connection is attempted.
             @Override
             protected Void call() throws Exception {
                 // no pre-flight probe here: OCSF's ConnectionToClient blocks reading a
@@ -95,11 +108,15 @@ public class ConnectGUI {
             showError("Could not connect to " + ip + ":" + serverPort + ". Check the address and that the server is running.");
         });
 
+        // A daemon thread, so a connection attempt still running cannot keep the
+        // application alive after the window is closed.
         Thread connectThread = new Thread(connectTask);
         connectThread.setDaemon(true);
         connectThread.start();
     }
 
+    // Locks the fields and the button while a connection attempt is in flight, so the user
+    // cannot start a second one, and shows "Connecting...".
     private void setBusy(boolean busy) {
         connectBtn.setDisable(busy);
         ipField.setDisable(busy);
@@ -110,6 +127,8 @@ public class ConnectGUI {
         }
     }
 
+    // Shows a message in red on the status line. setAll replaces the styles rather than
+    // adding to them, so an earlier message's colour cannot linger.
     private void showError(String message) {
         statusLabel.getStyleClass().setAll("text-danger", "text-small", "text-strong");
         statusLabel.setText(message);

@@ -45,6 +45,8 @@ public class BotMaterialsGUI {
 
     private Bot bot;
 
+    // Runs when the window loads: subscribes to the EventBus and sets up the file name
+    // column. The bot itself arrives later, through setBot.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -61,6 +63,9 @@ public class BotMaterialsGUI {
         TeacherControl.getInstance().requestMaterials(bot.getBotID());
     }
 
+    // Uploads a course material file for this bot. The file is sent as raw bytes and the
+    // server turns it into text, so the file name matters - it picks the parser.
+    // Files over 10 MB are refused, and cancelling does nothing.
     @FXML
     void handleAddFile(ActionEvent event) {
         if (bot == null) {
@@ -96,6 +101,8 @@ public class BotMaterialsGUI {
         }
     }
 
+    // Deletes the selected material, so the bot stops answering from it. Shows a message
+    // when no row is selected.
     @FXML
     void handleDeleteMaterial(ActionEvent event) {
         Material selected = materialsTable.getSelectionModel().getSelectedItem();
@@ -106,6 +113,11 @@ public class BotMaterialsGUI {
         TeacherControl.getInstance().deleteMaterial(selected.getId());
     }
 
+    // Handles the server's replies for this window.
+    // MATERIALS_LIST - this bot's files; replaces the table's contents.
+    // MATERIAL_ADDED - confirms the upload and reloads the list.
+    // MATERIAL_DELETED - removes the row without needing a full reload.
+    // SERVER_ERROR - explains which file types work and that the file needs readable text.
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
@@ -149,6 +161,7 @@ public class BotMaterialsGUI {
         }
     }
 
+    // Shows a warning pop-up, used for problems and refusals.
     private void showAlert(String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle("Bot Materials");
@@ -157,6 +170,7 @@ public class BotMaterialsGUI {
         alert.showAndWait();
     }
 
+    // Shows an information pop-up, used to confirm a successful upload.
     private void showInfo(String message) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Bot Materials");

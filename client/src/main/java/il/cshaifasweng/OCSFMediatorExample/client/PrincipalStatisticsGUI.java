@@ -27,14 +27,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Statistics Info screen. Generically drives any ReportType: it shows the filters that report
- * requires, sends a ReportRequest, and renders the returned ReportResult (mean/median/percentile
- * distribution) into a chart + table. New report types appear here automatically and reuse this
- * same rendering with no extra UI code.
- */
+// Statistics Info screen. Generically drives any ReportType: it shows the filters that report
+// requires, sends a ReportRequest, and renders the returned ReportResult (mean/median/percentile
+// distribution) into a chart + table. New report types appear here automatically and reuse this
+// same rendering with no extra UI code.
+// The screen is shared by the principal and teachers: a principal picks any report and
+// filter, while a teacher is shown their own report straight away with the filters hidden.
 public class PrincipalStatisticsGUI
 {
+    // The kinds of report available. Each one decides which single filter row is shown.
     public enum ReportType{teacherReport, courseReport, studentReport};
     @FXML private ComboBox<ReportType> reportTypeCombo;
     @FXML private ComboBox<Teacher> teacherCombo;
@@ -63,10 +64,16 @@ public class PrincipalStatisticsGUI
     private final ObservableList<Teacher> allTeachers = FXCollections.observableArrayList();
     private final ObservableList<Course> allCourses = FXCollections.observableArrayList();
     private final ObservableList<Student> allStudents = FXCollections.observableArrayList();
+    // Who is viewing. A Teacher here means the screen runs in its cut-down mode; anyone
+    // else gets the full filters. Set by the caller before navigating here.
     private static User loggedInUser;
 
 
 
+    // Runs when the screen loads: subscribes to the EventBus and sets up the results table.
+    // It then takes one of two paths - a teacher gets their own report at once with the
+    // filters hidden, while a principal gets the filters and the list of options to fill
+    // them with.
     @FXML
     public void initialize()
     {
@@ -75,6 +82,8 @@ public class PrincipalStatisticsGUI
             EventBus.getDefault().register(this);
         }
 
+        // Each row is a map holding a "label" and its "stats", so the columns pull their
+        // values out by key rather than from a dedicated row class.
         groupCol.setCellValueFactory(cd -> new SimpleStringProperty((String) cd.getValue().get("label")));
 
         meanCol.setCellValueFactory(cd -> {
@@ -93,6 +102,8 @@ public class PrincipalStatisticsGUI
         });
 
 
+        // A teacher may only see their own figures, so the filters are hidden entirely and
+        // their report is requested immediately.
         if (loggedInUser instanceof Teacher)
         {
 
@@ -109,11 +120,16 @@ public class PrincipalStatisticsGUI
         {
             reportTypeCombo.setItems(FXCollections.observableArrayList(ReportType.values()));
 
+            // Each converter decides how an option reads in its box, and turns typed text
+            // back into the matching option - which is what makes the type-ahead work.
+            // The ID is included so two people or courses sharing a name stay distinct.
             courseCombo.setConverter(new StringConverter<Course>() {
+                // Returns the text shown for this entry in the box.
                 @Override
                 public String toString(Course course) {
                     return course == null ? "" : course.getCourseName() + " (" + course.getId() + ")";
                 }
+                // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
                 @Override
                 public Course fromString(String s) {
                     if (s == null || s.isEmpty()) return null;
@@ -125,12 +141,14 @@ public class PrincipalStatisticsGUI
             });
 
             teacherCombo.setConverter(new StringConverter<Teacher>() {
+                // Returns the text shown for this entry in the box.
                 @Override
                 public String toString(Teacher teacher) {
                     if (teacher == null) return "";
                     String name = teacher.getPersonalName();
                     return (name == null || name.isEmpty() ? "Teacher" : name) + " (" + teacher.getUserID() + ")";
                 }
+                // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
                 @Override
                 public Teacher fromString(String s) {
                     if (s == null || s.isEmpty()) return null;
@@ -142,12 +160,14 @@ public class PrincipalStatisticsGUI
             });
 
             studentCombo.setConverter(new StringConverter<Student>() {
+                // Returns the text shown for this entry in the box.
                 @Override
                 public String toString(Student student) {
                     if (student == null) return "";
                     String name = student.getPersonalName();
                     return (name == null || name.isEmpty() ? "Student" : name) + " (" + student.getUserID() + ")";
                 }
+                // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
                 @Override
                 public Student fromString(String s) {
                     if (s == null || s.isEmpty()) return null;
@@ -179,6 +199,8 @@ public class PrincipalStatisticsGUI
         }
     }
 
+    // Says who is viewing, which decides whether the filters appear. Call this before
+    // navigating to this screen.
     public static void setLoggedInUser(User user)
     {
         loggedInUser = user;
@@ -200,6 +222,8 @@ public class PrincipalStatisticsGUI
         setRowVisible(studentRow, needStudent);
     }
 
+    // Shows or hides one filter row. Setting "managed" as well as "visible" makes the
+    // layout close the gap instead of leaving a blank space where the row was.
     private void setRowVisible(HBox row, boolean visible)
     {
         row.setVisible(visible);
@@ -237,6 +261,9 @@ public class PrincipalStatisticsGUI
         });
     }
 
+// Builds the report the principal asked for. It reads the filter matching the chosen
+// report type, and refuses to send anything until both a type and a filter are set,
+// explaining what is missing on the status line.
 @FXML
 void handleGenerate(ActionEvent event)
 {
@@ -265,6 +292,12 @@ void handleGenerate(ActionEvent event)
     PrincipalControl.getInstance().requestReport(type.toString(), filterValue);
 }
 
+    // Handles the server's replies for this screen.
+    // REPORT_FILTER_OPTIONS - the teachers, courses and students to offer in the filters,
+    //   arriving as a three-item list in that order.
+    // REPORT_RESULT - the finished report, ready to draw. Note this is posted by
+    //   PrincipalControl after it works the figures out, not sent by the server directly.
+    // SERVER_ERROR - reports that there is nothing to show.
     @Subscribe
     public void onServerMessage(Message message)
     {
@@ -310,6 +343,8 @@ void handleGenerate(ActionEvent event)
         statsTable.getColumns().removeAll(distributionColumns);
         distributionColumns.clear();
 
+        // The bands come from the data rather than being fixed here, so the first group is
+        // used as the pattern and every group is assumed to share the same bands.
         if (!result.getStatsList().isEmpty()) {
             GradeStatistics sample = result.getStats(0);
             for (String band : sample.getDistribution().keySet()) {
@@ -338,6 +373,10 @@ void handleGenerate(ActionEvent event)
         }
     }
 
+    // Returns the viewer to wherever they came from, which differs by role: a principal to
+    // their home screen, a teacher to their results list.
+    // The remembered viewer is cleared on the way out so the next visit starts fresh.
+    // Note that if the viewer is neither, nothing happens and the screen stays put.
     @FXML
     void back(ActionEvent event) throws IOException
     {

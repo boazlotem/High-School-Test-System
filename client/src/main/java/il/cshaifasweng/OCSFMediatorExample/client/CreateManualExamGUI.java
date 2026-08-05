@@ -19,6 +19,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+// Builds an exam by hand. The teacher picks a course, then types marks straight into the
+// question table - typing a number above zero is what selects a question.
+// The marks must total exactly 100, which is checked in TeacherControl.createManualExam
+// before anything is sent. The finished exam starts as PENDING.
 public class CreateManualExamGUI {
 
     @FXML
@@ -61,8 +65,14 @@ public class CreateManualExamGUI {
     private Button createExamBtn;
 
 
+    // Marks the teacher has typed, keyed by question ID. Kept as text rather than numbers
+    // because it holds half-typed input while editing. A question counts as chosen only
+    // when its entry is a number above zero.
     private Map<String, String> questionPointsMap = new HashMap<>();
 
+    // Runs when the screen loads: subscribes to the EventBus, sets up the table with an
+    // editable points column, and fills the course drop-down. The question list stays
+    // empty until a course is picked.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -73,6 +83,9 @@ public class CreateManualExamGUI {
         topicCol.setCellValueFactory(new PropertyValueFactory<>("topic"));
         textCol.setCellValueFactory(new PropertyValueFactory<>("questionText"));
         difficultyCol.setCellValueFactory(new PropertyValueFactory<>("difficultyLevel"));
+        // The marks live in questionPointsMap rather than on the Question itself, since a
+        // question can be worth different marks in different exams. An untouched question
+        // shows a blank cell, which reads as "not chosen".
         pointsCol.setCellValueFactory(cellData -> {
             String qId = cellData.getValue().getId();
             String currentPoints = questionPointsMap.getOrDefault(qId, "");
@@ -93,18 +106,24 @@ public class CreateManualExamGUI {
         }
     }
 
+    // Fills the course drop-down. The converter makes each entry show its course name, and
+    // an empty selection reads "Choose a course...".
     private void setupCourseComboBox(List<Course> courses) {
         courseSelectCombo.setConverter(new StringConverter<Course>() {
+            // Returns the text shown for this entry in the box.
             @Override
             public String toString(Course course) {
                 return course == null ? "Choose a course..." : course.getCourseName();
             }
+            // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
             @Override
             public Course fromString(String string) { return null; }
         });
         courseSelectCombo.getItems().addAll(courses);
     }
 
+    // Loads the chosen course's questions. Any marks typed so far are cleared first, since
+    // they belonged to the previous course's questions and an exam covers one course only.
     @FXML
     void handleCourseSelection(ActionEvent event) {
         Course selectedCourse = courseSelectCombo.getValue();
@@ -118,6 +137,7 @@ public class CreateManualExamGUI {
         TeacherControl.getInstance().requestQuestionBank(courseList);
     }
 
+    // Receives the question bank (QUESTIONS_LIST) and fills the table with it.
     @Subscribe
     public void onQuestionsReceived(Message message) {
         if (message.getCommand().equals("QUESTIONS_LIST")) {
@@ -129,6 +149,9 @@ public class CreateManualExamGUI {
         }
     }
 
+    // Adds up the marks and shows the running total, colouring it green at exactly 100 and
+    // red above it. This is only a live hint for the teacher; the binding check happens in
+    // TeacherControl.createManualExam.
     private void updateTotalPoints() {
         int sum = 0;
         for (String ptsStr : questionPointsMap.values()) {
@@ -136,13 +159,16 @@ public class CreateManualExamGUI {
                 try {
                     sum += Integer.parseInt(ptsStr);
                 } catch (NumberFormatException e) {
-                    // wrong format
+                    // Half-typed or non-numeric input is skipped, so the total does not
+                    // jump about while the teacher is still typing.
                 }
             }
         }
 
         totalPointsLabel.setText("Total Points: " + sum + " / 100");
 
+        // Clear the previous colour first, otherwise the classes pile up and an old colour
+        // can win.
         totalPointsLabel.getStyleClass().removeAll("text-success", "text-danger");
         if (sum == 100) {
             totalPointsLabel.getStyleClass().add("text-success");
@@ -151,6 +177,10 @@ public class CreateManualExamGUI {
         }
     }
 
+    // Creates the exam from the chosen course, the duration and the marks typed into the
+    // table. A course must be chosen and the duration must be a whole number.
+    // The 100-point check is left to TeacherControl.createManualExam, which also decides
+    // which questions count as chosen.
     @FXML
     void handleCreateExam(ActionEvent event) throws IOException {
         if (courseSelectCombo.getValue() == null) {
@@ -168,6 +198,10 @@ public class CreateManualExamGUI {
 
     }
 
+    // Handles the server's answer to the save.
+    // EXAM_SAVE_SUCCESS - returns to the dashboard.
+    // EXAM_SAVE_FAILED - reports the problem and stays put, so the teacher does not lose
+    //   the marks they typed.
     @Subscribe
     public void onNewExamReceived(Message message) {
         String command = message.getCommand();
@@ -185,6 +219,8 @@ public class CreateManualExamGUI {
         }
     }
 
+    // Returns to the exam dashboard, leaving the EventBus first so this screen stops
+    // receiving server messages once it is gone.
     private void returnToDashboard()
     {
         try {
@@ -197,11 +233,13 @@ public class CreateManualExamGUI {
         }
     }
 
+    // Abandons the new exam and returns to the dashboard.
     @FXML
     void handleCancel(ActionEvent event) {
         returnToDashboard();
     }
 
+    // Shows an error pop-up about something the teacher needs to correct.
     private void showAlert(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Validation Error");

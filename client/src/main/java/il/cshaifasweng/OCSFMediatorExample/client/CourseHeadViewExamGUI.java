@@ -24,6 +24,10 @@ import java.util.List;
 import java.util.Optional;
 
 
+// The course head's exam review screen. It shows a whole exam - details, notes and every
+// question with its correct answer - and is where an exam is approved or rejected.
+// The same screen doubles as a read-only view for exams already decided, which is what the
+// viewOnly setting controls.
 public class
 CourseHeadViewExamGUI {
 
@@ -58,12 +62,19 @@ CourseHeadViewExamGUI {
     @FXML
     private Button disapproveBtn;
 
+    // When true the approve and reject buttons are hidden, so the exam can only be read.
+    // Callers set this before navigating here, and backToList resets it - which is why the
+    // pending list can rely on the default without setting it itself.
     public static boolean viewOnly = false;
+    // Which list to return to. Reset to the pending list by backToList.
     public static String returnScreen = "examsPending";
 
+    // The screen that is currently loaded, so the lists can hand it an exam to show.
     private static CourseHeadViewExamGUI instance;
     private Exam currentExam;
 
+    // Runs when the screen loads: records this controller as the current one and subscribes
+    // to the EventBus. The exam itself arrives later, through loadExam.
     @FXML
     public void initialize() {
         instance = this;
@@ -72,10 +83,15 @@ CourseHeadViewExamGUI {
         }
     }
 
+    // Returns the controller of the screen currently loaded, or null if it is not open.
     public static CourseHeadViewExamGUI getInstance() {
         return instance;
     }
 
+    // Fills the screen with the exam under review: its details, notes and questions.
+    // The rejection reason box only appears once a reason exists, and the approve and
+    // reject buttons only when viewOnly is false.
+    // Call this after navigating here; it does nothing when given null.
     public void loadExam(Exam exam) {
         if (exam == null) {
             return;
@@ -116,6 +132,8 @@ CourseHeadViewExamGUI {
         loadQuestions(exam);
     }
 
+    // Builds one card per question, clearing any previous content first so re-opening
+    // cannot stack two exams on the screen.
     private void loadQuestions(Exam exam) {
         questionsContainer.getChildren().clear();
 
@@ -127,11 +145,16 @@ CourseHeadViewExamGUI {
 
         for (int i = 0; i < questions.size(); i++) {
             Question question = questions.get(i);
+            // The two lists line up by position. A missing or short points list gives null,
+            // and the card then simply leaves the marks out.
             Integer questionPoints = (points != null && i < points.size()) ? points.get(i) : null;
             questionsContainer.getChildren().add(buildQuestionCard(i + 1, question, questionPoints));
         }
     }
 
+    // Builds the card for one question: a heading with its topic, difficulty and marks, the
+    // question text, an optional picture, and the four options with the correct one marked.
+    // number is the position shown to the reader, counting from 1.
     private VBox buildQuestionCard(int number, Question question, Integer points) {
         VBox card = new VBox(6);
         card.getStyleClass().add("card-flush");
@@ -160,6 +183,9 @@ CourseHeadViewExamGUI {
             card.getChildren().add(text);
         }
 
+        // Always four options, matching the fixed four a question is created with.
+        // Note the options are numbered from 0 here, unlike the other screens, which
+        // number them from 1.
         for (int i = 0; i < 4; i++) {
             boolean isCorrect = (i) == question.getCorrectAnswer();
             Label optionLabel = new Label((i) + ". " + question.getAnswer(i) + (isCorrect ? "  (correct)" : ""));
@@ -173,6 +199,8 @@ CourseHeadViewExamGUI {
         return card;
     }
 
+    // Approves the exam, letting its teacher publish it. The server also pushes the news to
+    // that teacher, so their dashboard updates on its own.
     @FXML
     void handleApprove(ActionEvent event) {
         if (currentExam == null) {
@@ -181,6 +209,8 @@ CourseHeadViewExamGUI {
         CourseHeadControl.getInstance().approveExam(currentExam.getExamNum());
     }
 
+    // Rejects the exam, asking for a reason first. The reason is shown to the teacher, so
+    // nothing is sent if the box is cancelled or left blank.
     @FXML
     void handleDisapprove(ActionEvent event) {
         if (currentExam == null) {
@@ -201,6 +231,9 @@ CourseHeadViewExamGUI {
         });
     }
 
+    // Handles the server's answer to a decision. Either success returns to the list the
+    // course head came from; either failure reports the problem and stays put, so the
+    // decision can be tried again.
     @Subscribe
     public void onApproveResponse(Message message) {
         String command = message.getCommand();
@@ -226,6 +259,10 @@ CourseHeadViewExamGUI {
         }
     }
 
+    // Returns to the list the course head came from, leaving the EventBus first.
+    // The target is read before the shared settings are reset, so that the next visit
+    // starts from a clean state - which is what lets the pending list rely on the defaults
+    // instead of setting them itself.
     @FXML
     void backToList() {
         try {

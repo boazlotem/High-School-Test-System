@@ -29,6 +29,10 @@ import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.util.List;
 
+// The teacher's study bot management screen: creates bots for their courses, switches them
+// on and off, deletes them, and opens the windows for uploading materials and reading a
+// bot's question history.
+// A new bot starts switched off, so materials can be uploaded before students reach it.
 public class BotCreationScreenGUI {
 
     @FXML
@@ -76,6 +80,8 @@ public class BotCreationScreenGUI {
     @FXML
     private TableColumn<Bot, String> botStatusCol;
 
+    // Runs when the screen loads: subscribes to the EventBus, fills the course drop-down,
+    // sets up the table and asks for the bots on this teacher's courses.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -100,10 +106,14 @@ public class BotCreationScreenGUI {
         TeacherControl.getInstance().requestBots(null);
     }
 
+    // Wires up the table columns, showing the course by name and the on/off state as a
+    // coloured badge.
     private void setupBotsTable() {
         botIdCol.setCellValueFactory(new PropertyValueFactory<>("botID"));
         botNameCol.setCellValueFactory(new PropertyValueFactory<>("botName"));
 
+        // Show the course's name by looking its ID up in the teacher's own courses,
+        // falling back to the raw ID when it is not found.
         botCourseCol.setCellValueFactory(cellData -> {
             String botCourseID = cellData.getValue().getBotCourse();
             Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
@@ -124,6 +134,7 @@ public class BotCreationScreenGUI {
             {
                 pill.getStyleClass().add("status-pill");
             }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -139,12 +150,16 @@ public class BotCreationScreenGUI {
         });
     }
 
+    // Fills the course drop-down. The converter makes each entry show its course name, and
+    // an empty selection reads "Select...". A null list is tolerated.
     private void setupCourseComboBox(List<Course> courses) {
         courseCombo.setConverter(new StringConverter<Course>() {
+            // Returns the text shown for this entry in the box.
             @Override
             public String toString(Course course) {
                 return course == null ? "Select..." : course.getCourseName();
             }
+            // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
             @Override
             public Course fromString(String string) { return null; }
         });
@@ -153,6 +168,8 @@ public class BotCreationScreenGUI {
         }
     }
 
+    // Creates a bot for the chosen course. Both a course and a name are required, and the
+    // new bot starts switched off so materials can be added before students see it.
     @FXML
     void handleCreate(ActionEvent event) {
         Course selectedCourse = courseCombo.getValue();
@@ -174,6 +191,8 @@ public class BotCreationScreenGUI {
         TeacherControl.getInstance().createBot(newBot);
     }
 
+    // Deletes the selected bot, taking its materials and chat history with it. Shows a
+    // message when no row is selected.
     @FXML
     void handleDeleteBot(ActionEvent event) {
         Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
@@ -186,6 +205,8 @@ public class BotCreationScreenGUI {
     }
 
     // Button for adding materials for a bot.
+    // Opens the materials manager for the selected bot in its own pop-up window, so this
+    // screen stays open behind it. Shows a message when no row is selected.
     @FXML
     void handleAddMaterial(ActionEvent event) {
         // Getting the selected bot from the table.
@@ -214,6 +235,8 @@ public class BotCreationScreenGUI {
         }
     }
 
+    // Opens a read-only window listing every question students have asked this bot, in its
+    // own pop-up. Shows a message when no row is selected.
     @FXML
     void handleBotHistory(ActionEvent event) {
         Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
@@ -239,6 +262,8 @@ public class BotCreationScreenGUI {
         }
     }
 
+    // Switches the selected bot on, making it available to students on its course.
+    // Shows a message when no row is selected.
     @FXML
     void handleActivate(ActionEvent event) {
         Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
@@ -249,6 +274,9 @@ public class BotCreationScreenGUI {
         TeacherControl.getInstance().setBotStatus(selectedBot.getBotID(), true);
     }
 
+    // Switches the selected bot off. Any student chat window already open on it closes
+    // itself, since the server pushes the news out.
+    // Shows a message when no row is selected.
     @FXML
     void handleDisable(ActionEvent event) {
         Bot selectedBot = botsTable.getSelectionModel().getSelectedItem();
@@ -259,6 +287,13 @@ public class BotCreationScreenGUI {
         TeacherControl.getInstance().setBotStatus(selectedBot.getBotID(), false);
     }
 
+    // Handles the server's replies for this screen.
+    // BOT_DELETED - removes the row without needing a full reload.
+    // BOTS_LIST - the bots; replaces the table's contents.
+    // BOT_CREATED - adds the new bot to the table and clears the form.
+    // BOT_LIST_UPDATED - pushed when someone else changes a bot on one of these courses.
+    // BOT_EXISTS - refused, because the course already has a bot.
+    // SERVER_ERROR - shows a warning pop-up.
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
@@ -296,12 +331,15 @@ public class BotCreationScreenGUI {
         }
     }
 
+    // Empties the creation form after a bot is made, putting the name field back to
+    // disabled so the next bot starts from choosing a course again.
     private void clearForm() {
         courseCombo.setValue(null);
         botNameField.clear();
         botNameField.setDisable(true);
     }
 
+    // Shows a warning pop-up and waits for it to be dismissed.
     private void showAlert(String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle("Create Bot");
@@ -310,6 +348,8 @@ public class BotCreationScreenGUI {
         alert.showAndWait();
     }
 
+    // Returns to the teacher's home screen, leaving the EventBus first so this screen stops
+    // receiving pushed updates once it is gone.
     @FXML
     void back(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
@@ -318,30 +358,35 @@ public class BotCreationScreenGUI {
         App.setRoot("teacherMainScreen");
     }
 
+    // Opens the exam dashboard.
     @FXML
     void handleExamDashBoard(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("examDashBoard");
     }
 
+    // Opens the screen for creating a new exam.
     @FXML
     void handleCreateExam(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("createExamChoice");
     }
 
+    // Opens the question bank.
     @FXML
     void handleQuestionBank(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("questionDashBoard");
     }
 
+    // Opens the list of submissions waiting to be graded.
     @FXML
     void handleCheckedExams(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("checkedExamsDashBoard");
     }
 
+    // Signs the teacher out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) throws IOException {
         User currentUser = UserControl.getInstance().getLoggedInUser();

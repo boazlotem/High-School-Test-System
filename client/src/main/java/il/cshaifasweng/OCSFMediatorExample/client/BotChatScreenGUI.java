@@ -22,6 +22,11 @@ import org.greenrobot.eventbus.Subscribe;
 
 import java.util.List;
 
+// One chat window with one study bot, opened as a pop-up from the bot selection screen.
+// Several can be open at once, and because the EventBus broadcasts to all of them, every
+// handler here checks the bot ID before acting on a message.
+// The window closes itself when the bot is switched off or deleted, or when the student
+// starts an exam.
 public class BotChatScreenGUI {
 
     @FXML
@@ -41,6 +46,8 @@ public class BotChatScreenGUI {
 
     private Bot bot;
 
+    // Runs when the window loads and subscribes to the EventBus. The bot itself arrives
+    // later, through setBot.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {

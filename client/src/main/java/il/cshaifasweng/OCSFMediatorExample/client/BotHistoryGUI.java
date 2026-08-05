@@ -24,6 +24,8 @@ public class BotHistoryGUI {
 
     private Bot bot;
 
+    // Runs when the window loads: subscribes to the EventBus and sets the message shown
+    // while the list is empty. The bot itself arrives later, through setBot.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -39,6 +41,10 @@ public class BotHistoryGUI {
         TeacherControl.getInstance().requestBotHistory(bot.getBotID());
     }
 
+    // Handles the server's replies for this window.
+    // BOT_HISTORY - carries the bot ID and its questions as a two-item array; the list is
+    //   filled only when the reply is for this window's bot.
+    // SERVER_ERROR - shows a warning pop-up.
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
@@ -66,6 +72,7 @@ public class BotHistoryGUI {
         }
     }
 
+    // Shows a warning pop-up and waits for it to be dismissed.
     private void showAlert(String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle("Bot History");

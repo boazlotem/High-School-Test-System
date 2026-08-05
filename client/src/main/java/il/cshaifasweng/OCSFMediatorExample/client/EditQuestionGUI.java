@@ -16,6 +16,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 
 
+// The form for editing a question already in the bank. It offers two ways to save:
+// overwrite the question, or keep the original and save the result as a new question.
+// The course is shown but locked, since a question cannot move between courses.
 public class EditQuestionGUI {
 
     @FXML
@@ -51,6 +54,8 @@ public class EditQuestionGUI {
     private byte[] currentImageBytes = null;
 
     // Automatically called by JavaFX after the FXML is loaded.
+    // Subscribes to the EventBus, records this controller as the current one, and fills the
+    // drop-downs. The question itself arrives later, through loadQuestion.
     @FXML
     public void initialize() {
 
@@ -62,14 +67,15 @@ public class EditQuestionGUI {
         editCorrectAnswerComboBox.getItems().addAll(1, 2, 3, 4);
     }
 
+    // Returns the controller of the screen currently loaded, or null if it is not open.
     public static EditQuestionGUI getInstance()
     {
         return instance;
     }
-    /**
-     * Loads the existing question data into the editable fields.
-     * * @param question The question object to be edited.
-     */
+    // Loads the existing question data into the editable fields.
+    // Call this after navigating here; it does nothing when given null.
+    // Note the correct answer is put into the drop-down exactly as stored, while the
+    // drop-down itself only offers 1 to 4 - so a value of 0 leaves it blank.
     public void loadQuestion(Question question) {
         currentQuestion = question;
 
@@ -99,6 +105,8 @@ public class EditQuestionGUI {
         }
     }
 
+    // Opens a file chooser and replaces the question's picture, showing a preview.
+    // Cancelling changes nothing, and a read failure is only logged.
     @FXML
     void uploadImage(ActionEvent event)
     {
@@ -119,6 +127,8 @@ public class EditQuestionGUI {
         }
     }
 
+    // Removes the question's picture. This only clears it on screen; it is not saved until
+    // one of the save buttons is used.
     @FXML
     void removeImage(ActionEvent event)
     {
@@ -126,6 +136,11 @@ public class EditQuestionGUI {
         editImageView.setImage(null);
     }
 
+    // Overwrites the existing question with what is on screen. Any exam already using this
+    // question will show the new wording.
+    // Note the value taken from the correct-answer drop-down is 1 to 4, while everything
+    // that reads Question.correctAnswer later treats it as counting from 0.
+    // Sends UPDATE_QUESTION.
     @FXML
     void saveEditedQuestion(ActionEvent event) throws IOException
     {
@@ -144,6 +159,9 @@ public class EditQuestionGUI {
         currentQuestion.setQuestionDrawing(currentImageBytes);
         SimpleClient.getClient().sendToServer(new Message("UPDATE_QUESTION", currentQuestion));
     }
+    // Saves the changes as a brand new question and leaves the original untouched, so
+    // exams already using it are unaffected. The course and topic are copied across.
+    // Sends SAVE_NEW_QUESTION.
     @FXML
     void saveAndKeepOriginalQuestion(ActionEvent event) throws IOException
     {
@@ -163,6 +181,11 @@ public class EditQuestionGUI {
         SimpleClient.getClient().sendToServer(new Message("SAVE_NEW_QUESTION", newQuestion));
     }
 
+    // Handles the server's answer to either save. Both success cases reload the question
+    // bank and return to the dashboard; both failure cases report the problem and stay
+    // put, so the teacher does not lose their work.
+    // Two pairs of commands are handled because the two save paths reply differently:
+    // UPDATE_SUCCESS/UPDATE_FAILED for overwriting, SAVE_SUCCESS/SAVE_FAILED for a copy.
     @Subscribe
     public void onEditQuestion(Message message) {
         String command = message.getCommand();
@@ -203,11 +226,15 @@ public class EditQuestionGUI {
         }
     }
 
+    // Abandons the edit and returns to the question bank. Changes are only held on screen,
+    // so nothing needs undoing.
     @FXML
     void cancelEdit(ActionEvent event) {
         returnToDashboard();
     }
 
+    // Returns to the question bank, leaving the EventBus first so this screen stops
+    // receiving server messages once it is gone.
     private void returnToDashboard() {
         try {
             EventBus.getDefault().unregister(this);

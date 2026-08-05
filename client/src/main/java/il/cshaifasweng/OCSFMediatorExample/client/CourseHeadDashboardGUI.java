@@ -6,6 +6,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import java.io.IOException;
 
+// The course head's home screen, offering the three exam lists they work with: waiting,
+// approved and rejected. Every button just switches to another screen.
 public class CourseHeadDashboardGUI
 {
     @FXML
@@ -23,8 +25,11 @@ public class CourseHeadDashboardGUI
     @FXML
     private Button btnLogout;
 
+    // The screen that is currently loaded, so other classes can reach this controller.
     private static CourseHeadDashboardGUI instance;
 
+    // Runs when the screen loads. Records this controller as the current one and shows the
+    // signed-in course head's name.
     @FXML
     public void initialize()
     {
@@ -33,11 +38,14 @@ public class CourseHeadDashboardGUI
         usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
     }
 
+    // Returns the controller of the screen currently loaded, or null if it is not open.
     public static CourseHeadDashboardGUI getInstance()
     {
         return instance;
     }
 
+    // Opens the list of exams waiting for this course head's decision. A failure to load
+    // the screen is only printed, leaving the user on this screen.
     @FXML
     private void viewPendingExams(ActionEvent event)
     {
@@ -49,6 +57,7 @@ public class CourseHeadDashboardGUI
         }
     }
 
+    // Opens the list of exams this course head has approved.
     @FXML
     private void viewApprovedExams(ActionEvent event)
     {
@@ -60,6 +69,7 @@ public class CourseHeadDashboardGUI
         }
     }
 
+    // Opens the list of exams this course head has rejected.
     @FXML
     private void viewRejectedExams(ActionEvent event)
     {
@@ -71,6 +81,7 @@ public class CourseHeadDashboardGUI
         }
     }
 
+    // Signs the course head out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) throws IOException
     {

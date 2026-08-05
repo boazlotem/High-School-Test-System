@@ -6,13 +6,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+// The server's entry point. It seeds the database with test data on first run, then starts
+// listening for clients on port 3000.
 public class App
 {
     private static SimpleServer server;
 
+    // Fills an empty database with courses, users, questions and one exam to work with.
+    // It does nothing when any user already exists, so restarting the server cannot create
+    // duplicates. Everything is saved in one transaction, rolled back on any failure.
     public static void generateTestData() {
         Session session = DataManager.getSessionFactory().openSession();
 
+        // A single user is enough to tell that the database has already been seeded.
         User existingUser = session.createQuery("FROM User", User.class)
                 .setMaxResults(1)
                 .uniqueResult();
@@ -192,6 +198,8 @@ public class App
         }
     }
 
+    // Starts the server: seeds the database if needed, then listens on port 3000 for
+    // clients. The port is fixed here and matches the one the connect screen defaults to.
     public static void main( String[] args ) throws IOException
     {
         generateTestData();

@@ -15,6 +15,9 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 
+// Shows a student one marked exam: their grade, the teacher's comments, and every question
+// with the correct answer alongside what they picked.
+// The result is handed over through setSelectedResult before navigating here.
 public class StudentViewResultGUI {
 
     @FXML
@@ -33,11 +36,16 @@ public class StudentViewResultGUI {
     public static String returnScreen = "studentResults";
 
 
+    // Runs when the screen loads and draws the chosen result.
     @FXML
     public void initialize() {
         loadResult();
     }
 
+    // Builds the page from the chosen result: grade, comments, and one card per question.
+    // Each option is labelled to show which was correct and which the student picked, and a
+    // question left unanswered is called out.
+    // Does nothing when no result was handed over, leaving the screen blank.
     private void loadResult() {
         if (selectedResult == null ||
                 selectedResult.getSolvedExam() == null ||
@@ -68,6 +76,8 @@ public class StudentViewResultGUI {
         for (int i = 0; i < questions.size(); i++) {
             Question question = questions.get(i);
 
+            // -1 means unanswered. It is also the fallback when the stored answers are
+            // shorter than the question list, so a partly saved attempt still displays.
             int studentAnswer = -1;
 
             if (i < studentAnswers.size() && studentAnswers.get(i) != null) {
@@ -134,11 +144,14 @@ public class StudentViewResultGUI {
         }
     }
 
+    // Chooses the result to show. Call this before navigating to this screen.
     public static void setSelectedResult(CheckedExam checkedExam) {
         selectedResult = checkedExam;
     }
 
 
+    // Returns to whichever screen sent the user here, clearing the chosen result first so a
+    // later visit cannot show a leftover from this one.
     @FXML
     void handleBackToResults(ActionEvent event) {
         try {

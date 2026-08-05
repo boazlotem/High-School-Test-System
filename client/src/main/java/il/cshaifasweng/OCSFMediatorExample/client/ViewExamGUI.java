@@ -17,6 +17,9 @@ import javafx.scene.layout.VBox;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
+// A read-only preview of a whole exam, with the correct answer marked on each question.
+// The exam to show is handed over through setSelectedExam before navigating here, because
+// FXML controllers cannot be given constructor arguments.
 public class ViewExamGUI {
 
     @FXML
@@ -50,11 +53,17 @@ public class ViewExamGUI {
     // Screen to return to when "Back" is pressed; callers set this before navigating here.
     public static String returnScreen = "examDashBoard";
 
+    // Runs when the screen loads and builds the whole page from the chosen exam: the
+    // heading, the two note boxes, and one card per question with its options.
+    // Does nothing when no exam was handed over, leaving the screen blank.
     @FXML
     public void initialize() {
         if (selectedExam == null)
             return;
 
+        // Work out the course name to display. A name set by the caller wins; otherwise
+        // look it up in the signed-in teacher's courses, which finds nothing for a
+        // principal and leaves the name empty.
         String courseName;
         if (selectedCourseName != null && !selectedCourseName.isEmpty()) {
             courseName = selectedCourseName;
@@ -74,6 +83,8 @@ public class ViewExamGUI {
         courseLabel.setText(courseName);
         durationLabel.setText(selectedExam.getExamTime() + " mins");
 
+        // Hide each notes box when there is nothing to show. Setting "managed" as well as
+        // "visible" makes the layout close the gap instead of leaving a blank space.
         String teacherNotes = selectedExam.getTeacherNotes();
         boolean hasTeacherNotes = teacherNotes != null && !teacherNotes.trim().isEmpty();
         teacherNotesBox.setVisible(hasTeacherNotes);
@@ -90,6 +101,8 @@ public class ViewExamGUI {
             studentNotesLabel.setText(studentNotes);
         }
 
+        // Build one card per question. The two lists line up by position, so index i gives
+        // both the question and the points it is worth.
         List<Question> questions = selectedExam.getQuestions();
         List<Integer> points = selectedExam.getPoints();
         for (int i = 0; i < questions.size(); i++)
@@ -131,11 +144,15 @@ public class ViewExamGUI {
                 for (int j = 0; j < options.size(); j++) {
                     RadioButton optionRb = new RadioButton(options.get(j));
                     optionRb.setWrapText(true);
-                    optionRb.setPadding(new Insets(0, 0, 0, 10)); // הזחה קלה שמאלה לאסתטיקה
+                    optionRb.setPadding(new Insets(0, 0, 0, 10)); // Small left indent for readability.
 
+                    // This is a preview, not a quiz: the buttons are shown but cannot be
+                    // clicked or tabbed into, so the marked answer stays as it is.
                     optionRb.setMouseTransparent(true);
                     optionRb.setFocusTraversable(false);
 
+                    // correctAnswer is a 0-based index, and j counts from 0 too, so they
+                    // compare directly. The right answer is ticked and highlighted.
                     if (j == q.getCorrectAnswer()) {
                         optionRb.setSelected(true);
                         optionRb.getStyleClass().addAll("text-success", "text-strong");
@@ -148,6 +165,7 @@ public class ViewExamGUI {
             questionsContainer.getChildren().add(singleQuestionBox);
         }
     }
+    // Chooses the exam to show. Call this before navigating to this screen.
     public static void setSelectedExam(Exam exam)
     {
         selectedExam=exam;
@@ -159,6 +177,8 @@ public class ViewExamGUI {
         selectedCourseName = courseName;
     }
 
+    // Returns to whichever screen sent the user here. It clears the chosen exam and course
+    // name first, so a later visit cannot show leftovers from this one.
     @FXML
     void handleBack(ActionEvent event) {
         try {

@@ -19,6 +19,10 @@ import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 
+// The login screen. It sends the typed credentials to the server and, once the server says
+// who the user is, sends them to the home screen for their role.
+// The server decides the role: the reply carries a Teacher, Student, Principal or
+// CourseHead, and this screen only checks which one arrived.
 public class UserGUI {
 
     @FXML private TextField usernameField;
@@ -35,6 +39,9 @@ public class UserGUI {
         }
     }
 
+    // Handles the Login button. Refuses to send anything until both fields are filled,
+    // then sends the username and password together as a two-item array.
+    // Sends LOGIN_REQUEST; the reply is handled by onLoginResponse below.
     @FXML
     void loginAction(ActionEvent event)
     {
@@ -60,6 +67,13 @@ public class UserGUI {
         }
     }
 
+    // Handles the server's answer to a login attempt.
+    // LOGIN_SUCCESS - remembers the user, then opens the home screen matching their role
+    //   and leaves the EventBus so this screen stops listening once it is gone.
+    // LOGIN_FAILED - wrong username or password.
+    // ALREADY_LOGGED_IN - the account is in use elsewhere; the server allows only one
+    //   session per account.
+    // Arrives on the network thread, so the whole body runs inside Platform.runLater.
     @Subscribe
     public void onLoginResponse(Message message) {
         Platform.runLater(() -> {
