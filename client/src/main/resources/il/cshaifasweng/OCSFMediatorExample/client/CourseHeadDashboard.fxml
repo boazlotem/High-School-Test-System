@@ -55,9 +55,33 @@
                         <Insets top="30.0" />
                     </padding>
                     <children>
-                        <Button fx:id="Exams" onAction="#viewPendingExams" prefHeight="110.0" prefWidth="220.0" styleClass="portal-card" text="🕒  Pending" />
-                        <Button fx:id="approvedBtn" onAction="#viewApprovedExams" prefHeight="110.0" prefWidth="220.0" styleClass="portal-card" text="✅  Approved" />
-                        <Button fx:id="rejectedBtn" onAction="#viewRejectedExams" prefHeight="110.0" prefWidth="220.0" styleClass="portal-card" text="✖  Rejected" />
+                        <Button fx:id="Exams" contentDisplay="TOP" onAction="#viewPendingExams" prefHeight="145.0" prefWidth="220.0" styleClass="portal-card" text="Pending">
+                            <graphic>
+                                <ImageView fitHeight="72.0" fitWidth="72.0" preserveRatio="true">
+                                    <image>
+                                        <Image url="@images/coursehead-icon-pending.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                        </Button>
+                        <Button fx:id="approvedBtn" contentDisplay="TOP" onAction="#viewApprovedExams" prefHeight="145.0" prefWidth="220.0" styleClass="portal-card" text="Approved">
+                            <graphic>
+                                <ImageView fitHeight="72.0" fitWidth="72.0" preserveRatio="true">
+                                    <image>
+                                        <Image url="@images/coursehead-icon-approved.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                        </Button>
+                        <Button fx:id="rejectedBtn" contentDisplay="TOP" onAction="#viewRejectedExams" prefHeight="145.0" prefWidth="220.0" styleClass="portal-card" text="Rejected">
+                            <graphic>
+                                <ImageView fitHeight="72.0" fitWidth="72.0" preserveRatio="true">
+                                    <image>
+                                        <Image url="@images/coursehead-icon-rejected.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                        </Button>
                     </children>
                 </HBox>
             </children>
