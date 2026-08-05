@@ -55,8 +55,24 @@
                         <Insets top="30.0" />
                     </padding>
                     <children>
-                        <Button fx:id="btnReadData" onAction="#handleReadData" prefHeight="110.0" prefWidth="240.0" styleClass="portal-card" text="📚  Read Data" />
-                        <Button fx:id="btnStatistics" onAction="#handleStatistics" prefHeight="110.0" prefWidth="240.0" styleClass="portal-card" text="📈  Statistics Info" />
+                        <Button fx:id="btnReadData" contentDisplay="TOP" onAction="#handleReadData" prefHeight="145.0" prefWidth="240.0" styleClass="portal-card" text="Read Data">
+                            <graphic>
+                                <ImageView fitHeight="72.0" fitWidth="72.0" preserveRatio="true">
+                                    <image>
+                                        <Image url="@images/principal-icon-read-data.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                        </Button>
+                        <Button fx:id="btnStatistics" contentDisplay="TOP" onAction="#handleStatistics" prefHeight="145.0" prefWidth="240.0" styleClass="portal-card" text="Statistics Info">
+                            <graphic>
+                                <ImageView fitHeight="72.0" fitWidth="72.0" preserveRatio="true">
+                                    <image>
+                                        <Image url="@images/principal-icon-statistics.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                        </Button>
                     </children>
                 </HBox>
 

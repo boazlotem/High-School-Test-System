@@ -59,15 +59,31 @@
                         </HBox>
 
                         <Label fx:id="examCodeStatusLabel" styleClass="text-muted, text-small" text="" />
-
-                        <HBox alignment="CENTER" spacing="10">
-                            <children>
-                                <Button fx:id="resultsBtn" onAction="#handleMyResults" styleClass="button" text="My Results" />
-                                <Button fx:id="botBtn" onAction="#openLearningBot" styleClass="button" text="Learning Bot" />
-                            </children>
-                        </HBox>
                     </children>
                 </VBox>
+
+                <HBox alignment="CENTER" maxWidth="520.0" spacing="20">
+                    <children>
+                        <Button fx:id="resultsBtn" contentDisplay="TOP" onAction="#handleMyResults" prefHeight="145.0" prefWidth="240.0" styleClass="portal-card" text="My Results">
+                            <graphic>
+                                <ImageView fitHeight="72.0" fitWidth="72.0" preserveRatio="true">
+                                    <image>
+                                        <Image url="@images/student-icon-my-results.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                        </Button>
+                        <Button fx:id="botBtn" contentDisplay="TOP" onAction="#openLearningBot" prefHeight="145.0" prefWidth="240.0" styleClass="portal-card" text="Learning Bot">
+                            <graphic>
+                                <ImageView fitHeight="72.0" fitWidth="72.0" preserveRatio="true">
+                                    <image>
+                                        <Image url="@images/student-icon-learning-bot.png" />
+                                    </image>
+                                </ImageView>
+                            </graphic>
+                        </Button>
+                    </children>
+                </HBox>
 
                 <VBox maxWidth="520.0" spacing="6" styleClass="callout, callout-info">
                     <children>
