@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane prefHeight="700.0" prefWidth="1000.0" styleClass="app-shell" stylesheets="@theme.css" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="il.cshaifasweng.OCSFMediatorExample.client.ExamsPendingGUI">
@@ -8,7 +10,16 @@
     <top>
         <BorderPane styleClass="topbar">
             <left>
-                <Label styleClass="brand-logo" text="HSTS" BorderPane.alignment="CENTER_LEFT" />
+                <HBox alignment="CENTER_LEFT" spacing="8" BorderPane.alignment="CENTER_LEFT">
+                    <children>
+                        <ImageView fitHeight="26.0" fitWidth="26.0" preserveRatio="true">
+                            <image>
+                                <Image url="@images/hsts-icon-64.png" />
+                            </image>
+                        </ImageView>
+                        <Label styleClass="brand-logo" text="HSTS" />
+                    </children>
+                </HBox>
             </left>
             <right>
                 <HBox alignment="CENTER" spacing="12" BorderPane.alignment="CENTER_RIGHT">
