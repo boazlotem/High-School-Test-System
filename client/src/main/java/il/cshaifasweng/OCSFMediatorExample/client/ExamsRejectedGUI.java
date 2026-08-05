@@ -20,6 +20,8 @@ import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.util.List;
 
+// Lists the exams this course head has rejected, together with the reason each was turned
+// down. Exams open from here in view-only mode, since the decision has already been made.
 public class ExamsRejectedGUI {
 
     @FXML
@@ -49,6 +51,9 @@ public class ExamsRejectedGUI {
     @FXML
     private TableColumn<Exam, String> rejectionReasonCol;
 
+    // Runs when the screen loads: subscribes to the EventBus, sets up the table columns and
+    // asks the server for the rejected exams.
+    // Every exam here is rejected, so the status column is a fixed label.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -56,6 +61,7 @@ public class ExamsRejectedGUI {
         }
 
         examIdCol.setCellValueFactory(new PropertyValueFactory<>("examID"));
+        // Show the course's name, falling back to its ID if the name is missing.
         courseCol.setCellValueFactory(cellData ->
             new SimpleStringProperty(cellData.getValue().getCourseName() != null
                 ? cellData.getValue().getCourseName()
@@ -65,6 +71,7 @@ public class ExamsRejectedGUI {
         statusCol.setCellFactory(col -> new TableCell<Exam, String>() {
             private final Label pill = new Label();
             { pill.getStyleClass().addAll("status-pill", "status-pill-outline"); }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -73,6 +80,8 @@ public class ExamsRejectedGUI {
                 setGraphic(pill);
             }
         });
+        // Show why the exam was rejected, leaving the cell blank rather than printing
+        // "null" when no reason was recorded.
         rejectionReasonCol.setCellValueFactory(cellData -> {
             String reason = cellData.getValue().getRejectionReason();
             return new SimpleStringProperty(reason != null ? reason : "");
@@ -84,6 +93,8 @@ public class ExamsRejectedGUI {
         CourseHeadControl.getInstance().requestRejectedExams();
     }
 
+    // Receives the rejected exams (REJECTED_EXAMS_LIST) and replaces the table's contents,
+    // or shows an error pop-up on SERVER_ERROR.
     @Subscribe
     public void onRejectedExamsReceived(Message message) {
         String command = message.getCommand();
@@ -105,6 +116,8 @@ public class ExamsRejectedGUI {
         }
     }
 
+    // Returns to the course head's home screen. Every navigation here leaves the EventBus
+    // first, so replies never arrive at a screen that has gone.
     @FXML
     void goBack(ActionEvent event) {
         try {
@@ -115,6 +128,7 @@ public class ExamsRejectedGUI {
         }
     }
 
+    // Switches to the list of exams still waiting for a decision.
     @FXML
     void goPending(ActionEvent event) {
         try {
@@ -125,6 +139,7 @@ public class ExamsRejectedGUI {
         }
     }
 
+    // Switches to the list of approved exams.
     @FXML
     void goApproved(ActionEvent event) {
         try {
@@ -135,6 +150,7 @@ public class ExamsRejectedGUI {
         }
     }
 
+    // Signs the course head out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) {
         User currentUser = UserControl.getInstance().getLoggedInUser();
@@ -149,6 +165,11 @@ public class ExamsRejectedGUI {
         }
     }
 
+    // Opens the selected exam in view-only mode, so the approve and reject buttons stay
+    // hidden - this exam has already been decided. The screen is switched first and the
+    // exam handed over afterwards, because that controller does not exist until the screen
+    // has loaded.
+    // Does nothing but log when no row is selected.
     @FXML
     void handleViewExam(ActionEvent event) {
         Exam selectedExam = examsTable.getSelectionModel().getSelectedItem();

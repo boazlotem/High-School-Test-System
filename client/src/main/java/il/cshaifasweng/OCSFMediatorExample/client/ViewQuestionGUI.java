@@ -11,6 +11,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
 
+// A read-only view of one question, showing its details, its four options and which one is
+// correct. The question is handed over through loadQuestion before navigating here.
 public class ViewQuestionGUI {
 
     @FXML
@@ -46,27 +48,32 @@ public class ViewQuestionGUI {
     // teacher-based lookup, which doesn't apply to non-teacher users such as the principal.
     private static String selectedCourseName;
 
+    // Sets the course name to display; pass null to fall back to the logged-in teacher's
+    // course list.
     public static void setCourseName(String courseName) {
         selectedCourseName = courseName;
     }
 
-    /**
-     * Loads the selected question data into the read-only labels.
-     * This method should be called right before switching the scene to this GUI.
-     * * @param question The question object selected from the teacher's table.
-     */
-
+        // Runs when the screen loads and records this controller as the current one, so the
+        // caller can reach it to hand over a question.
         @FXML
         public void initialize()
         {
             instance = this;
         }
 
+        // Returns the controller of the screen currently loaded, or null if it is not open.
         public static ViewQuestionGUI getInstance()
         {
             return instance;
         }
 
+        // Loads the selected question data into the read-only labels.
+        // This method should be called right before switching the scene to this GUI.
+        // The options are numbered from 1 for the reader, and the correct answer is shown
+        // as "Option n" by adding one to the stored 0-based index.
+        // The image row is hidden entirely when the question has no picture.
+        // Does nothing when given null.
         public void loadQuestion(Question question)
         {
             if (question != null)
@@ -113,10 +120,8 @@ public class ViewQuestionGUI {
             }
         }
 
-    /**
-     * Navigates back to the main teacher dashboard.
-     * * @param event The button click event.
-     */
+    // Navigates back to whichever screen sent the user here. It clears the stored course
+    // name first, so a later visit cannot show a leftover from this one.
     @FXML
     void backToMain(ActionEvent event) throws IOException
     {

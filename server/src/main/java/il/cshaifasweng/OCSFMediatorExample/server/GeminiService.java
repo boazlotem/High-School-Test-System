@@ -55,7 +55,7 @@ public class GeminiService {
                     .build();
 
             //  This single HTTP_CLIENT.send(...) call does the following:
-            //  - Sends the request (the request object built on lines 42–48, which contains the URL, headers, and the POST body).
+            //  - Sends the request built just above, which carries the URL, headers and POST body.
             //  - Receives the reply, it blocks until Gemini responds, then stores the whole response (status code + body) in the response variable.
             HttpResponse<String> response =
                     HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
@@ -108,6 +108,8 @@ public class GeminiService {
         return null;
     }
 
+    // Reads the gemini.api.key value out of a properties stream, returning null when the
+    // key is missing or blank so the caller can move on to the next place to look.
     private static String readKeyFrom(InputStream in) throws Exception {
         Properties props = new Properties();
         props.load(in);

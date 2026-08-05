@@ -14,6 +14,10 @@ import javafx.scene.control.TextField;
 
 import java.io.IOException;
 
+// The last step before an exam starts. It shows what the student is about to sit and asks
+// them to type their student ID to confirm who they are.
+// The typed ID is checked against the signed-in student, so someone else's session cannot
+// be used to sit the exam. The clock only starts on the next screen.
 public class StudentPreExamIdentityGUI {
 
     @FXML
@@ -39,6 +43,9 @@ public class StudentPreExamIdentityGUI {
 
     private ActiveExam activeExam;
 
+    // Runs when the screen loads and shows the chosen exam's details.
+    // When no exam was chosen it explains what to do and disables the field and button, so
+    // the student cannot start an exam that is not there.
     @FXML
     public void initialize() {
         activeExam = StudentControl.getInstance().getSelectedActiveExam();
@@ -69,6 +76,10 @@ public class StudentPreExamIdentityGUI {
         identityStatusLabel.setText("");
     }
 
+    // Checks the typed ID against the signed-in student and, if they match, opens the exam.
+    // A blank or wrong ID is reported on the screen and the exam does not start.
+    // Just before switching, it marks the student as being in an exam and posts
+    // EXAM_STARTED so any open study-bot chat closes itself.
     @FXML
     void handleStartExam(ActionEvent event) {
         Student loggedInStudent = StudentControl.getInstance().getLoggedInStudent();
@@ -115,6 +126,7 @@ public class StudentPreExamIdentityGUI {
         }
     }
 
+    // Returns to the student's home screen without starting the exam.
     @FXML
     void handleBackToDashboard(ActionEvent event) {
         try {
@@ -125,6 +137,8 @@ public class StudentPreExamIdentityGUI {
         }
     }
 
+    // Shows an error pop-up. Used for problems that stop the exam opening at all; a
+    // mistyped ID is shown on the screen itself instead.
     private void showError(String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Error");

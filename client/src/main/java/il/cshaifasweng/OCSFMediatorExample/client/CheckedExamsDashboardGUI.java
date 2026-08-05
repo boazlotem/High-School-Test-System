@@ -14,6 +14,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+// Lists the student submissions for a teacher's courses, showing whether each grade has
+// been approved yet. From here a teacher reviews one submission at a time, or releases all
+// the grades on screen at once.
+// The table holds submissions rather than grades, so opening one first asks the server for
+// its graded version.
 public class CheckedExamsDashboardGUI {
 
     @FXML
@@ -39,6 +44,10 @@ public class CheckedExamsDashboardGUI {
     private Button backBtn;
 
 
+    // Runs when the screen loads: subscribes to the EventBus, sets up the table columns,
+    // fills the course filter and asks for this teacher's submissions.
+    // Each column reaches through SolvedExam to the exam behind it, so every step is
+    // checked for null and falls back to "N/A" rather than failing.
         @FXML
     public void initialize() {
         System.out.println("CheckedExamsDashboardGUI initialized");
@@ -72,6 +81,8 @@ public class CheckedExamsDashboardGUI {
                 return new SimpleStringProperty("N/A");
             }
 
+            // Show the course's name by looking its ID up in the teacher's own courses,
+            // falling back to the raw ID when it is not found.
             String examCourseID = cellData.getValue().getExamInstance().getCourseID();
 
             Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
@@ -103,6 +114,7 @@ public class CheckedExamsDashboardGUI {
             {
                 pill.getStyleClass().add("status-pill");
             }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -130,13 +142,16 @@ public class CheckedExamsDashboardGUI {
         TeacherControl.getInstance().requestSolvedExamBank(null);
     }
 
+    // Fills the course filter. The converter makes each entry show its course name, and an
+    // empty selection reads "Select course...".
     private void setupCourseComboBox(List<Course> courses) {
         courseSelectCombo.setConverter(new StringConverter<Course>() {
+            // Returns the text shown for this entry in the box.
             @Override
             public String toString(Course course) {
                 return course == null ? "Select course..." : course.getCourseName();
             }
-
+            // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
             @Override
             public Course fromString(String string) {
                 return null;
@@ -145,6 +160,8 @@ public class CheckedExamsDashboardGUI {
         courseSelectCombo.getItems().addAll(courses);
     }
 
+    // Re-fetches the submissions narrowed to the chosen course. Filtering happens on the
+    // server, not in the table.
     @FXML
     void handleCourseSelection(ActionEvent event) {
         if (courseSelectCombo.getValue() == null)
@@ -157,6 +174,13 @@ public class CheckedExamsDashboardGUI {
         TeacherControl.getInstance().requestSolvedExamBank(selectedCourses);
     }
 
+    // Handles the server's replies for this screen.
+    // SOLVED_EXAM_LIST - the submissions; replaces the table's contents.
+    // FOUND_CHECKED_EXAM - the graded version asked for by handleViewExam; opens the
+    //   review screen with it.
+    // CHECKED_EXAMS_UPDATED - pushed when grading changes elsewhere; reloads the table.
+    // PUBLISH_ALL_SUCCESS - grades released; reloads so the statuses update.
+    // PUBLISH_ALL_FAILED / SERVER_ERROR - shows an error pop-up.
     @Subscribe
     public void onSolvedExamReceived(Message message) {
         System.out.println("CheckedExamsDashboardGUI received command: " + message.getCommand());
@@ -231,6 +255,8 @@ public class CheckedExamsDashboardGUI {
         }
     }
 
+    // Re-fetches the submissions while keeping whatever course filter is on screen, so a
+    // refresh does not silently widen the teacher's view.
     private void reloadSolvedExamsTable() {
         Course selectedCourse = courseSelectCombo.getValue();
 
@@ -243,6 +269,11 @@ public class CheckedExamsDashboardGUI {
         }
     }
 
+    // Opens the selected submission for review. The table holds submissions, not grades,
+    // so this asks the server for the graded version first; the screen is then opened by
+    // the FOUND_CHECKED_EXAM handler above.
+    // Shows a warning when no row is selected.
+    // Sends FIND_CHECKED_EXAM.
     @FXML
     void handleViewExam(ActionEvent event) throws IOException {
         SolvedExam selected = solvedExamsTable.getSelectionModel().getSelectedItem();
@@ -256,6 +287,8 @@ public class CheckedExamsDashboardGUI {
 
         SimpleClient.getClient().sendToServer(new Message("FIND_CHECKED_EXAM", selected));
     }
+    // Returns to the teacher's home screen, leaving the EventBus first so this screen stops
+    // receiving pushed updates once it is gone.
     private void returnToDashboard()
     {
         try {
@@ -268,36 +301,42 @@ public class CheckedExamsDashboardGUI {
         }
     }
 
+    // Handles the Back button and returns to the teacher's home screen.
     @FXML
     void handleBack(ActionEvent event) throws IOException
     {
         returnToDashboard();
     }
 
+    // Opens the exam dashboard.
     @FXML
     void handleExamDashBoard(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("examDashBoard");
     }
 
+    // Opens the screen for creating a new exam.
     @FXML
     void handleCreateExam(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("createExamChoice");
     }
 
+    // Opens the question bank.
     @FXML
     void handleQuestionBank(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("questionDashBoard");
     }
 
+    // Opens the study bot management screen.
     @FXML
     void handleCreateBot(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) EventBus.getDefault().unregister(this);
         App.setRoot("botCreationScreen");
     }
 
+    // Signs the teacher out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) throws IOException {
         User currentUser = UserControl.getInstance().getLoggedInUser();
@@ -310,12 +349,17 @@ public class CheckedExamsDashboardGUI {
     }
 
 
+    // Clears the course filter and reloads every submission this teacher can see.
     @FXML void clearFilters(ActionEvent event)
     {
         courseSelectCombo.setValue(null);
         TeacherControl.getInstance().requestSolvedExamBank(null);
     }
 
+    // Releases the grades for every submission currently in the table, making them visible
+    // to those students. Note this covers what the filter is showing, not necessarily
+    // every submission the teacher has.
+    // Sends PUBLISH_ALL_GRADES.
     @FXML
     void handlePublishAllGrades(ActionEvent event) {
         List<SolvedExam> solvedExams = new ArrayList<>(solvedExamsTable.getItems());

@@ -13,6 +13,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+// The teacher's question bank: lists their questions, filters them by course, and is the
+// way in to viewing, creating, editing and deleting them.
 public class QuestionDashBoardGUI
 {
     @FXML
@@ -57,8 +59,11 @@ public class QuestionDashBoardGUI
     @FXML
     private Button deleteBtn;
 
+    // The screen that is currently loaded, so other classes can reach this controller.
     private static QuestionDashBoardGUI instance;
 
+    // Runs when the screen loads: subscribes to the EventBus, sets up the table columns,
+    // asks the server for this teacher's questions, and fills the course filter.
     @FXML
     public void initialize()
     {
@@ -69,6 +74,8 @@ public class QuestionDashBoardGUI
         User currentUser = UserControl.getInstance().getLoggedInUser();
         usernameLabel.setText(currentUser != null ? currentUser.getPersonalName() : "");
         idColumn.setCellValueFactory(new PropertyValueFactory<>("id"));
+        // Show the course's name by looking its ID up in the teacher's own courses,
+        // falling back to the raw ID when it is not found.
         courseColumn.setCellValueFactory(cellData -> {
             String qCourseId = cellData.getValue().getCourseID();
             Teacher teacher = TeacherControl.getInstance().getLoggedInTeacher();
@@ -84,11 +91,14 @@ public class QuestionDashBoardGUI
         topicColumn.setCellValueFactory(new PropertyValueFactory<>("topic"));
         textColumn.setCellValueFactory(new PropertyValueFactory<>("questionText"));
         difficultyColumn.setCellValueFactory(new PropertyValueFactory<>("difficultyLevel"));
+        // Show the difficulty as a coloured badge: green for Easy, amber for Medium, red
+        // for Hard, and grey for anything else.
         difficultyColumn.setCellFactory(col -> new TableCell<Question, String>() {
             private final Label pill = new Label();
             {
                 pill.getStyleClass().add("badge");
             }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -97,6 +107,8 @@ public class QuestionDashBoardGUI
                     return;
                 }
                 pill.setText(item);
+                // Clear the previous colour first, since cells are reused as the user
+                // scrolls and the classes would otherwise pile up.
                 pill.getStyleClass().removeAll("badge-success", "badge-warning", "badge-danger", "badge-neutral");
                 if ("Easy".equalsIgnoreCase(item)) {
                     pill.getStyleClass().add("badge-success");
@@ -121,21 +133,25 @@ public class QuestionDashBoardGUI
 
     }
 
+    // Returns the controller of the screen currently loaded, or null if it is not open.
     public static QuestionDashBoardGUI getInstance() {
         return instance;
     }
 
+    // Fills the course filter with the teacher's courses. The converter makes each entry
+    // show its course name, and an empty selection reads "Select Course...".
     public void setCourseFilterComboBox(Teacher teacher)
     {
         List<Course> courseList=teacher.getCourseList();
         courseFilterComboBox.setConverter(new StringConverter<Course>() {
+            // Returns the text shown for this entry in the box.
             @Override
             public String toString(Course course) {
                 if(course==null)
                     return "Select Course...";
                 return course.getCourseName();
             }
-
+            // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
             @Override
             public Course fromString(String s) {
                 return null;
@@ -145,6 +161,8 @@ public class QuestionDashBoardGUI
         courseFilterComboBox.getItems().addAll(courseList);
     }
 
+    // Re-fetches the questions narrowed to the chosen course. Filtering happens on the
+    // server, not in the table. Does nothing while no course is chosen.
     @FXML
     void handleCourseFilter(ActionEvent event) {
         if (courseFilterComboBox.getValue() == null) {
@@ -155,6 +173,7 @@ public class QuestionDashBoardGUI
         if (selectedCourse!=null && !selectedCourse.isEmpty())
             TeacherControl.getInstance().requestQuestionBank(selectedCourse);
         }
+    // Clears the course filter and reloads every question this teacher can see.
     @FXML
     void clearFilter(ActionEvent event) {
         courseFilterComboBox.setValue(null);
@@ -162,6 +181,12 @@ public class QuestionDashBoardGUI
     }
 
 
+    // Handles the server's replies for this screen.
+    // QUESTIONS_LIST - the questions; replaces the table's contents.
+    // DELETE_QUESTION_SUCCESS - reloads the list so the deleted question disappears.
+    // DELETE_QUESTION_FAILED - the question could not be removed, usually because an exam
+    //   is still using it.
+    // SERVER_ERROR - shows an error pop-up.
     @Subscribe
     public void onQuestionBankReceived(Message message) {
         String command = message.getCommand();
@@ -202,6 +227,8 @@ public class QuestionDashBoardGUI
             });
         }
     }
+    // Returns to the teacher's home screen, leaving the EventBus first so this screen stops
+    // receiving server messages once it is gone.
     @FXML
     public void back(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
@@ -210,26 +237,31 @@ public class QuestionDashBoardGUI
         App.setRoot("teacherMainScreen");
     }
 
+    // Opens the exam dashboard.
     @FXML
     void handleExamDashBoard(ActionEvent event) throws IOException {
         App.setRoot("examDashBoard");
     }
 
+    // Opens the screen for creating a new exam.
     @FXML
     void handleCreateExam(ActionEvent event) throws IOException {
         App.setRoot("createExamChoice");
     }
 
+    // Opens the list of submissions waiting to be graded.
     @FXML
     void handleCheckedExams(ActionEvent event) throws IOException {
         App.setRoot("checkedExamsDashBoard");
     }
 
+    // Opens the study bot management screen.
     @FXML
     void handleCreateBot(ActionEvent event) throws IOException {
         App.setRoot("botCreationScreen");
     }
 
+    // Signs the teacher out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) throws IOException {
         // Teacher currentTeacher = TeacherControl.getInstance().getLoggedInTeacher();
@@ -246,6 +278,10 @@ public class QuestionDashBoardGUI
         App.setRoot("login");
     }
 
+    // Opens a read-only view of the selected question, telling that screen to come back
+    // here. The screen is switched first and the question handed over afterwards, because
+    // that controller does not exist until the screen has loaded.
+    // Does nothing when no row is selected.
     @FXML
     private void viewQuestion(ActionEvent event)
     {
@@ -264,6 +300,10 @@ public class QuestionDashBoardGUI
         }
     }
 
+    // Opens the selected question for editing. The screen is switched first and the
+    // question handed over afterwards, because that controller does not exist until the
+    // screen has loaded.
+    // Does nothing when no row is selected.
     @FXML
     void editQuestion(ActionEvent event) throws IOException
     {
@@ -278,6 +318,7 @@ public class QuestionDashBoardGUI
         }
     }
 
+    // Opens the form for adding a new question to the bank.
     @FXML
     void createNewQuestion(ActionEvent event) throws IOException {
         try {
@@ -286,6 +327,11 @@ public class QuestionDashBoardGUI
             e.printStackTrace();
         }
     }
+    // Deletes the selected question after asking for confirmation, since this cannot be
+    // undone. The server may still refuse if an exam is using the question, which comes
+    // back as DELETE_QUESTION_FAILED.
+    // Does nothing when no row is selected or the teacher answers No.
+    // Sends DELETE_QUESTION.
     @FXML
     void deleteQuestion(ActionEvent event)
     {

@@ -19,6 +19,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+// The teacher's exam dashboard: lists their exams with a status count, filters by course
+// and status, and is where an approved exam gets published to students.
+// The scheduling columns (dates, times, access code) are editable in place but only for
+// approved exams, and what the teacher types is held in the maps below until they press
+// Publish. The table refreshes itself when the server reports an exam's status changed.
 public class ExamDashboardGUI {
     @FXML private Label usernameLabel;
     @FXML private Label totalCountLabel;
@@ -43,14 +48,21 @@ public class ExamDashboardGUI {
     @FXML private TableColumn<Exam, String> examCodeCol;
     @FXML private TableColumn<Exam, Void> publishCol;
 
+    // What the teacher has typed into the scheduling columns, keyed by exam number.
+    // Held outside the table because table cells are reused as the user scrolls, so a cell
+    // cannot be trusted to remember its own contents.
     private Map<String, String> startDatesMap = new HashMap<>();
     private Map<String, String> endDatesMap = new HashMap<>();
     private Map<String, String> startTimesMap = new HashMap<>();
     private Map<String, String> endTimesMap = new HashMap<>();
     private Map<String, String> examCodesMap = new HashMap<>();
 
+    // The screen that is currently loaded, so other classes can reach this controller.
     private static ExamDashboardGUI instance;
 
+    // Runs when the screen loads: subscribes to the EventBus, builds every table column,
+    // asks the server for this teacher's exams, and fills the two filter drop-downs.
+    // The counts at the top keep themselves up to date through a listener on the table.
     @FXML
     public void initialize() {
         instance = this;
@@ -94,6 +106,7 @@ public class ExamDashboardGUI {
             {
                 pill.getStyleClass().add("status-pill");
             }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -134,10 +147,15 @@ public class ExamDashboardGUI {
         }
     }
 
+    // Returns the controller of the screen currently loaded, or null if it is not open.
     public static ExamDashboardGUI getInstance() {
         return instance;
     }
 
+    // Builds a date-picker column backed by the given map. Used for both the start and end
+    // date columns, which differ only in which map they write to.
+    // The picker is only enabled for approved exams, so a date cannot be set on an exam
+    // that is not ready to publish.
     private void setupDateColumns(TableColumn<Exam, String> DateCol, Map<String, String> DatesMap) {
         DateCol.setCellFactory(param -> new TableCell<Exam, String>() {
             private final DatePicker datePicker = new DatePicker();
@@ -148,6 +166,7 @@ public class ExamDashboardGUI {
                     if (datePicker.getValue() != null) DatesMap.put(exam.getExamNum(), datePicker.getValue().toString());
                 });
             }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -163,11 +182,14 @@ public class ExamDashboardGUI {
         });
     }
 
+    // Builds the start and end time columns, each writing to its own map.
     private void setupTimeColumns() {
         startTimeCol.setCellFactory(param -> createTimeCell(startTimesMap));
         endTimeCol.setCellFactory(param -> createTimeCell(endTimesMap));
     }
 
+    // Builds the access code column. What the teacher types is saved as they type, and the
+    // field is only enabled for approved exams.
     private void setupExamCodeColumn() {
         examCodeCol.setCellFactory(param -> new TableCell<Exam, String>() {
             private final TextField textField = new TextField();
@@ -177,6 +199,7 @@ public class ExamDashboardGUI {
                     if (exam != null) examCodesMap.put(exam.getExamNum(), newText);
                 });
             }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -193,6 +216,11 @@ public class ExamDashboardGUI {
         });
     }
 
+    // Builds one time cell: an hour and a minute drop-down that together write "HH:mm"
+    // into the given map. Picking only an hour fills the minutes in as "00", so a
+    // half-finished time still counts as set.
+    // The isUpdating flag stops the code from reacting to its own changes, which would
+    // otherwise loop when a cell is refilled during scrolling.
     private TableCell<Exam, String> createTimeCell(Map<String, String> targetMap) {
         return new TableCell<Exam, String>() {
             private final ComboBox<String> hourCombo = new ComboBox<>();
@@ -237,7 +265,7 @@ public class ExamDashboardGUI {
                 hourCombo.setOnAction(updateTimeEvent);
                 minuteCombo.setOnAction(updateTimeEvent);
             }
-
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -269,6 +297,12 @@ public class ExamDashboardGUI {
         };
     }
 
+    // Builds the Publish column. The button is only active for approved exams; a published
+    // exam shows a disabled "Published" instead.
+    // Before publishing it checks that every scheduling field is filled, that the code is
+    // exactly 4 characters, and that the start is not after the end. The row is switched
+    // to PUBLISHED straight away for immediate feedback, and put back to APPROVED if the
+    // server reports a failure.
     private void setupPublishColumn() {
         publishCol.setCellFactory(param -> new TableCell<Exam, Void>() {
             private final Button btn = new Button("Publish");
@@ -316,7 +350,7 @@ public class ExamDashboardGUI {
                     TeacherControl.getInstance().publishActiveExam(exam, fullStartDateTime, fullEndDateTime, code);
                 });
             }
-
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(Void item, boolean empty) {
                 super.updateItem(item, empty);
@@ -344,14 +378,19 @@ public class ExamDashboardGUI {
         });
     }
 
+    // Fills the course filter with the teacher's courses. The converter makes each entry
+    // show its course name instead of the object's default text, and an empty selection
+    // reads "Select Course...".
     public void setCourseFilterComboBox(Teacher teacher) {
         List<Course> courseList = teacher.getCourseList();
         courseFilterCombo.setConverter(new StringConverter<Course>() {
+            // Returns the text shown for this entry in the box.
             @Override
             public String toString(Course course) {
                 if(course == null) return "Select Course...";
                 return course.getCourseName();
             }
+            // Not needed: entries are only ever chosen from the list, never typed, so text is not converted back.
             @Override
             public Course fromString(String s) { return null; }
         });
@@ -359,6 +398,9 @@ public class ExamDashboardGUI {
         courseFilterCombo.getItems().addAll(courseList);
     }
 
+    // Re-fetches the exam list whenever a filter changes. Filtering happens on the server,
+    // not in the table. Does nothing while both filters are empty, since clearFilters
+    // already covers that case.
     @FXML
     void handleFilterChange(ActionEvent event) {
         if (courseFilterCombo.getValue() == null && statusFilterCombo.getValue() == null) return;
@@ -370,6 +412,7 @@ public class ExamDashboardGUI {
         TeacherControl.getInstance().requestExamBank(selectedCourses, status);
     }
 
+    // Clears both filters and reloads every exam this teacher can see.
     @FXML
     void clearFilters(ActionEvent event) {
         courseFilterCombo.setValue(null);
@@ -377,6 +420,11 @@ public class ExamDashboardGUI {
         TeacherControl.getInstance().requestExamBank(null, null);
     }
 
+    // Reacts to the server pushing news that this teacher's exams have changed, which
+    // happens when a course head approves or rejects one (EXAM_STATUS_UPDATED) or a new
+    // exam appears in one of their courses (NEW_EXAM_IN_COURSE).
+    // It re-fetches using the filters currently on screen, so the teacher's view is
+    // refreshed without being reset.
     @Subscribe
     public void onExamListChanged(Message message) {
         String cmd = message.getCommand();
@@ -393,6 +441,8 @@ public class ExamDashboardGUI {
         }
     }
 
+    // Receives the exam list (EXAM_LIST) and puts it in the table, replacing whatever was
+    // there. Shows an error pop-up on SERVER_ERROR instead.
     @Subscribe
     public void onExamBankReceived(Message message) {
         String command = message.getCommand();
@@ -412,6 +462,10 @@ public class ExamDashboardGUI {
         }
     }
 
+    // Handles the outcome of publishing. On PUBLISH_SUCCESS it reloads the list so the
+    // exam's real status comes from the server. On failure it puts the exam back to
+    // APPROVED, undoing the optimistic change made when the button was pressed, and tells
+    // the teacher.
     @Subscribe
     public void onPublishedActiveExamReceived(Message message) {
         Exam data = (Exam) message.getData();
@@ -430,6 +484,8 @@ public class ExamDashboardGUI {
         }
     }
 
+    // Returns to the teacher's home screen, leaving the EventBus first so this screen stops
+    // receiving pushed updates once it is gone.
     @FXML
     void goHome(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
@@ -438,26 +494,31 @@ public class ExamDashboardGUI {
         App.setRoot("teacherMainScreen");
     }
 
+    // Opens the screen for creating a new exam.
     @FXML
     void handleCreateExam(ActionEvent event) throws IOException {
         App.setRoot("createExamChoice");
     }
 
+    // Opens the question bank.
     @FXML
     void handleQuestionBank(ActionEvent event) throws IOException {
         App.setRoot("questionDashBoard");
     }
 
+    // Opens the list of submissions waiting to be graded.
     @FXML
     void handleCheckedExams(ActionEvent event) throws IOException {
         App.setRoot("checkedExamsDashBoard");
     }
 
+    // Opens the study bot management screen.
     @FXML
     void handleCreateBot(ActionEvent event) throws IOException {
         App.setRoot("botCreationScreen");
     }
 
+    // Signs the teacher out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) throws IOException {
         User currentUser = UserControl.getInstance().getLoggedInUser();
@@ -471,6 +532,10 @@ public class ExamDashboardGUI {
         App.setRoot("login");
     }
 
+    // Recounts the summary figures at the top of the screen. Called automatically whenever
+    // the table's contents change.
+    // Published exams are counted as approved, so the three figures plus any others still
+    // add up to the total.
     private void updateStatCounts() {
         List<Exam> exams = examsTable.getItems();
         int pending = 0, approved = 0, rejected = 0;
@@ -486,6 +551,8 @@ public class ExamDashboardGUI {
         rejectedCountLabel.setText(String.valueOf(rejected));
     }
 
+    // Opens this teacher's results report. It asks the server for the data and switches
+    // screens at once, so the reply arrives after the report screen has loaded.
     @FXML
     public void handleReports(ActionEvent event){
         try {
@@ -497,6 +564,9 @@ public class ExamDashboardGUI {
         }
     }
 
+    // Opens a read-only preview of the selected exam. It tells that screen to come back
+    // here, and clears any course name left over so it works the name out itself.
+    // Does nothing when no row is selected.
     @FXML
     void handleViewExam(ActionEvent event) {
         Exam exam = examsTable.getSelectionModel().getSelectedItem();
@@ -511,7 +581,11 @@ public class ExamDashboardGUI {
         }
     }
 
-    // מתודה חדשה לטיפול בלחיצה על כפתור עריכת מבחן
+    // Handles a click on the "Edit Exam" button.
+    // Only exams still waiting or already rejected may be edited: an approved or published
+    // exam is refused, since students may already have seen it.
+    // The screen is switched first and the exam handed to its controller afterwards,
+    // because that controller does not exist until the screen has loaded.
     @FXML
     void handleEditExam(ActionEvent event) {
         Exam selectedExam = examsTable.getSelectionModel().getSelectedItem();
@@ -547,6 +621,7 @@ public class ExamDashboardGUI {
         }
     }
 
+    // Opens the list of exams currently open to students, where time can be extended.
     @FXML
     void handleViewActiveExams(ActionEvent event) throws IOException {
         App.setRoot("activeExams");

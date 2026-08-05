@@ -14,6 +14,10 @@ import org.greenrobot.eventbus.Subscribe;
 
 import java.io.IOException;
 
+// The student's home screen. From here they enter an exam code, view their results, or
+// open a study bot.
+// Entering a code does not open the exam directly: the server checks it first, and only a
+// valid code leads on to the identity screen.
 public class StudentGUI {
 
     @FXML
@@ -40,6 +44,8 @@ public class StudentGUI {
     @FXML
     private Button logoutBtn;
 
+    // Runs when the screen loads: subscribes to the EventBus, greets the student and
+    // disables the study bot button while an exam is in progress.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -59,6 +65,7 @@ public class StudentGUI {
         examCodeStatusLabel.setText("");
     }
 
+    // Signs the student out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) throws IOException {
         Student currentStudent = StudentControl.getInstance().getLoggedInStudent();
@@ -75,6 +82,8 @@ public class StudentGUI {
         App.setRoot("login");
     }
 
+    // Sends the typed exam code to the server to be checked. The answer arrives in
+    // onStudentServerMessage below, which decides whether the exam opens.
     @FXML
     void enterExamCode(ActionEvent event) {
         String activationCode = examCodeField.getText();
@@ -89,12 +98,15 @@ public class StudentGUI {
         StudentControl.getInstance().checkExamCode(activationCode.trim());
     }
 
+    // Shows a message under the code box in the given style, clearing the style set by an
+    // earlier message so colours do not build up.
     private void setStatus(String text, String styleClass) {
         examCodeStatusLabel.getStyleClass().removeAll("text-danger", "text-success", "text-muted");
         examCodeStatusLabel.getStyleClass().add(styleClass);
         examCodeStatusLabel.setText(text);
     }
 
+    // Opens the student's list of published exam results.
     @FXML
     void handleMyResults(ActionEvent event) throws IOException {
         App.setRoot("studentResults");
@@ -110,6 +122,13 @@ public class StudentGUI {
         App.setRoot("studentBotSelection");
     }
 
+    // Handles the server's answer to an exam code.
+    // EXAM_CODE_VALID - remembers the exam and moves on to the identity screen.
+    // EXAM_CODE_NOT_FOUND - unknown code, or the exam is not open right now.
+    // STUDENT_NOT_REGISTERED_TO_COURSE - the code is real but not for this student.
+    // EXAM_ALREADY_SUBMITTED - this exam has already been handed in and cannot be retaken.
+    // SERVER_ERROR - something went wrong; the student can try again.
+    // Arrives on the network thread, so the whole body runs inside Platform.runLater.
     @Subscribe
     public void onStudentServerMessage(Message message) {
         Platform.runLater(() -> {

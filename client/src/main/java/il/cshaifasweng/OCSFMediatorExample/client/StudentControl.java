@@ -9,15 +9,23 @@ import il.cshaifasweng.OCSFMediatorExample.entities.Student;
 import java.io.IOException;
 import java.util.List;
 
+// Holds the signed-in student and sends all of their requests to the server: entering an
+// exam, handing it in, chatting with the study bots and viewing results. Every method here
+// only sends; replies come back through the EventBus to whichever screen is subscribed.
+// All of them quietly do nothing when nobody is signed in.
 public class StudentControl {
 
     private static StudentControl instance = null;
     private Student loggedInStudent;
+    // The exam the student is about to take or is taking now, remembered here so the
+    // identity screen and the exam screen can share it.
     private ActiveExam selectedActiveExam;
 
+    // Private so the only way to reach this class is through getInstance().
     private StudentControl() {
     }
 
+    // Returns the one shared instance, creating it on first use.
     public static StudentControl getInstance() {
         if (instance == null) {
             instance = new StudentControl();
@@ -26,22 +34,30 @@ public class StudentControl {
         return instance;
     }
 
+    // Returns the signed-in student, or null if nobody is signed in.
     public Student getLoggedInStudent() {
         return loggedInStudent;
     }
 
+    // Records the student who just signed in.
     public void setLoggedInStudent(Student loggedInStudent) {
         this.loggedInStudent = loggedInStudent;
     }
 
+    // Returns the exam the student is about to take, or null if none was chosen.
     public ActiveExam getSelectedActiveExam() {
         return selectedActiveExam;
     }
 
+    // Remembers which exam the student is about to take.
     public void setSelectedActiveExam(ActiveExam selectedActiveExam) {
       this.selectedActiveExam = selectedActiveExam;
     }
 
+    // Checks the code a student typed to enter an exam. The student ID and the code travel
+    // together as a two-item array, in that order, so the server can also confirm the
+    // student is registered to the course.
+    // Sends CHECK_EXAM_CODE.
     public void checkExamCode(String activationCode) {
         if (loggedInStudent == null) {
             System.out.println("No logged in student.");
@@ -64,6 +80,10 @@ public class StudentControl {
         }
     }
 
+    // Hands in the student's answers for the exam they are taking. The answers are 0-based
+    // option indexes lined up by position with the exam's questions, and -1 marks a
+    // question left unanswered. Does nothing if no exam was chosen first.
+    // Sends SUBMIT_SOLVED_EXAM.
     public void submitSolvedExam(List<Integer> answers, int timeUsed) {
         if (loggedInStudent == null) {
             System.out.println("No logged in student.");
@@ -137,6 +157,8 @@ public class StudentControl {
         }
     }
 
+    // Asks for this student's published exam results.
+    // Sends GET_STUDENT_RESULTS.
     public void requestStudentResults() {
     try {
         if (loggedInStudent == null) {

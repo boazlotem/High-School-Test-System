@@ -26,6 +26,10 @@ import org.greenrobot.eventbus.Subscribe;
 import java.io.IOException;
 import java.util.List;
 
+// Lists the study bots available to a student - one per course they are registered to -
+// and opens a chat with the one they pick.
+// Each chat opens as its own pop-up window, so a student can keep several going at once.
+// The list refreshes itself when a teacher adds, removes or switches a bot.
 public class StudentBotSelectionGUI {
 
     @FXML
@@ -49,6 +53,8 @@ public class StudentBotSelectionGUI {
     @FXML
     private TableColumn<Bot, String> botStatusCol;
 
+    // Runs when the screen loads: subscribes to the EventBus, sets up the table and asks
+    // the server for the bots on this student's courses.
     @FXML
     public void initialize() {
         if (!EventBus.getDefault().isRegistered(this)) {
@@ -92,6 +98,7 @@ public class StudentBotSelectionGUI {
             {
                 pill.getStyleClass().add("status-pill");
             }
+            // Redraws this cell when its row changes. Cells are reused as the user scrolls, so every part shown must be set on each call.
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
@@ -107,6 +114,8 @@ public class StudentBotSelectionGUI {
         });
     }
 
+    // Opens a chat with the selected bot in its own pop-up window, so the student can keep
+    // this list open behind it. Shows a message when no row is selected.
     @FXML
     void handleChat(ActionEvent event) {
         // Getting the bot from the selected row
@@ -137,6 +146,9 @@ public class StudentBotSelectionGUI {
     }
 
     // Getting a response from the server containing the bot list for the student
+    // BOTS_LIST - the available bots; replaces the table's contents.
+    // BOT_LIST_UPDATED - pushed when a teacher changes a bot, so the list is fetched again.
+    // SERVER_ERROR - shows a warning pop-up.
     @Subscribe
     public void onServerMessage(Message message) {
         String command = message.getCommand();
@@ -152,6 +164,7 @@ public class StudentBotSelectionGUI {
         }
     }
 
+    // Shows a warning pop-up and waits for it to be dismissed.
     private void showAlert(String message) {
         Alert alert = new Alert(Alert.AlertType.WARNING);
         alert.setTitle("Learning Bots");
@@ -160,6 +173,8 @@ public class StudentBotSelectionGUI {
         alert.showAndWait();
     }
 
+    // Returns to the student's home screen, leaving the EventBus first so this screen stops
+    // receiving pushed updates once it is gone.
     @FXML
     void back(ActionEvent event) throws IOException {
         if (EventBus.getDefault().isRegistered(this)) {
@@ -168,6 +183,7 @@ public class StudentBotSelectionGUI {
         App.setRoot("studentScreen");
     }
 
+    // Signs the student out and returns to the login screen.
     @FXML
     void logout(ActionEvent event) throws IOException {
         Student currentStudent = StudentControl.getInstance().getLoggedInStudent();
