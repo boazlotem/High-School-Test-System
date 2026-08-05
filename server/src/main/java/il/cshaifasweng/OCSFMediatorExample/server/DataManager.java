@@ -416,6 +416,25 @@ public class DataManager {
         }
         return data;
     }
+    public static boolean saveEditedExam(Exam exam) {
+        boolean isUpdated = false;
+        Session session = null;
+        try {
+            session = getSessionFactory().openSession();
+            session.beginTransaction();
+            session.update(exam);
+            session.getTransaction().commit();
+            isUpdated = true;
+        } catch (Exception e) {
+            if (session != null && session.getTransaction() != null) {
+                session.getTransaction().rollback();
+            }
+
+        } finally {
+            if (session != null) session.close();
+        }
+        return isUpdated;
+    }
 
     public static boolean updateQuestion(Question question) {
         boolean isUpdated = false;
@@ -569,6 +588,20 @@ public class DataManager {
             System.err.println("Error fetching all courses: " + e.getMessage());
         }
         return data;
+    }
+
+    // The display name of one course, or null if there is no such course - used so the study bot
+    // can refer to the course by name instead of by its ID.
+    public static String getCourseName(String courseID) {
+        try (Session session = getSessionFactory().openSession()) {
+            return session.createQuery(
+                            "SELECT c.courseName FROM Course c WHERE c.id = :courseID", String.class)
+                    .setParameter("courseID", courseID)
+                    .uniqueResult();
+        } catch (Exception e) {
+            System.err.println("Error fetching course name: " + e.getMessage());
+            return null;
+        }
     }
 
     public static List<Exam> getExams(List<Course> courseList, Exam.ExamStatus status) {

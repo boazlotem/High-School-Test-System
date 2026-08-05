@@ -4,9 +4,14 @@ import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.greenrobot.eventbus.EventBus;
 import org.greenrobot.eventbus.Subscribe;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 
@@ -56,7 +61,21 @@ public class ViewCheckedExamGUI {
 
                 Label qText = new Label((i + 1) + ". " + q.getQuestionText());
                 qText.setStyle("-fx-font-weight: bold;");
-                questionBox.getChildren().add(qText);
+
+                if (q.getQuestionDrawing() != null) {
+                    ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(q.getQuestionDrawing())));
+                    questionImageView.setFitWidth(150);
+                    questionImageView.setFitHeight(150);
+                    questionImageView.setPreserveRatio(true);
+
+                    HBox textAndImageRow = new HBox(10, qText, questionImageView);
+                    HBox.setHgrow(qText, Priority.ALWAYS);
+                    qText.setMaxWidth(Double.MAX_VALUE);
+                    textAndImageRow.setFillHeight(false);
+                    questionBox.getChildren().add(textAndImageRow);
+                } else {
+                    questionBox.getChildren().add(qText);
+                }
 
                 for (int j = 0; j < q.getOptions().size(); j++) {
                     Label optionLabel = new Label((j + 1) + ". " + q.getOptions().get(j));

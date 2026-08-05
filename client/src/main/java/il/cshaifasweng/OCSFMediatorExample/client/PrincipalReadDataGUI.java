@@ -419,7 +419,9 @@ public class PrincipalReadDataGUI
         if (command.equals("ALL_COURSES_LIST")) {
             List<Course> courses = (List<Course>) message.getData();
             Platform.runLater(() -> {
+                PrincipalControl.getInstance().setCoursesList(courses);
                 courseNames.clear();
+
                 for (Course c : courses) {
                     courseNames.put(c.getId(), c.getCourseName());
                 }
@@ -465,6 +467,7 @@ public class PrincipalReadDataGUI
                 System.out.println("checkcheck");
                 PrincipalControl.getInstance().requestAllExams();
                 PrincipalControl.getInstance().requestAllQuestions();
+                PrincipalControl.getInstance().requestAllCheckedExams();
             });
         }
     }
@@ -484,6 +487,7 @@ public class PrincipalReadDataGUI
         saveFilterSelections();
         selectedTabIndex = 0;
         ViewQuestionGUI.returnScreen = "principalReadDataScreen";
+        ViewQuestionGUI.setCourseName(courseNameFor(selected.getCourseID()));
         App.setRoot("viewQuestionScreen");
         ViewQuestionGUI.getInstance().loadQuestion(selected);
     }

@@ -9,7 +9,12 @@ import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
 public class ViewExamGUI {
@@ -103,7 +108,22 @@ public class ViewExamGUI {
             questionText.setWrapText(true);
             questionText.setStyle("-fx-font-size: 14px; -fx-text-fill: #34495e;");
 
-            singleQuestionBox.getChildren().addAll(questionTitle, questionText);
+            singleQuestionBox.getChildren().add(questionTitle);
+
+            if (q.getQuestionDrawing() != null) {
+                ImageView questionImageView = new ImageView(new Image(new ByteArrayInputStream(q.getQuestionDrawing())));
+                questionImageView.setFitWidth(150);
+                questionImageView.setFitHeight(150);
+                questionImageView.setPreserveRatio(true);
+
+                HBox textAndImageRow = new HBox(10, questionText, questionImageView);
+                HBox.setHgrow(questionText, Priority.ALWAYS);
+                questionText.setMaxWidth(Double.MAX_VALUE);
+                textAndImageRow.setFillHeight(false);
+                singleQuestionBox.getChildren().add(textAndImageRow);
+            } else {
+                singleQuestionBox.getChildren().add(questionText);
+            }
 
             List<String> options = q.getOptions();
             if (options != null && !options.isEmpty())

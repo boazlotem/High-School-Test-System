@@ -3,6 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
@@ -11,7 +12,7 @@
 <?import javafx.scene.text.Font?>
 
 <BorderPane prefHeight="600.0" prefWidth="850.0"
-            style="-fx-font-family: 'Arial';"
+            style="-fx-font-family: 'Arial'; -fx-background-color: #eef1f5;"
             xmlns="http://javafx.com/javafx/25"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="il.cshaifasweng.OCSFMediatorExample.client.StudentPreExamIdentityGUI">
@@ -19,16 +20,16 @@
     <top>
         <HBox alignment="CENTER_RIGHT"
               spacing="20"
-              style="-fx-background-color: #2c3e50; -fx-padding: 15;">
+              style="-fx-background-color: linear-gradient(to right, #2c3e50, #34495e); -fx-padding: 18 25 18 25; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 10, 0, 0, 2);">
             <children>
-                <Label style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;"
+                <Label style="-fx-text-fill: white; -fx-font-size: 19px; -fx-font-weight: bold;"
                        text="Exam Identity Verification" />
 
                 <Region HBox.hgrow="ALWAYS" />
 
                 <Button fx:id="backBtn"
                         onAction="#handleBackToDashboard"
-                        style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;"
+                        style="-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 9 22; -fx-background-radius: 6; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 4, 0, 0, 1);"
                         text="Back">
                     <font>
                         <Font name="System Bold" size="12.0" />
@@ -39,41 +40,43 @@
     </top>
 
     <center>
-        <VBox spacing="20"
-              style="-fx-padding: 25;">
+        <VBox spacing="22"
+              style="-fx-padding: 28; -fx-background-color: #eef1f5;">
             <children>
 
-                <VBox spacing="10"
-                      style="-fx-background-color: #f8f9fa; -fx-padding: 18; -fx-background-radius: 5; -fx-border-color: #bdc3c7; -fx-border-radius: 5;">
+                <VBox spacing="6"
+                      style="-fx-background-color: linear-gradient(to right, #3498db, #2c3e50); -fx-padding: 22 26; -fx-background-radius: 10; -fx-effect: dropshadow(gaussian, rgba(44,62,80,0.35), 12, 0, 0, 4);">
                     <children>
                         <Label fx:id="examTitleLabel"
-                               style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"
+                               style="-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: white;"
                                text="Exam" />
 
                         <Label fx:id="examInfoLabel"
-                               style="-fx-font-size: 14px; -fx-text-fill: #2c3e50;"
+                               style="-fx-font-size: 14px; -fx-text-fill: #dfe9f5;"
                                text="Exam information" />
 
                         <Label fx:id="instructionLabel"
                                wrapText="true"
-                               style="-fx-font-size: 14px; -fx-text-fill: #7f8c8d;"
+                               style="-fx-font-size: 13px; -fx-text-fill: #dfe9f5;"
                                text="Please enter your student ID number to start the exam." />
                     </children>
                 </VBox>
 
-                <VBox spacing="15"
-                      style="-fx-background-color: white; -fx-padding: 20; -fx-background-radius: 5; -fx-border-color: #dfe6e9; -fx-border-radius: 5;">
+                <VBox spacing="16"
+                      style="-fx-background-color: white; -fx-padding: 24; -fx-background-radius: 10; -fx-border-color: #dfe6e9; -fx-border-radius: 10; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 10, 0, 0, 3);">
                     <children>
 
                         <Label style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"
                                text="Student Identification" />
+
+                        <Separator />
 
                         <Label style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"
                                text="Enter Student ID" />
 
                         <TextField fx:id="studentIdField"
                                    promptText="Enter your student ID number"
-                                   style="-fx-padding: 10; -fx-font-size: 14px;" />
+                                   style="-fx-padding: 10 16; -fx-font-size: 14px; -fx-background-color: #f4f6f7; -fx-background-radius: 20; -fx-border-color: #dcdfe1; -fx-border-radius: 20; -fx-border-width: 1.5;" />
 
                         <Label fx:id="identityStatusLabel"
                                style="-fx-font-size: 13px; -fx-text-fill: #7f8c8d;"
@@ -82,20 +85,20 @@
                         <Button fx:id="startExamBtn"
                                 onAction="#handleStartExam"
                                 maxWidth="Infinity"
-                                style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 8 20; -fx-background-radius: 5;"
+                                style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-font-size: 14px; -fx-font-weight: bold; -fx-cursor: hand; -fx-padding: 12 20; -fx-background-radius: 24; -fx-effect: dropshadow(gaussian, rgba(39,174,96,0.4), 8, 0, 0, 2);"
                                 text="Start Exam" />
 
                     </children>
                 </VBox>
 
-                <VBox spacing="8"
-                      style="-fx-background-color: #f8f9fa; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #bdc3c7; -fx-border-radius: 5;">
+                <VBox spacing="6"
+                      style="-fx-background-color: #fef5e7; -fx-padding: 16 18; -fx-background-radius: 8; -fx-border-color: #f5cf87; -fx-border-radius: 8; -fx-border-width: 0 0 0 4;">
                     <children>
-                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #2c3e50;"
+                        <Label style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #9c640c;"
                                text="Important" />
 
                         <Label wrapText="true"
-                               style="-fx-font-size: 13px; -fx-text-fill: #7f8c8d;"
+                               style="-fx-font-size: 13px; -fx-text-fill: #9c640c;"
                                text="The exam timer will start only after successful student ID verification." />
                     </children>
                 </VBox>
