@@ -352,7 +352,7 @@ void handleGenerate(ActionEvent event)
         else if(loggedInUser instanceof Teacher)
         {
             loggedInUser=null;
-            App.setRoot("examDashBoard");
+            App.setRoot("teacherCheckedExamsResults");
         }
     }
 }

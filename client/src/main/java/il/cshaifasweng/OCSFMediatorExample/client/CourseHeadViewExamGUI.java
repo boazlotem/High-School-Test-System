@@ -161,8 +161,8 @@ CourseHeadViewExamGUI {
         }
 
         for (int i = 0; i < 4; i++) {
-            boolean isCorrect = (i + 1) == question.getCorrectAnswer();
-            Label optionLabel = new Label((i + 1) + ". " + question.getAnswer(i) + (isCorrect ? "  (correct)" : ""));
+            boolean isCorrect = (i) == question.getCorrectAnswer();
+            Label optionLabel = new Label((i) + ". " + question.getAnswer(i) + (isCorrect ? "  (correct)" : ""));
             optionLabel.setWrapText(true);
             optionLabel.getStyleClass().add("option-row");
             if (isCorrect) optionLabel.getStyleClass().add("option-row-correct");

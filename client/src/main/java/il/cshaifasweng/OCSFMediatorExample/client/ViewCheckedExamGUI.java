@@ -148,7 +148,7 @@ public class ViewCheckedExamGUI {
             currentExam.setExamComments(changeReason);
             currentExam.setGradeApproved(false);
             currentExam.setPublished(false);
-            TeacherControl.getInstance().saveCheckedExam(currentExam);
+            handleApproveGrade(new ActionEvent());
         }
         catch (Exception e)
         {

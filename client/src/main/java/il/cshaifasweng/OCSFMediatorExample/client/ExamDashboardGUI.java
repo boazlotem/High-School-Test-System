@@ -1,5 +1,4 @@
 package il.cshaifasweng.OCSFMediatorExample.client;
-
 import il.cshaifasweng.OCSFMediatorExample.entities.*;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -27,7 +26,7 @@ public class ExamDashboardGUI {
     @FXML private Label approvedCountLabel;
     @FXML private Label rejectedCountLabel;
     @FXML private Button viewSpecificBtn;
-    @FXML private Button editExamBtn; // אלמנט הכפתור החדש
+    @FXML private Button editExamBtn;
     @FXML private Button clearFilterBtn;
     @FXML private ComboBox<Course> courseFilterCombo;
     @FXML private ComboBox<Exam.ExamStatus> statusFilterCombo;
