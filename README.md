@@ -1,14 +1,24 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/F3j_ac3s)
-# OCSF Mediator Example
+# High School Test System (HSTS)
 
-## Structure
-Pay attention to the three modules:
-1. **client** - a simple client built using JavaFX and OCSF. We use EventBus (which implements the mediator pattern) in order to pass events between classes (in this case: between SimpleClient and PrimaryController.
-2. **server** - a simple server built using OCSF.
-3. **entities** - a shared module where all the entities of the project live.
+A multi-tier client-server desktop application for managing high school exams: creating questions and exams, approval by course heads, publishing timed exams to students, and grading.
+Built as a team project in the Software Engineering course at the University of Haifa.
+
+## Tech stack
+- **Client:** Java, JavaFX, OCSF, GreenRobot EventBus
+- **Server:** Java, OCSF, Hibernate, MySQL
+- **AI assistant:** an educational chatbot that answers student questions based on course materials, using the Gemini API
+
+## Features
+- Role-based screens for teachers, course heads, principals and students
+- Exam lifecycle: create (manually or auto-generated) → pending → approved or rejected → published with a time window and access code
+- Real-time push updates from the server to connected clients (no polling)
 
 ## Running
-1. Run Maven install **in the parent project**.
-2. Run the server using the exec:java goal in the server module.
-3. Run the client using the javafx:run goal in the client module.
-4. Press the button and see what happens!
+1. Install MySQL and set your local password in `server/src/main/resources/hibernate.properties`.
+2. Run `mvn install` in the root project.
+3. Start the server: `cd server && mvn exec:java`
+4. Start the client: `cd client && mvn javafx:run`
+
+## Team
+Developed by Boaz Lotem ([@boazlotem](https://github.com/boazlotem)), Amit Erez ([@Amiterez17](https://github.com/Amiterez17)), Tomer Bercovich ([@tomer2424](https://github.com/tomer2424)), Netanel ([@Netanels12](https://github.com/Netanels12)) and Niv Sofir ([@nivsofir](https://github.com/nivsofir)).
+Original repository: [Amiterez17/HSTS](https://github.com/Amiterez17/HSTS)
